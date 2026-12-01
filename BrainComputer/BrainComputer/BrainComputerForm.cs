@@ -3,7 +3,6 @@ using BrainComputer.Collections;
 using NeuroInterfaces;
 using ScottPlot;
 using System.Collections;
-using System.Threading.Tasks;
 
 namespace BrainComputer
 {
@@ -12,18 +11,18 @@ namespace BrainComputer
     /// </summary>
     public partial class BrainComputerForm : Form
     {
-        private IBrainRawData brainRawData = null;
-        private BrainRawImportBRW brainRawImportBRW = new BrainRawImportBRW();
-        private BrainRawExportBRW brainRawExportBRW = new BrainRawExportBRW();
-        private bool[,] _selection;
+        private IBrainRawData? brainRawData = null;
+        private readonly BrainRawImportBRW brainRawImportBRW = new BrainRawImportBRW();
+        private readonly BrainRawExportBRW brainRawExportBRW = new BrainRawExportBRW();
+        private bool[,]? _selection;
         private int _selection_cnt = 0;
-        private ScottPlot.IColormap _turbo = new ScottPlot.Colormaps.Turbo();
-        private ScottPlot.Panels.ColorBar _turbo_cb;
+        private readonly ScottPlot.IColormap _turbo = new ScottPlot.Colormaps.Turbo();
+        private ScottPlot.Panels.ColorBar? _turbo_cb;
         private const int _min_signal_points_count = 30000;
 
-        private Hashtable _tableIAdaptee = null;
-        private SpikeDetectorCollection _spikeDetectors = null;
-        private SpikeDetectionForm _spikeDetectionForm =  new SpikeDetectionForm();
+        private Hashtable _tableIAdaptee = new Hashtable();
+        private SpikeDetectorCollection _spikeDetectors = new SpikeDetectorCollection();
+        private readonly SpikeDetectionForm _spikeDetectionForm = new SpikeDetectionForm();
 
         /// <summary>
         /// Brain Computer Form
@@ -32,9 +31,10 @@ namespace BrainComputer
         {
             InitializeComponent();
             LoadModules();
-            msMenu.SuspendLayout();
 
             brainRawImportBRW.OnProgress += BrainRawImportBRW_OnProgress;
+            brainRawImportBRW.OnError += BrainRawImportBRW_OnError;
+            FormClosed += (s, e) => brainRawImportBRW.Dispose();
 
             fpHotMap.UserInputProcessor.IsEnabled = true;
             fpHotMap.UserInputProcessor.UserActionResponses.Clear();
@@ -44,7 +44,6 @@ namespace BrainComputer
             var pixelSelectResponse = new ScottPlot.Interactivity.UserActionResponses.SingleClickResponse(pixelSelectButton, pixelSelectAction);
             fpHotMap.UserInputProcessor.UserActionResponses.Add(pixelSelectResponse);
             fpHotMap.MouseMove += FpHeatMap_MouseMove;
-
         }
 
         private void LoadModules()
@@ -63,6 +62,11 @@ namespace BrainComputer
             // Brain Interface Device
         }
 
+        private static void ShowError(string title, Exception ex)
+        {
+            Logging.Logging.Instance.LogError($"{title}: {ex}");
+            MessageBox.Show(ex.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
 
         #region UI Events
 
@@ -70,30 +74,36 @@ namespace BrainComputer
         {
             if (InvokeRequired)
             {
-                Invoke(BrainRawImportBRW_OnProgress, new object[] { sender, progress });
+                BeginInvoke(BrainRawImportBRW_OnProgress, sender, progress);
+                return;
             }
-            else
+
+            pbProgress.Value = progress;
+            if (progress == 100)
             {
-                pbProgress.Value = progress;
-                if (progress == 100)
-                {
-                    brainRawData = brainRawImportBRW;
-                    tbrTimeLine.Maximum = Math.Max(0, (int)brainRawData.SamplesCnt - 1 - _min_signal_points_count);
-                    tbrTimeLine.Minimum = 0;
-                    tbrTimeLine.Value = 0;
-                    tbrTimeLine.TickFrequency = 100;
-                    _selection = new bool[brainRawData.R, brainRawData.C];
-                    for (int r = 0; r < brainRawData.R; ++r)
-                    {
-                        for (int c = 0; c < brainRawData.C; ++c)
-                        {
-                            _selection[r, c] = false;
-                        }
-                    }
-                    tmRender.Enabled = true;
-                    pbProgress.Visible = false;
-                }
+                brainRawData = brainRawImportBRW;
+                tbrTimeLine.Maximum = Math.Max(0, (int)Math.Min(int.MaxValue, brainRawData.SamplesCnt) - _min_signal_points_count);
+                tbrTimeLine.Minimum = 0;
+                tbrTimeLine.Value = 0;
+                tbrTimeLine.TickFrequency = Math.Max(1, tbrTimeLine.Maximum / 100);
+                _selection = new bool[brainRawData.R, brainRawData.C];
+                _selection_cnt = 0;
+                tmRender.Enabled = true;
+                pbProgress.Visible = false;
             }
+        }
+
+        private void BrainRawImportBRW_OnError(object sender, Exception error)
+        {
+            if (InvokeRequired)
+            {
+                BeginInvoke(BrainRawImportBRW_OnError, sender, error);
+                return;
+            }
+
+            pbProgress.Visible = false;
+            brainRawData = null;
+            ShowError("Cannot open file", error);
         }
 
         private void BrainComputerForm_Load(object sender, EventArgs e)
@@ -134,21 +144,13 @@ namespace BrainComputer
             int r = (int)(coordinates.Y + 0.5);
             int c = (int)(coordinates.X + 0.5);
 
-            if(r < 0 || c< 0|| r >= _selection.GetLength(0) || c >= _selection.GetLength(1))
+            if (r < 0 || c < 0 || r >= _selection.GetLength(0) || c >= _selection.GetLength(1))
             {
                 return;
             }
 
-            if (_selection[r, c])
-            {
-                _selection[r, c] = false;
-                _selection_cnt--;
-            }
-            else
-            {
-                _selection[r, c] = true;
-                _selection_cnt++;
-            }
+            _selection[r, c] = !_selection[r, c];
+            _selection_cnt += _selection[r, c] ? 1 : -1;
 
             tmRender.Enabled = true;
         }
@@ -157,9 +159,16 @@ namespace BrainComputer
         #region Task
         private void tmRender_Tick(object sender, EventArgs e)
         {
-            RenderHeatMap(tbrTimeLine.Value);
-            RenderChannels(tbrTimeLine.Value);
             tmRender.Enabled = false;
+            try
+            {
+                RenderHeatMap(tbrTimeLine.Value);
+                RenderChannels(tbrTimeLine.Value);
+            }
+            catch (Exception ex)
+            {
+                ShowError("Render failed", ex);
+            }
         }
 
         #endregion
@@ -171,22 +180,28 @@ namespace BrainComputer
         {
             try
             {
-                OpenFileDialog ofd = new OpenFileDialog();
-                ofd.Filter = "brain computer files (*.bc)|*.bc|brain vawe files (*.brw)|*.brw|All files (*.*)|*.*";
+                using OpenFileDialog ofd = new OpenFileDialog();
+                ofd.Filter = "brain wave files (*.brw)|*.brw|brain computer files (*.bc)|*.bc|All files (*.*)|*.*";
                 if (ofd.ShowDialog() == DialogResult.OK)
                 {
                     var extension = Path.GetExtension(ofd.FileName);
-                    if (extension == ".brw")
+                    if (extension.Equals(".brw", StringComparison.OrdinalIgnoreCase))
                     {
                         brainRawData = null;
+                        pbProgress.Value = 0;
                         pbProgress.Visible = true;
                         brainRawImportBRW.Import(ofd.FileName);
+                    }
+                    else
+                    {
+                        MessageBox.Show($"Unsupported file type: {extension}", "Open",
+                            MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     }
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine(ex.ToString());
+                ShowError("Open failed", ex);
             }
         }
 
@@ -194,12 +209,12 @@ namespace BrainComputer
         {
             try
             {
-                SaveFileDialog sfd = new SaveFileDialog();
-                sfd.Filter = "brain computer files (*.bc)|*.bc|brain vawe files (*.brw)";
+                using SaveFileDialog sfd = new SaveFileDialog();
+                sfd.Filter = "brain wave files (*.brw)|*.brw|brain computer files (*.bc)|*.bc";
                 if (sfd.ShowDialog() == DialogResult.OK)
                 {
                     var extension = Path.GetExtension(sfd.FileName);
-                    if (extension == ".brw")
+                    if (extension.Equals(".brw", StringComparison.OrdinalIgnoreCase))
                     {
                         brainRawExportBRW.Export(sfd.FileName);
                     }
@@ -207,20 +222,13 @@ namespace BrainComputer
             }
             catch (Exception ex)
             {
-                Console.WriteLine(ex.ToString());
+                ShowError("Save failed", ex);
             }
         }
 
         private void exitToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            try
-            {
-                this.Close();
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine(ex.ToString());
-            }
+            Close();
         }
         #endregion
 
@@ -234,12 +242,13 @@ namespace BrainComputer
         private void AddSpikeDetectorMenuItems(SpikeDetectorCollection spikeDetectors)
         {
             List<ToolStripItem> ts = new List<ToolStripItem>();
-            foreach (IDetectedSpikes spikeDeteector in spikeDetectors)
+            foreach (IDetectedSpikes spikeDetector in spikeDetectors)
             {
                 ToolStripMenuItem toolStripMenuItem = new ToolStripMenuItem();
-                toolStripMenuItem.Name = spikeDeteector.MethodName;
+                toolStripMenuItem.Name = spikeDetector.MethodName;
                 toolStripMenuItem.Size = new Size(224, 26);
-                toolStripMenuItem.Text = "RMS";
+                toolStripMenuItem.Text = spikeDetector.MethodName;
+                toolStripMenuItem.Tag = spikeDetector;
                 toolStripMenuItem.Click += SpikeDetectorToolStripMenuItem_Click;
                 ts.Add(toolStripMenuItem);
             }
@@ -248,19 +257,11 @@ namespace BrainComputer
 
         private void SpikeDetectorToolStripMenuItem_Click(object? sender, EventArgs e)
         {
-            if (sender != null)
+            if (sender is ToolStripMenuItem { Tag: IDetectedSpikes spikeDetector })
             {
-                string methodName = sender.ToString();
-                for (int i = 0; i< _spikeDetectors.Count; ++i)
-                {
-                    if (methodName == _spikeDetectors[i].MethodName)
-                    {
-                        _spikeDetectionForm.SetSpikeDetector(_spikeDetectors[i]);
-                    }
-                }
+                _spikeDetectionForm.SetSpikeDetector(spikeDetector);
                 _spikeDetectionForm.Show();
             }
-
         }
 
 
@@ -281,6 +282,7 @@ namespace BrainComputer
             if (_turbo_cb != null)
             {
                 plot.Remove(_turbo_cb);
+                _turbo_cb = null;
             }
             if (brainRawData != null)
             {
@@ -303,7 +305,7 @@ namespace BrainComputer
                             {
                                 var rc = plot.Add.Rectangle(c, c + 1, r, r + 1);
                                 rc.FillColor = Colors.White;
-                                rc.LineStyle.Color= Colors.Black;
+                                rc.LineStyle.Color = Colors.Black;
                             }
                         }
                     }
@@ -317,19 +319,21 @@ namespace BrainComputer
         {
             var plot = fpCharts.Plot;
             plot.Clear();
-            if (brainRawData != null)
+            if (brainRawData != null && _selection != null)
             {
+                int cnt = (int)Math.Min(_min_signal_points_count, (long)brainRawData.SamplesCnt - pos);
                 for (int r = 0; r < brainRawData.R; ++r)
                 {
                     for (int c = 0; c < brainRawData.C; ++c)
                     {
                         if (!_selection[r, c]) { continue; }
-                        double[] values = brainRawData.GetValue(r, c, tbrTimeLine.Value, _min_signal_points_count);
+                        double[]? values = brainRawData.GetValue(r, c, pos, cnt);
                         if (values == null) { continue; }
-                        var signal = fpCharts.Plot.Add.Signal(values);
+                        var signal = plot.Add.Signal(values);
                         signal.LegendText = String.Format("R:{0} C:{1}", r, c);
                         signal.Data.Period = 1 / brainRawData.SamplingRate;
-                        signal.Data.XOffset = tbrTimeLine.Value;
+                        // X axis is in seconds: offset must be converted from samples.
+                        signal.Data.XOffset = pos / brainRawData.SamplingRate;
                     }
                 }
                 plot.Axes.AutoScale();

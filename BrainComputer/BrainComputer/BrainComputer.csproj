@@ -27,4 +27,8 @@
     <ProjectReference Include="..\NeuroInterfaces\NeuroInterfaces.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="BrainComputer.Tests" />
+  </ItemGroup>
+
 </Project>

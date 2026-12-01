@@ -1,8 +1,10 @@
-﻿using HDF5CSharp;
-using NeuroInterfaces;
+﻿using NeuroInterfaces;
 
 namespace BrainComputer.BrainRaw
 {
+    /// <summary>
+    /// BRW export. Not implemented yet.
+    /// </summary>
     internal class BrainRawExportBRW : IBrainRawData
     {
         #region IBrainRawData
@@ -38,49 +40,32 @@ namespace BrainComputer.BrainRaw
         public string GUIG { get; set; } = "";
 
         /// <inheritdoc />
-        public double[] GetAverage(int pos, int cnt)
-        {
-            return null;
-        }
+        public double[]? GetAverage(int pos, int cnt) => null;
 
-        public ushort[] GetRaw(int r, int c, int pos, int cnt)
-        {
-            throw new NotImplementedException();
-        }
+        /// <inheritdoc />
+        public ushort[]? GetRaw(int r, int c, int pos, int cnt) => throw new NotImplementedException();
 
-        public ushort[] GetRaw(int ch, int pos, int cnt)
-        {
-            throw new NotImplementedException();
-        }
+        /// <inheritdoc />
+        public ushort[]? GetRaw(int ch, int pos, int cnt) => throw new NotImplementedException();
 
-        public double[] GetValue(int r, int c, int pos, int cnt)
-        {
-            throw new NotImplementedException();
-        }
+        /// <inheritdoc />
+        public double[]? GetValue(int r, int c, int pos, int cnt) => throw new NotImplementedException();
 
-        public double[] GetValue(int ch, int pos, int cnt)
-        {
-            throw new NotImplementedException();
-        }
+        /// <inheritdoc />
+        public double[]? GetValue(int ch, int pos, int cnt) => throw new NotImplementedException();
 
-        public double[,] GetHeatMap(int pos)
-        {
-            throw new NotImplementedException();
-        }
+        /// <inheritdoc />
+        public double[,] GetHeatMap(int pos) => throw new NotImplementedException();
         #endregion
 
         /// <summary>
-        /// Export 
+        /// Export to BRW file.
         /// </summary>
-        /// <param name="fileName"></param>
+        /// <param name="fileName">target file name</param>
+        /// <exception cref="NotSupportedException">always: export is not implemented yet</exception>
         public void Export(string fileName)
         {
-            var fileId = Hdf5.OpenFile(fileName);
-
-            var tree = Hdf5.ReadTreeFileStructure(fileName);
-            var flat = Hdf5.ReadFlatFileStructure(fileName);
-
-            Hdf5.CloseFile(fileId);
+            throw new NotSupportedException("BRW export is not implemented yet.");
         }
     }
 }

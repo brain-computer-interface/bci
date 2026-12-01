@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.Logging;
+﻿using System.Diagnostics;
+using Microsoft.Extensions.Logging;
 
 namespace BrainComputer.Logging
 {
@@ -7,71 +8,53 @@ namespace BrainComputer.Logging
     /// </summary>
     internal class Logging
     {
-        ILogger _logger = null;
-        private static Logging _instance = null;
-        private static object _lock = new object();
+        private static readonly Lazy<Logging> _instance = new Lazy<Logging>(() => new Logging());
+
+        // The factory must outlive the logger: disposing it stops the console provider.
+        private readonly ILoggerFactory _factory;
+        private readonly ILogger _logger;
+
         private Logging()
         {
-            using ILoggerFactory factory = LoggerFactory.Create(builder => builder.AddConsole());
-            _logger = factory.CreateLogger("BC_Program");
+            _factory = LoggerFactory.Create(builder => builder.AddConsole());
+            _logger = _factory.CreateLogger("BC_Program");
         }
 
         /// <summary>
         /// Instance
         /// </summary>
-        public static Logging Instance
-        {
-            get
-            {
-                lock (_lock)
-                {
-                    if (_instance == null)
-                    {
-                        _instance = new Logging();
-                    }
-                }
-                return _instance;
-            }
-        }
+        public static Logging Instance => _instance.Value;
 
         /// <summary>
         /// Trace
         /// </summary>
         /// <param name="trace">trace</param>
-        public void LogTrace(string trace)
-        {
-            string str = String.Format("[{0}][{1}]", DateTime.Now, trace);
-            _logger.LogTrace(str);
-        }
+        public void LogTrace(string trace) => Write(LogLevel.Trace, trace);
 
         /// <summary>
         /// Info
         /// </summary>
         /// <param name="info">info</param>
-        public void LogInfo(string info)
-        {
-            string str = String.Format("[{0}][{1}]", DateTime.Now, info);
-            _logger.LogInformation(str);
-        }
+        public void LogInfo(string info) => Write(LogLevel.Information, info);
 
         /// <summary>
         /// Warning
         /// </summary>
         /// <param name="warn">Warning</param>
-        public void LogWarning(string warn)
-        {
-            string str = String.Format("[{0}][{1}]", DateTime.Now, warn);
-            _logger.LogWarning(str);
-        }
+        public void LogWarning(string warn) => Write(LogLevel.Warning, warn);
 
         /// <summary>
         /// Error
         /// </summary>
         /// <param name="error">error</param>
-        public void LogError(string error)
+        public void LogError(string error) => Write(LogLevel.Error, error);
+
+        private void Write(LogLevel level, string message)
         {
-            string str = String.Format("[{0}][{1}]", DateTime.Now, error);
-            _logger.LogError(str);
+            string str = $"[{DateTime.Now}][{message}]";
+            _logger.Log(level, "{Message}", str);
+            // WinExe has no console: mirror to the debugger output window.
+            Debug.WriteLine($"{level}: {str}");
         }
     }
 }

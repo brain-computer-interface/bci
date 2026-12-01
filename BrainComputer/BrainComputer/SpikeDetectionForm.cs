@@ -8,7 +8,7 @@ namespace BrainComputer
     /// </summary>
     internal partial class SpikeDetectionForm : Form
     {
-        IDetectedSpikes _spikeDetector = null;
+        IDetectedSpikes? _spikeDetector = null;
 
         /// <summary>
         /// Constructor
@@ -23,7 +23,10 @@ namespace BrainComputer
         {
             if (_spikeDetector != null)
             {
+                // Replace the previous detector's control instead of stacking controls.
+                this.Controls.Clear();
                 this.Controls.Add(_spikeDetector.Control);
+                this.Text = _spikeDetector.MethodName;
                 _spikeDetector.Control.Dock = DockStyle.Fill;
                 base.Show();
             }

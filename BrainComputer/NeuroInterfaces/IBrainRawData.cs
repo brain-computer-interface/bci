@@ -60,8 +60,8 @@
         /// </summary>
         /// <param name="pos">position</param>
         /// <param name="cnt">elements count</param>
-        /// <returns></returns>
-        double[] GetAverage(int pos, int cnt);
+        /// <returns>average values, or null if not available</returns>
+        double[]? GetAverage(int pos, int cnt);
 
         /// <summary>
         /// Get raw
@@ -70,8 +70,8 @@
         /// <param name="c">column</param>
         /// <param name="pos">position</param>
         /// <param name="cnt">elements count</param>
-        /// <returns>raw array</returns>
-        ushort[] GetRaw(int r, int c, int pos, int cnt);
+        /// <returns>raw array, or null if the range is out of bounds</returns>
+        ushort[]? GetRaw(int r, int c, int pos, int cnt);
 
         /// <summary>
         /// Get raw
@@ -79,8 +79,8 @@
         /// <param name="ch">channel</param>
         /// <param name="pos">position</param>
         /// <param name="cnt">elements count</param>
-        /// <returns>raw array</returns>
-        ushort[] GetRaw(int ch, int pos, int cnt);
+        /// <returns>raw array, or null if the range is out of bounds</returns>
+        ushort[]? GetRaw(int ch, int pos, int cnt);
 
         /// <summary>
         /// Get values
@@ -89,8 +89,8 @@
         /// <param name="c">column</param>
         /// <param name="pos">position</param>
         /// <param name="cnt">elements count</param>
-        /// <returns>values array</returns>
-        double[] GetValue(int r, int c, int pos, int cnt);
+        /// <returns>values array, or null if the range is out of bounds</returns>
+        double[]? GetValue(int r, int c, int pos, int cnt);
 
         /// <summary>
         /// Get values
@@ -98,8 +98,8 @@
         /// <param name="ch">channel</param>
         /// <param name="pos">position</param>
         /// <param name="cnt">elements count</param>
-        /// <returns>values array</returns>
-        double[] GetValue(int ch, int pos, int cnt);
+        /// <returns>values array, or null if the range is out of bounds</returns>
+        double[]? GetValue(int ch, int pos, int cnt);
 
         /// <summary>
         /// Get Heat Map
