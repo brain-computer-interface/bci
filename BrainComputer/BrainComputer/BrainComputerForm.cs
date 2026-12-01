@@ -82,10 +82,16 @@ namespace BrainComputer
             if (progress == 100)
             {
                 brainRawData = brainRawImportBRW;
-                tbrTimeLine.Maximum = Math.Max(0, (int)Math.Min(int.MaxValue, brainRawData.SamplesCnt) - _min_signal_points_count);
+                // The slider covers every frame (the heat map shows one frame);
+                // the signal window is clamped in RenderChannels.
+                int frames = (int)Math.Min(int.MaxValue, brainRawData.SamplesCnt);
                 tbrTimeLine.Minimum = 0;
                 tbrTimeLine.Value = 0;
-                tbrTimeLine.TickFrequency = Math.Max(1, tbrTimeLine.Maximum / 100);
+                tbrTimeLine.Maximum = Math.Max(0, frames - 1);
+                tbrTimeLine.SmallChange = Math.Max(1, frames / 1000);
+                tbrTimeLine.LargeChange = Math.Max(1, frames / 20);
+                tbrTimeLine.TickFrequency = Math.Max(1, frames / 50);
+                tbrTimeLine.Enabled = frames > 1;
                 _selection = new bool[brainRawData.R, brainRawData.C];
                 _selection_cnt = 0;
                 tmRender.Enabled = true;
@@ -113,7 +119,12 @@ namespace BrainComputer
 
         private void tbrTimeLine_Scroll(object sender, EventArgs e)
         {
-            ttSampleNum.SetToolTip(tbrTimeLine, tbrTimeLine.Value.ToString());
+            string tip = tbrTimeLine.Value.ToString();
+            if (brainRawData != null && brainRawData.SamplingRate > 0)
+            {
+                tip += $" ({tbrTimeLine.Value / brainRawData.SamplingRate:F3} s)";
+            }
+            ttSampleNum.SetToolTip(tbrTimeLine, tip);
             tmRender.Enabled = true;
         }
 
@@ -319,9 +330,11 @@ namespace BrainComputer
         {
             var plot = fpCharts.Plot;
             plot.Clear();
-            if (brainRawData != null && _selection != null)
+            if (brainRawData != null && _selection != null && brainRawData.SamplesCnt > 0)
             {
-                int cnt = (int)Math.Min(_min_signal_points_count, (long)brainRawData.SamplesCnt - pos);
+                // Keep a full window: near the end of the recording, shift it back instead of shrinking it.
+                int cnt = (int)Math.Min(_min_signal_points_count, brainRawData.SamplesCnt);
+                pos = (int)Math.Max(0, Math.Min(pos, (long)brainRawData.SamplesCnt - cnt));
                 for (int r = 0; r < brainRawData.R; ++r)
                 {
                     for (int c = 0; c < brainRawData.C; ++c)

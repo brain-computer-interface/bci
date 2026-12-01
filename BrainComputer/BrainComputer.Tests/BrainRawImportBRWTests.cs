@@ -172,6 +172,42 @@ namespace BrainComputer.Tests
         }
 
         [Fact]
+        public void Open_ChannelSubset_MapsChipPositionsToStream()
+        {
+            // Recorded: (1-based) (2,3), (4,8), (1,1) in this stream order.
+            var chs = new (short, short)[] { (2, 3), (4, 8), (1, 1) };
+            string path = Path.Combine(_dir, "subset.brw");
+            SyntheticBrw.Write(path, Rows, Cols, Frames, chs: chs);
+
+            using var brw = new BrainRawImportBRW();
+            brw.Open(path);
+
+            Assert.Equal(3, brw.RecordedChannels);
+            Assert.Equal(Frames, brw.SamplesCnt);
+            Assert.Equal(SyntheticBrw.Sample(500, 0, 12), brw.GetRaw(1, 2, 500, 1)![0]);
+            Assert.Equal(SyntheticBrw.Sample(500, 1, 12), brw.GetRaw(3, 7, 500, 1)![0]);
+            Assert.Equal(SyntheticBrw.Sample(Frames - 1, 2, 12), brw.GetRaw(0, 0, (int)Frames - 1, 1)![0]);
+            Assert.Null(brw.GetRaw(0, 1, 0, 1));
+
+            double[,] map = brw.GetHeatMap(0);
+            Assert.Equal(3, map.Cast<double>().Count(v => !double.IsNaN(v)));
+        }
+
+        [Fact]
+        public void Open_SignalInversion_InvertsValues()
+        {
+            string path = Path.Combine(_dir, "inverted.brw");
+            SyntheticBrw.Write(path, Rows, Cols, Frames, bitDepth: 12, signalInversion: -1.0);
+            using var brw = new BrainRawImportBRW();
+            brw.Open(path);
+            double coff = (SyntheticBrw.MaxVolt - SyntheticBrw.MinVolt) / 4096;
+
+            double v = brw.GetValue(5, 10, 1)![0];
+
+            Assert.Equal(-SyntheticBrw.MinVolt - SyntheticBrw.Sample(10, 5, 12) * coff, v, 9);
+        }
+
+        [Fact]
         public void Open_MissingFile_Throws()
         {
             using var brw = new BrainRawImportBRW();

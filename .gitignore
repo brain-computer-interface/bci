@@ -26,3 +26,5 @@ packages/
 *.brw
 *.h5
 *.hdf5
+# ...except the small public test files
+!BrainComputer/BrainComputer.Tests/TestData/*.brw
