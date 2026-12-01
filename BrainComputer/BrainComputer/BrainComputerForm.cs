@@ -301,6 +301,10 @@ namespace BrainComputer
                 var hm = plot.Add.Heatmap(brw);
                 hm.FlipVertically = true;
                 hm.Colormap = _turbo;
+                if (Render.HeatMapScale.Robust(brw) is var (min, max))
+                {
+                    hm.ManualRange = new ScottPlot.Range(min, max);
+                }
                 _turbo_cb = plot.Add.ColorBar(hm);
 
                 plot.Axes.SetLimitsY(bottom: 0, top: brainRawData.R);
@@ -330,6 +334,14 @@ namespace BrainComputer
         {
             var plot = fpCharts.Plot;
             plot.Clear();
+            if (brainRawData == null)
+            {
+                plot.Add.Annotation("Open a recording: File → Open");
+            }
+            else if (_selection_cnt <= 0)
+            {
+                plot.Add.Annotation("Click electrodes on the heat map to show their signals");
+            }
             if (brainRawData != null && _selection != null && brainRawData.SamplesCnt > 0)
             {
                 // Keep a full window: near the end of the recording, shift it back instead of shrinking it.
