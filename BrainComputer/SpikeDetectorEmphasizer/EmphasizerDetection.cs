@@ -193,6 +193,9 @@ namespace SpikeDetectorEmphasizer
         /// <summary>The k values of <see cref="EmphasizerOperator.MTEO"/>, samples.</summary>
         public static readonly int[] MteoK = { 1, 3, 5 };
 
+        /// <summary>The noise level of the MTEO is the median of every this many samples.</summary>
+        public const int MteoLevelStride = 8;
+
         /// <summary>
         /// Samples on either side of n that ψ[n] reads: 1, or 3·k for the MTEO (k for the
         /// operator, 2k for half its smoothing window).
@@ -260,8 +263,10 @@ namespace SpikeDetectorEmphasizer
                     smooth[i] = s;
                 }
 
-                int m = to - from;
-                for (int i = 0; i < m; ++i) { scratch[i] = Math.Abs(smooth[from + i]); }
+                // The median over every MteoLevelStride-th sample: as good an estimate of the
+                // noise level for a span of thousands of samples, and the selection is the slow part.
+                int m = 0;
+                for (int i = from; i < to; i += MteoLevelStride) { scratch[m++] = Math.Abs(smooth[i]); }
                 double level = Select(scratch[..m], m / 2);
                 if (!(level > 0)) { continue; }
                 double inv = 1 / level;

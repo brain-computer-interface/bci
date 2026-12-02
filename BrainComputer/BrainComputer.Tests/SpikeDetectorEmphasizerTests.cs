@@ -123,7 +123,9 @@ namespace BrainComputer.Tests
                 double Teo(int i) => x[i] * x[i] - x[i - k] * x[i + k];
                 var smooth = new Dictionary<int, double>();
                 for (int i = 3 * k; i < n - 3 * k; ++i) { smooth[i] = Enumerable.Range(0, w.Length).Sum(j => w[j] * Teo(i - 2 * k + j)); }
-                double[] abs = smooth.Values.Select(Math.Abs).Order().ToArray();
+                // Noise level: median over every 8th sample.
+                double[] abs = smooth.Where(p => (p.Key - 3 * k) % EmphasizerDetection.MteoLevelStride == 0)
+                    .Select(p => Math.Abs(p.Value)).Order().ToArray();
                 double level = abs[abs.Length / 2];
                 for (int i = reach; i < n - reach; ++i) { expected[i] = Math.Max(expected[i], smooth[i] / level); }
             }
@@ -339,10 +341,10 @@ namespace BrainComputer.Tests
                 new FakeRaw(1, 1, new[] { x }), Settings(op, method), null, null, CancellationToken.None);
 
             // The defaults let through about 2 (mean) or 0.1 (median) noise detections per 10 000
-            // samples; the MTEO about 18 (mean) or 1 (median).
+            // samples; the MTEO about 0.5 (mean) or 1 (median).
             int maxFalse = (op, method) switch
             {
-                (EmphasizerOperator.MTEO, ThresholdMethod.Mean) => 60,
+                (EmphasizerOperator.MTEO, ThresholdMethod.Mean) => 4,
                 (EmphasizerOperator.MTEO, _) => 6,
                 (_, ThresholdMethod.Mean) => 8,
                 _ => 2,

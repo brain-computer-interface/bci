@@ -79,10 +79,12 @@ namespace SpikeDetectorEmphasizer
         /// with the median and p = 12 it gives about 1 false detection per 10 000 samples of
         /// high-passed white noise (Franke et al.'s 3.5 × median is for the median of the whole
         /// output; over 25 samples it lets through about 200). With the mean the smoothing
-        /// spreads a spike into the window before it, so p must stay low: 5 gives about 18.
+        /// spreads a spike into the window before it and raises the threshold, so the mean
+        /// suits the MTEO poorly: 8 gives about 0.5 on white noise but misses small spikes,
+        /// and lower values flood real recordings (5: about 70 per channel in 5 s on a 3Brain MEA).
         /// </remarks>
         public static double DefaultMultiplier(EmphasizerOperator op, ThresholdMethod method) =>
-            op != EmphasizerOperator.MTEO ? DefaultMultiplier(method) : method == ThresholdMethod.Mean ? 5 : 12;
+            op != EmphasizerOperator.MTEO ? DefaultMultiplier(method) : method == ThresholdMethod.Mean ? 8 : 12;
 
         private Control? _control;
         private EmphasizerSettings? _applied;
