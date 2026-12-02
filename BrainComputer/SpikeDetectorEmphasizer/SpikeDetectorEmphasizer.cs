@@ -132,6 +132,9 @@ namespace SpikeDetectorEmphasizer
         /// <summary>High-pass cutoff, Hz.</summary>
         public double CutoffHz { get; set; } = DefaultCutoffHz;
 
+        /// <summary>Whether the signal is high-pass filtered; without, only its offset is removed.</summary>
+        public bool HighPassEnabled { get; set; } = true;
+
         /// <summary>Spike window, ms.</summary>
         public double WindowMs { get; set; } = DefaultWindowMs;
 
@@ -195,12 +198,12 @@ namespace SpikeDetectorEmphasizer
 
         #region ISignalFilter
         /// <inheritdoc />
-        public string FilterName => _applied is { } s ? $"high-pass {s.CutoffHz:0.#} Hz" : "";
+        public string FilterName => _applied is { HighPass: true } s ? $"high-pass {s.CutoffHz:0.#} Hz" : "";
 
         /// <inheritdoc />
         public double[]? GetFiltered(IBrainRawData raw, int ch, long start, int count)
         {
-            if (_applied is not { } s) { return null; }
+            if (_applied is not { HighPass: true } s) { return null; }
             return Filtered(raw, ch, start, count, s.CutoffHz);
         }
         #endregion
@@ -243,7 +246,7 @@ namespace SpikeDetectorEmphasizer
         /// </summary>
         public EmphasizerSettings CurrentSettings(IBrainRawData raw)
         {
-            return EmphasizerSettings.FromUserUnits(Operator, Method, Multiplier, ThresholdMs, CutoffHz,
+            return EmphasizerSettings.FromUserUnits(Operator, Method, Multiplier, ThresholdMs, HighPassEnabled ? CutoffHz : 0,
                 WindowMs, RefractoryMs, PeekRelation, raw.SamplingRate);
         }
 
@@ -299,7 +302,6 @@ namespace SpikeDetectorEmphasizer
             var nextAllowed = new long[n];
             var peaks = new List<long>[n];
             var waves = new List<ushort[]>[n];
-            var filter = new HighPassFilter(settings.CutoffHz, settings.SamplingRate);
             double low = raw.ToAnalog(raw.MinDigitValue), high = raw.ToAnalog(raw.MaxDigitValue);
             for (int k = 0; k < n; ++k)
             {
@@ -353,7 +355,7 @@ namespace SpikeDetectorEmphasizer
                     Span<double> x = values;
                     Span<bool> invalid = buffers.Invalid.AsSpan(0, spanLength);
                     bool anyInvalid = EmphasizerDetection.ReplaceInvalid(x, low, high, invalid);
-                    filter.Apply(x, x);
+                    EmphasizerDetection.Prepare(x, settings.CutoffHz, settings.SamplingRate);
 
                     List<long> found = buffers.Found;
                     found.Clear();

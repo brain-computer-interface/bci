@@ -36,7 +36,7 @@ namespace SpikeDetectorEmphasizer
             nudMultiplier = new NumericUpDown();
             lbThresholdMs = new Label();
             nudThresholdMs = new NumericUpDown();
-            lbCutoffHz = new Label();
+            cbHighPass = new CheckBox();
             nudCutoffHz = new NumericUpDown();
             lbWindowMs = new Label();
             nudWindowMs = new NumericUpDown();
@@ -115,12 +115,16 @@ namespace SpikeDetectorEmphasizer
             nudThresholdMs.Size = new Size(144, 27);
             nudThresholdMs.TabIndex = 3;
             //
-            // lbCutoffHz
+            // cbHighPass
             //
-            lbCutoffHz.AutoSize = true;
-            lbCutoffHz.Location = new Point(5, 169);
-            lbCutoffHz.Name = "lbCutoffHz";
-            lbCutoffHz.Text = "High-pass, Hz";
+            cbHighPass.AutoSize = true;
+            cbHighPass.Checked = true;
+            cbHighPass.CheckState = CheckState.Checked;
+            cbHighPass.Location = new Point(5, 168);
+            cbHighPass.Name = "cbHighPass";
+            cbHighPass.TabIndex = 7;
+            cbHighPass.Text = "High-pass, Hz";
+            cbHighPass.UseVisualStyleBackColor = true;
             //
             // nudCutoffHz
             //
@@ -186,7 +190,7 @@ namespace SpikeDetectorEmphasizer
             Controls.Add(nudMultiplier);
             Controls.Add(lbThresholdMs);
             Controls.Add(nudThresholdMs);
-            Controls.Add(lbCutoffHz);
+            Controls.Add(cbHighPass);
             Controls.Add(nudCutoffHz);
             Controls.Add(lbWindowMs);
             Controls.Add(nudWindowMs);
@@ -214,7 +218,7 @@ namespace SpikeDetectorEmphasizer
         private NumericUpDown nudMultiplier;
         private Label lbThresholdMs;
         private NumericUpDown nudThresholdMs;
-        private Label lbCutoffHz;
+        private CheckBox cbHighPass;
         private NumericUpDown nudCutoffHz;
         private Label lbWindowMs;
         private NumericUpDown nudWindowMs;

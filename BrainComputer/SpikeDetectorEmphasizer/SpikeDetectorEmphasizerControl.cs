@@ -29,11 +29,14 @@ namespace SpikeDetectorEmphasizer
             SetUp(nudMultiplier, 0.1, 10000, detector.Multiplier);
             SetUp(nudThresholdMs, 0.1, 1000, detector.ThresholdMs);
             SetUp(nudCutoffHz, 1, 100000, detector.CutoffHz);
+            cbHighPass.Checked = detector.HighPassEnabled;
+            nudCutoffHz.Enabled = cbHighPass.Checked;
             SetUp(nudWindowMs, 0.2, 100, detector.WindowMs);
             SetUp(nudRefractoryMs, 0, 100, detector.RefractoryMs);
             _loading = false;
 
             cbMethod.SelectedIndexChanged += (s, e) => MethodChanged();
+            cbHighPass.CheckedChanged += (s, e) => nudCutoffHz.Enabled = cbHighPass.Checked;
             nudThresholdMs.ValueChanged += (s, e) => ShowThresholdSamples();
             _detector.OnDetectedSpikes += s =>
             {
@@ -90,6 +93,7 @@ namespace SpikeDetectorEmphasizer
             _detector.Multiplier = (double)nudMultiplier.Value;
             _detector.ThresholdMs = (double)nudThresholdMs.Value;
             _detector.CutoffHz = (double)nudCutoffHz.Value;
+            _detector.HighPassEnabled = cbHighPass.Checked;
             _detector.WindowMs = (double)nudWindowMs.Value;
             _detector.RefractoryMs = (double)nudRefractoryMs.Value;
             return _detector.CurrentSettings(raw);
@@ -132,9 +136,10 @@ namespace SpikeDetectorEmphasizer
             // The settings the spikes were found (or loaded) with, not what the boxes show now.
             EmphasizerSettings s = _detector.AppliedSettings ?? ReadSettings(raw);
             return string.Format(CultureInfo.InvariantCulture,
-                "Emphasizer spike detection: {0}, threshold {1} x {2} over {3} samples, high-pass {4} Hz, "
+                "Emphasizer spike detection: {0}, threshold {1} x {2} over {3} samples, {4}, "
                 + "window {5} samples, refractory {6} samples, sampling rate {7} Hz",
-                s.Operator, s.Multiplier, s.Method.ToString().ToLowerInvariant(), s.ThresholdSamples, s.CutoffHz,
+                s.Operator, s.Multiplier, s.Method.ToString().ToLowerInvariant(), s.ThresholdSamples,
+                s.HighPass ? string.Format(CultureInfo.InvariantCulture, "high-pass {0} Hz", s.CutoffHz) : "no filter (offset removed)",
                 s.WindowSamples, s.RefractorySamples, s.SamplingRate);
         }
 

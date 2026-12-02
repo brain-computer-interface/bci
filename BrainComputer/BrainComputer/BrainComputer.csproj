@@ -28,6 +28,10 @@
   <ItemGroup>
     <ProjectReference Include="..\NeuroInterfaces\NeuroInterfaces.csproj" />
     <ProjectReference Include="..\ControlsUI\ControlsUI.csproj" />
+    <!-- Plugins are loaded at run time, not compiled against: referenced only so that
+         building the application (F5) also rebuilds them into the same bin folder. -->
+    <ProjectReference Include="..\SpikeDetectorRMS\SpikeDetectorRMS.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="..\SpikeDetectorEmphasizer\SpikeDetectorEmphasizer.csproj" ReferenceOutputAssembly="false" Private="false" />
   </ItemGroup>
 
   <ItemGroup>

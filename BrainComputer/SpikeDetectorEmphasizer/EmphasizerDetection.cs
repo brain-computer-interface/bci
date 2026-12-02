@@ -34,7 +34,7 @@ namespace SpikeDetectorEmphasizer
     /// <param name="Method">threshold statistic</param>
     /// <param name="Multiplier">threshold multiplier p: Thr = p·statistic of |ψ|</param>
     /// <param name="ThresholdSamples">samples the statistic is taken over (a power of 5 for the median)</param>
-    /// <param name="CutoffHz">high-pass cutoff, Hz</param>
+    /// <param name="CutoffHz">high-pass cutoff, Hz; 0 for no filter (the mean of each span is removed instead)</param>
     /// <param name="SamplingRate">sampling rate, Hz</param>
     /// <param name="WindowSamples">spike window (cut-out length), samples</param>
     /// <param name="PreSamples">samples of the window before the peak</param>
@@ -53,6 +53,9 @@ namespace SpikeDetectorEmphasizer
         /// <summary>Samples of the window from the peak on (the peak included).</summary>
         public int PostSamples => WindowSamples - PreSamples;
 
+        /// <summary>Whether the signal is high-pass filtered.</summary>
+        public bool HighPass => CutoffHz > 0;
+
         /// <summary>
         /// Settings from user units.
         /// </summary>
@@ -60,7 +63,7 @@ namespace SpikeDetectorEmphasizer
         /// <param name="method">threshold statistic</param>
         /// <param name="multiplier">threshold multiplier p</param>
         /// <param name="thresholdMs">span of the statistic, ms; for the median rounded to 5, 25, 125… samples</param>
-        /// <param name="cutoffHz">high-pass cutoff, Hz</param>
+        /// <param name="cutoffHz">high-pass cutoff, Hz; 0 for no filter</param>
         /// <param name="windowMs">spike window, ms</param>
         /// <param name="refractoryMs">refractory period after a peak, ms</param>
         /// <param name="prePostRatio">pre-peak / post-peak length ratio</param>
@@ -70,7 +73,7 @@ namespace SpikeDetectorEmphasizer
         {
             if (!(samplingRate > 0)) { throw new ArgumentOutOfRangeException(nameof(samplingRate), "Sampling rate is unknown."); }
             if (!(multiplier > 0)) { throw new ArgumentOutOfRangeException(nameof(multiplier), "Threshold multiplier must be positive."); }
-            if (!(cutoffHz > 0) || cutoffHz >= samplingRate / 2)
+            if (!(cutoffHz >= 0) || cutoffHz >= samplingRate / 2)
             {
                 throw new ArgumentOutOfRangeException(nameof(cutoffHz), $"High-pass cutoff must be between 0 and {samplingRate / 2:0} Hz (half the sampling rate).");
             }
@@ -130,6 +133,7 @@ namespace SpikeDetectorEmphasizer
         /// </summary>
         public static int SettlingSamples(double cutoffHz, double samplingRate)
         {
+            if (!(cutoffHz > 0)) { return 0; }
             // The poles decay as exp(−2π·fc·t/√2); five cutoff periods give about exp(−22).
             return (int)Math.Ceiling(5 * samplingRate / cutoffHz);
         }
@@ -302,6 +306,25 @@ namespace SpikeDetectorEmphasizer
             int p = 1;
             for (int i = 0; i < k; ++i) { p *= 5; }
             return p;
+        }
+
+        /// <summary>
+        /// Prepare samples for detection: high-pass filter them, or with no filter
+        /// (<paramref name="cutoffHz"/> 0) remove their mean, so that the peak search on |x|
+        /// does not see the electrode's offset.
+        /// </summary>
+        public static void Prepare(Span<double> x, double cutoffHz, double samplingRate)
+        {
+            if (cutoffHz > 0)
+            {
+                new HighPassFilter(cutoffHz, samplingRate).Apply(x, x);
+                return;
+            }
+            if (x.Length == 0) { return; }
+            double sum = 0;
+            foreach (double v in x) { sum += v; }
+            double mean = sum / x.Length;
+            for (int i = 0; i < x.Length; ++i) { x[i] -= mean; }
         }
 
         /// <summary>

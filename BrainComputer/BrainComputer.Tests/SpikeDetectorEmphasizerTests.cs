@@ -161,6 +161,30 @@ namespace BrainComputer.Tests
         }
 
         [Fact]
+        public void Detect_WithoutFilter_RemovesOnlyTheOffset()
+        {
+            double[] x = Noise(20000, 14);
+            for (int i = 0; i < x.Length; ++i) { x[i] += 1000; }
+            int[] spikes = { 2000, 6000, 11000, 16000 };
+            foreach (int s in spikes) { AddSpike(x, s, -120); }
+            var raw = new FakeRaw(1, 1, new[] { x });
+
+            var detector = new SpikeDetectorEmphasizer.SpikeDetectorEmphasizer { BrainRawData = raw, HighPassEnabled = false };
+            detector.Calculate();
+            Assert.Equal(0, detector.AppliedSettings!.Value.CutoffHz);
+            AssertSpikesFound(detector.PeakTimes, spikes, maxFalse: 2);
+            // No filter: the charts show the raw signal.
+            Assert.Equal("", detector.FilterName);
+            Assert.Null(detector.GetFiltered(raw, 0, 1000, 100));
+
+            // The unfiltered spike keeps its shape: one phase, no rebound.
+            var y = x.ToArray();
+            EmphasizerDetection.Prepare(y, 0, Fs);
+            Assert.Equal(0, y.Average(), 9);
+            Assert.True(y.Skip(2001).Take(20).Max() < 10);
+        }
+
+        [Fact]
         public void Detect_ZeroRefractory_StillAdvances()
         {
             double[] x = Noise(5000, 12);
