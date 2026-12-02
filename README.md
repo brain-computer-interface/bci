@@ -15,12 +15,16 @@ recordings of neuronal cultures, in 3Brain BRW (HDF5) format.
 - RMS spike detector: threshold at k·RMS (RMS estimated per block, both polarities),
   spike rate heat map, signal with spike marks, waveforms, raster plot; spike times
   save to / load from CSV.
+- Emphasizer spike detector (Oprea, Zhang, Constandinou 2022, doi 10.1101/2022.06.23.497414):
+  2nd-order Butterworth high-pass, emphasizer NEO / ASO / ED, threshold at p times the
+  moving mean or the median of medians of |ψ| over the preceding samples; the charts
+  show the filtered signal. Same results window as RMS.
 - Heat map modes: spike rate (whole recording or signal window), voltage at the slider
   position, first-spike latency in a network burst.
 - Playback of the recording at 1/1000×–1× speed, 1 ms steps.
 - Network burst detection (share of electrodes spiking within 10 ms bins).
 
-Work in progress: Emphasizer spike detector, filters, BRW export.
+Work in progress: filters, BRW export.
 
 ## Requirements
 

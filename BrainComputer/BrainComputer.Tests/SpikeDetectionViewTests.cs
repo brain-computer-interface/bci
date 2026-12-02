@@ -4,7 +4,7 @@ namespace BrainComputer.Tests
 {
     public class SpikeDetectionViewTests
     {
-        private static IEnumerable<Control> All(Control root)
+        internal static IEnumerable<Control> All(Control root)
         {
             foreach (Control c in root.Controls)
             {
@@ -13,7 +13,7 @@ namespace BrainComputer.Tests
             }
         }
 
-        private static Rectangle BoundsIn(Control c, Control root)
+        internal static Rectangle BoundsIn(Control c, Control root)
         {
             return root.RectangleToClient(c.Parent!.RectangleToScreen(c.Bounds));
         }

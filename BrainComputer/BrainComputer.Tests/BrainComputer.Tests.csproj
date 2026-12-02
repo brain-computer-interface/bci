@@ -26,6 +26,7 @@
   <ItemGroup>
     <ProjectReference Include="..\BrainComputer\BrainComputer.csproj" />
     <ProjectReference Include="..\SpikeDetectorRMS\SpikeDetectorRMS.csproj" />
+    <ProjectReference Include="..\SpikeDetectorEmphasizer\SpikeDetectorEmphasizer.csproj" />
     <ProjectReference Include="..\ControlsUI\ControlsUI.csproj" />
   </ItemGroup>
 

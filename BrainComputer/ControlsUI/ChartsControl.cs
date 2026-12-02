@@ -405,7 +405,7 @@ namespace ControlsUI
             bool any = false;
             foreach (int ch in SelectedChannels)
             {
-                double[]? values = _rawData.GetValue(ch, pos, cnt);
+                double[]? values = SignalValues(ch, pos, cnt);
                 if (values == null) { continue; }
                 any = true;
                 var signal = plot.Add.Signal(values);
@@ -437,7 +437,7 @@ namespace ControlsUI
                 plot.Add.Annotation("Click electrodes on the heat map, or a channel in the list");
             }
             AddTimeMarks(plot, fs);
-            plot.Title("Signal");
+            plot.Title(FilterName is { Length: > 0 } filter ? $"Signal ({filter})" : "Signal");
             plot.XLabel("Time, s");
             plot.Axes.AutoScale();
             fpSignal.Refresh();
@@ -474,7 +474,7 @@ namespace ControlsUI
                 for (int k = 0; k < spikes.Count && drawn < MaxWaveforms; k += step)
                 {
                     long start = _detectedSpikes.PeakTimes[spikes[k]] - pre;
-                    double[]? wave = start >= 0 && start <= int.MaxValue ? _rawData.GetValue(ch, (int)start, size) : null;
+                    double[]? wave = start >= 0 && start <= int.MaxValue ? SignalValues(ch, start, size) : null;
                     if (wave == null) { continue; }
                     var line = plot.Add.ScatterLine(xs, wave);
                     // Faint, in proportion to the channel's own opacity.
@@ -689,6 +689,25 @@ namespace ControlsUI
             dots.LineWidth = 0;
             dots.MarkerSize = size;
             dots.Color = color;
+        }
+
+        /// <summary>
+        /// Filter of the detector, if it detects in a filtered signal; null otherwise.
+        /// </summary>
+        private string? FilterName => (_detectedSpikes as ISignalFilter)?.FilterName;
+
+        /// <summary>
+        /// Samples to draw on the signal and waveform charts: filtered if the detector
+        /// detects in a filtered signal, raw otherwise.
+        /// </summary>
+        private double[]? SignalValues(int ch, long start, int count)
+        {
+            if (_rawData == null) { return null; }
+            if (_detectedSpikes is ISignalFilter filter && filter.FilterName.Length > 0)
+            {
+                return filter.GetFiltered(_rawData, ch, start, count);
+            }
+            return start <= int.MaxValue ? _rawData.GetValue(ch, (int)start, count) : null;
         }
 
         private IEnumerable<int> SpikesOf(int ch)
