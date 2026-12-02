@@ -1,4 +1,5 @@
 using NeuroInterfaces;
+using ControlsUI;
 using SpikeDetectorRMS;
 
 namespace BrainComputer.Tests

@@ -57,7 +57,7 @@ namespace SpikeDetectorRMS
         /// <summary>Default pre/post peak relation: 1 ms before and 2 ms after the peak in a 3 ms window.</summary>
         public const double DefaultPrePostRatio = 0.5;
 
-        private SpikeDetectorRMSControl? _control;
+        private Control? _control;
 
         /// <summary>
         /// Constructor
@@ -163,7 +163,7 @@ namespace SpikeDetectorRMS
         public Control Control
         {
             // Created on first use, on the UI thread: plugins are instantiated while loading.
-            get => _control ??= new SpikeDetectorRMSControl(this);
+            get => _control ??= new ControlsUI.SpikeDetectionView(new SpikeDetectorRMSControl(this));
             set => throw new NotSupportedException();
         }
 

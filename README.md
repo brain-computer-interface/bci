@@ -49,7 +49,7 @@ Tests generate small synthetic BRW files, so no real recordings are needed.
 |---|---|
 | `BrainComputer` | WinForms application, BRW import |
 | `NeuroInterfaces` | Plugin contracts (`IBrainRawData`, `IDetectedSpikes`, ...) |
-| `ControlsUI` | Shared UI controls |
+| `ControlsUI` | Shared UI controls, incl. the spike detector window (`SpikeDetectionView`) that every detector plugin fills with its own parameters |
 | `SpikeDetectorRMS`, `SpikeDetectorEmphasizer` | Spike detector plugins |
 | `BrainComputer.Tests` | Unit tests |
 

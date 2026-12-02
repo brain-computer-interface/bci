@@ -26,7 +26,10 @@
   <ItemGroup>
     <Compile Update="ChartsControl.cs">
       <SubType>UserControl</SubType>
-    </Compile>                                
+    </Compile>
+    <Compile Update="SpikeDetectionView.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
   </ItemGroup>
 
 </Project>

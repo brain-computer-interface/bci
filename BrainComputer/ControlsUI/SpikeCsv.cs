@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace SpikeDetectorRMS
+namespace ControlsUI
 {
     /// <summary>
     /// Spike times as CSV: one line per spike, <c>channel,row,col,sample,time_s</c>.
