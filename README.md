@@ -20,6 +20,12 @@ recordings of neuronal cultures, in 3Brain BRW (HDF5) format.
   Teager energy, k = 1, 3, 5, as in Franke et al. 2010), threshold at p times the
   moving mean or the median of medians of |ψ| over the preceding samples; the charts
   show the filtered signal. Same results window as RMS.
+- FIR spike detector (Franke et al. 2010, doi 10.1007/s10827-009-0163-5), one template
+  per channel: spikes found by the MTEO in the first seconds are aligned into a template,
+  from which the optimal linear filter f = R⁻¹ξ / (ξᵀR⁻¹ξ) is computed; the threshold on
+  its output minimizes misses plus false detections, the false ones counted from the
+  output's negative peaks; channels whose spikes do not stand out of the noise get no
+  filter. Same results window; the channel list shows each channel's SNR and threshold.
 - Heat map modes: spike rate (whole recording or signal window), voltage at the slider
   position, first-spike latency in a network burst.
 - Playback of the recording at 1/1000×–1× speed, 1 ms steps.
@@ -55,7 +61,7 @@ Tests generate small synthetic BRW files, so no real recordings are needed.
 | `BrainComputer` | WinForms application, BRW import |
 | `NeuroInterfaces` | Plugin contracts (`IBrainRawData`, `IDetectedSpikes`, ...) |
 | `ControlsUI` | Shared UI controls, incl. the spike detector window (`SpikeDetectionView`) that every detector plugin fills with its own parameters |
-| `SpikeDetectorRMS`, `SpikeDetectorEmphasizer` | Spike detector plugins |
+| `SpikeDetectorRMS`, `SpikeDetectorEmphasizer`, `SpikeDetectorFIR` | Spike detector plugins |
 | `BrainComputer.Tests` | Unit tests |
 
 ## License

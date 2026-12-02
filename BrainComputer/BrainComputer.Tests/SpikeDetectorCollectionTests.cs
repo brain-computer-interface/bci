@@ -17,6 +17,7 @@ namespace BrainComputer.Tests
             var names = detectors.Cast<IDetectedSpikes>().Select(d => d.MethodName).ToList();
             Assert.Contains("RMS", names);
             Assert.Contains("Emphasizer", names);
+            Assert.Contains("FIR", names);
         }
     }
 }

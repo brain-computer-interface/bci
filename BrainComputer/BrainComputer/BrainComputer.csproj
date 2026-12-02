@@ -32,6 +32,7 @@
          building the application (F5) also rebuilds them into the same bin folder. -->
     <ProjectReference Include="..\SpikeDetectorRMS\SpikeDetectorRMS.csproj" ReferenceOutputAssembly="false" Private="false" />
     <ProjectReference Include="..\SpikeDetectorEmphasizer\SpikeDetectorEmphasizer.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="..\SpikeDetectorFIR\SpikeDetectorFIR.csproj" ReferenceOutputAssembly="false" Private="false" />
   </ItemGroup>
 
   <ItemGroup>
