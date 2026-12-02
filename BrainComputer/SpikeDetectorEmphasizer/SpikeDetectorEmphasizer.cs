@@ -75,16 +75,23 @@ namespace SpikeDetectorEmphasizer
         /// Default threshold multiplier for an emphasizer and a threshold statistic.
         /// </summary>
         /// <remarks>
-        /// The MTEO is smoothed and divided by its noise level, so its spread is far smaller:
-        /// with the median and p = 12 it gives about 1 false detection per 10 000 samples of
-        /// high-passed white noise (Franke et al.'s 3.5 × median is for the median of the whole
-        /// output; over 25 samples it lets through about 200). With the mean the smoothing
-        /// spreads a spike into the window before it and raises the threshold, so the mean
-        /// suits the MTEO poorly: 8 gives about 0.5 on white noise but misses small spikes,
-        /// and lower values flood real recordings (5: about 70 per channel in 5 s on a 3Brain MEA).
+        /// <para>The MTEO is smoothed and divided by its noise level, so its spread is far
+        /// smaller than that of the other emphasizers: 12 with the median. With the mean the
+        /// smoothing spreads a spike into the window before it and raises the threshold, so the
+        /// mean suits the MTEO poorly; low values flood real recordings.</para>
+        /// <para>Block: the median over the whole block is a steady noise level, so p is small.
+        /// Measured on a 3Brain MEA at 7.7 kHz (high-pass 151 Hz): NEO 20, MTEO 12 give a few
+        /// noise detections per channel in 5 s and miss almost none of the spikes clearly above
+        /// the noise on an active channel; ED and ASO flood at 20 and miss many at 40, so 30.
+        /// Franke et al.'s 3.5 × median for the MTEO floods such a recording.</para>
         /// </remarks>
-        public static double DefaultMultiplier(EmphasizerOperator op, ThresholdMethod method) =>
-            op != EmphasizerOperator.MTEO ? DefaultMultiplier(method) : method == ThresholdMethod.Mean ? 8 : 12;
+        public static double DefaultMultiplier(EmphasizerOperator op, ThresholdMethod method) => (op, method) switch
+        {
+            (_, ThresholdMethod.Block) => op switch { EmphasizerOperator.NEO => 20, EmphasizerOperator.MTEO => 12, _ => 30 },
+            (EmphasizerOperator.MTEO, ThresholdMethod.Mean) => 8,
+            (EmphasizerOperator.MTEO, _) => 12,
+            _ => DefaultMultiplier(method),
+        };
 
         private Control? _control;
         private EmphasizerSettings? _applied;
@@ -310,7 +317,7 @@ namespace SpikeDetectorEmphasizer
             // Before a block: the filter settles, then the statistic fills (+ the samples before n
             // the emphasizer reads). After it: the peak search of a spike starting at its end
             // (+ the samples after n the emphasizer reads, e.g. x[n+1] of the NEO).
-            int reach = EmphasizerDetection.Reach(settings.Operator);
+            int reach = EmphasizerDetection.Reach(settings.Operator, settings.SamplingRate);
             int lead = HighPassFilter.SettlingSamples(settings.CutoffHz, settings.SamplingRate) + settings.ThresholdSamples + reach;
             int trail = Math.Max(post, reach) + 1;
 

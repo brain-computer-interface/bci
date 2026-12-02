@@ -115,7 +115,8 @@ namespace BrainComputer.Tests
 
             // Straight from the definition.
             var expected = new double[n];
-            int reach = EmphasizerDetection.Reach(EmphasizerOperator.MTEO);
+            // Default sampling rate: the reference 30 kHz, k = 1, 3, 5.
+            int reach = EmphasizerDetection.Reach(EmphasizerOperator.MTEO, EmphasizerDetection.MteoReferenceRate);
             Assert.Equal(15, reach);
             foreach (int k in new[] { 1, 3, 5 })
             {
@@ -131,6 +132,18 @@ namespace BrainComputer.Tests
             }
             for (int i = 0; i < n; ++i) { Assert.Equal(expected[i], psi[i], 9); }
             Assert.InRange(Array.IndexOf(psi, psi.Max()), 248, 252);
+        }
+
+        [Fact]
+        public void MteoK_ScalesWithTheSamplingRate()
+        {
+            Assert.Equal(new[] { 1, 3, 5 }, EmphasizerDetection.MteoK(30000));
+            Assert.Equal(new[] { 1, 4, 7 }, EmphasizerDetection.MteoK(40000));
+            Assert.Equal(new[] { 1, 2, 4 }, EmphasizerDetection.MteoK(24500));
+            Assert.Equal(new[] { 1, 2 }, EmphasizerDetection.MteoK(10000));
+            Assert.Equal(new[] { 1 }, EmphasizerDetection.MteoK(7702));
+            Assert.Equal(3, EmphasizerDetection.Reach(EmphasizerOperator.MTEO, 7702));
+            Assert.Equal(1, EmphasizerDetection.Reach(EmphasizerOperator.NEO, 7702));
         }
 
         [Fact]
@@ -163,7 +176,8 @@ namespace BrainComputer.Tests
 
             var result = SpikeDetectorEmphasizer.SpikeDetectorEmphasizer.Detect(
                 raw, Settings(EmphasizerOperator.MTEO, ThresholdMethod.Median), null, null, CancellationToken.None);
-            AssertSpikesFound(result.PeakTimes, spikes, maxFalse: 30);
+            // About 2.5 noise detections per 10 000 samples of white noise at 10 kHz (k = 1, 2).
+            AssertSpikesFound(result.PeakTimes, spikes, maxFalse: 50);
             foreach (int d in dropouts) { Assert.DoesNotContain(result.PeakTimes, t => Math.Abs(t - d) <= 30); }
         }
 
@@ -178,6 +192,12 @@ namespace BrainComputer.Tests
             Assert.Equal(5, EmphasizerDetection.LeadingPeak(y, 0, y.Length));
             // Only the range is searched.
             Assert.Equal(6, EmphasizerDetection.LeadingPeak(x, 5, x.Length));
+            // A one-sample spike after a noise dip of half its height (as at 7.7 kHz): the dip
+            // leads at a half, the spike at the detection's share.
+            double[] z = { 2, -10, -53, 8, 105, -18, 10, 8 };
+            Assert.Equal(2, EmphasizerDetection.LeadingPeak(z, 0, z.Length));
+            Assert.Equal(4, EmphasizerDetection.LeadingPeak(z, 0, z.Length, EmphasizerDetection.DetectionPhaseShare));
+            Assert.Equal(3, EmphasizerDetection.LeadingPeak(x, 0, x.Length, EmphasizerDetection.DetectionPhaseShare));
         }
 
         [Fact]
@@ -296,6 +316,11 @@ namespace BrainComputer.Tests
             }
 
             Assert.Throws<ArgumentException>(() => EmphasizerDetection.Statistic(psi, ThresholdMethod.Median, 16, stat));
+
+            // Block: the median of the whole span everywhere; the window is not used.
+            EmphasizerDetection.Statistic(psi, ThresholdMethod.Block, 16, stat);
+            double median = psi.Order().ElementAt(psi.Length / 2);
+            Assert.All(stat, v => Assert.Equal(median, v));
         }
 
         [Fact]
@@ -330,20 +355,28 @@ namespace BrainComputer.Tests
         [InlineData(EmphasizerOperator.NEO, ThresholdMethod.Median)]
         [InlineData(EmphasizerOperator.MTEO, ThresholdMethod.Median)]
         [InlineData(EmphasizerOperator.MTEO, ThresholdMethod.Mean)]
+        [InlineData(EmphasizerOperator.MTEO, ThresholdMethod.Block)]
+        [InlineData(EmphasizerOperator.NEO, ThresholdMethod.Block)]
+        [InlineData(EmphasizerOperator.ED, ThresholdMethod.Block)]
+        [InlineData(EmphasizerOperator.ASO, ThresholdMethod.Block)]
         public void Detect_FindsSpikesOfBothPolarities_AtTheirPeaks(EmphasizerOperator op, ThresholdMethod method)
         {
             double[] x = Noise(20000, 1);
             int[] at = Enumerable.Range(0, 10).Select(k => 1000 + 1800 * k).ToArray();
-            for (int k = 0; k < at.Length; ++k) { AddSpike(x, at[k], k % 2 == 0 ? -120 : 120); }
+            // A steady (block) threshold is far below a 120σ spike's filter ringing, which then
+            // counts as more spikes; real spikes are a few to tens of σ.
+            double amplitude = method == ThresholdMethod.Block ? 20 : 120;
+            for (int k = 0; k < at.Length; ++k) { AddSpike(x, at[k], k % 2 == 0 ? -amplitude : amplitude); }
             AddOffsetAndLfp(x);
 
             var result = SpikeDetectorEmphasizer.SpikeDetectorEmphasizer.Detect(
                 new FakeRaw(1, 1, new[] { x }), Settings(op, method), null, null, CancellationToken.None);
 
             // The defaults let through about 2 (mean) or 0.1 (median) noise detections per 10 000
-            // samples; the MTEO about 0.5 (mean) or 1 (median).
+            // samples; the MTEO about 0.5 (mean) or 1 (median); the block threshold up to about 5.
             int maxFalse = (op, method) switch
             {
+                (_, ThresholdMethod.Block) => 12,
                 (EmphasizerOperator.MTEO, ThresholdMethod.Mean) => 4,
                 (EmphasizerOperator.MTEO, _) => 6,
                 (_, ThresholdMethod.Mean) => 8,

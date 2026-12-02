@@ -16,7 +16,8 @@ namespace SpikeDetectorEmphasizer
 
         /// <summary>
         /// Multiresolution Teager energy operator (Choi et al. 2006, as used by Franke et al.
-        /// 2010): ψ_k[n] = x[n]² − x[n−k]·x[n+k] for k = 1, 3, 5, each smoothed with a Hamming
+        /// 2010): ψ_k[n] = x[n]² − x[n−k]·x[n+k] for k = 1, 3, 5 at 30 kHz (scaled to the
+        /// sampling rate, <see cref="EmphasizerDetection.MteoK"/>), each smoothed with a Hamming
         /// window of 4k+1 samples and divided by its noise level; ψ[n] = max over k.
         /// </summary>
         MTEO,
@@ -32,6 +33,13 @@ namespace SpikeDetectorEmphasizer
 
         /// <summary>Median approximation of |ψ|: median of medians of groups of 5.</summary>
         Median,
+
+        /// <summary>
+        /// Median of |ψ| over the whole span read at a time (a block of 65 536 samples and the
+        /// samples before it), as Franke et al. 2010 threshold the MTEO at 3.5 × the median
+        /// of its output. The threshold window is not used.
+        /// </summary>
+        Block,
     }
 
     /// <summary>
@@ -183,15 +191,42 @@ namespace SpikeDetectorEmphasizer
         /// <summary>
         /// |ψ| of filtered samples; 0 where a neighbour the operator needs is missing.
         /// </summary>
-        public static void Emphasize(ReadOnlySpan<double> x, EmphasizerOperator op, Span<double> psi)
+        /// <param name="x">filtered samples</param>
+        /// <param name="op">emphasizer</param>
+        /// <param name="psi">|ψ|, same length as <paramref name="x"/></param>
+        /// <param name="samplingRate">sampling rate, Hz: sets the k of the MTEO (<see cref="MteoK"/>)</param>
+        public static void Emphasize(ReadOnlySpan<double> x, EmphasizerOperator op, Span<double> psi, double samplingRate = MteoReferenceRate)
         {
             var buffers = new DetectionBuffers();
             if (op == EmphasizerOperator.MTEO) { buffers.Ensure(x.Length); }
-            Emphasize(x, op, psi, buffers);
+            Emphasize(x, op, psi, samplingRate, buffers);
         }
 
-        /// <summary>The k values of <see cref="EmphasizerOperator.MTEO"/>, samples.</summary>
-        public static readonly int[] MteoK = { 1, 3, 5 };
+        /// <summary>
+        /// Sampling rate, Hz, the MTEO's k = 1, 3, 5 are meant for: Franke et al. recorded at
+        /// 28–32 kHz, Wu et al. (TBCAS 2016) chose the same k at 40 kHz.
+        /// </summary>
+        public const double MteoReferenceRate = 30000;
+
+        /// <summary>
+        /// The k values of the <see cref="EmphasizerOperator.MTEO"/> in samples: 1, 3, 5 at
+        /// <see cref="MteoReferenceRate"/>, scaled to the sampling rate so that they span the
+        /// same time (at least 1, duplicates dropped): at 7.7 kHz only 1, at 24.5 kHz 1, 2, 4.
+        /// </summary>
+        /// <remarks>
+        /// Unscaled, at 7.7 kHz the k = 5 window smooths over 2.7 ms and flattens spikes one or
+        /// two samples wide below the threshold.
+        /// </remarks>
+        public static int[] MteoK(double samplingRate) =>
+            new[] { 1, 3, 5 }.Select(k => Math.Max(1, (int)Math.Round(k * samplingRate / MteoReferenceRate))).Distinct().ToArray();
+
+        /// <summary>
+        /// Share of the largest |x| near a crossing that the spike's leading phase must reach
+        /// (<see cref="LeadingPeak"/>). Not a half: at 7–8 kHz a spike is one or two samples
+        /// wide, and a noise dip of half its height just before it was taken for its first phase.
+        /// The high-pass rebound follows the main phase, so a higher share does not bring it back.
+        /// </summary>
+        public const double DetectionPhaseShare = 0.7;
 
         /// <summary>The noise level of the MTEO is the median of every this many samples.</summary>
         public const int MteoLevelStride = 8;
@@ -200,9 +235,10 @@ namespace SpikeDetectorEmphasizer
         /// Samples on either side of n that ψ[n] reads: 1, or 3·k for the MTEO (k for the
         /// operator, 2k for half its smoothing window).
         /// </summary>
-        public static int Reach(EmphasizerOperator op) => op == EmphasizerOperator.MTEO ? 3 * MteoK.Max() : 1;
+        public static int Reach(EmphasizerOperator op, double samplingRate) =>
+            op == EmphasizerOperator.MTEO ? 3 * MteoK(samplingRate).Max() : 1;
 
-        private static void Emphasize(ReadOnlySpan<double> x, EmphasizerOperator op, Span<double> psi, DetectionBuffers buffers)
+        private static void Emphasize(ReadOnlySpan<double> x, EmphasizerOperator op, Span<double> psi, double samplingRate, DetectionBuffers buffers)
         {
             int n = x.Length;
             if (n == 0) { return; }
@@ -211,7 +247,7 @@ namespace SpikeDetectorEmphasizer
             switch (op)
             {
                 case EmphasizerOperator.MTEO:
-                    Mteo(x, psi, buffers);
+                    Mteo(x, psi, MteoK(samplingRate), buffers);
                     break;
                 case EmphasizerOperator.NEO:
                     for (int i = 1; i + 1 < n; ++i) { psi[i] = Math.Abs(x[i] * x[i] - x[i - 1] * x[i + 1]); }
@@ -235,17 +271,17 @@ namespace SpikeDetectorEmphasizer
         /// <remarks>
         /// Uses the median level buffers as scratch: the statistic is computed after this.
         /// </remarks>
-        private static void Mteo(ReadOnlySpan<double> x, Span<double> psi, DetectionBuffers buffers)
+        private static void Mteo(ReadOnlySpan<double> x, Span<double> psi, int[] ks, DetectionBuffers buffers)
         {
             int n = x.Length;
-            int reach = Reach(EmphasizerOperator.MTEO);
+            int reach = 3 * ks.Max();
             psi[..n].Clear();
             if (n <= 2 * reach) { return; }
             Span<double> teo = buffers.LevelA.AsSpan(0, n);
             Span<double> smooth = buffers.LevelB.AsSpan(0, n);
             Span<double> scratch = buffers.Stat.AsSpan(0, n);
 
-            foreach (int k in MteoK)
+            foreach (int k in ks)
             {
                 for (int i = k; i < n - k; ++i) { teo[i] = x[i] * x[i] - x[i - k] * x[i + k]; }
 
@@ -336,6 +372,14 @@ namespace SpikeDetectorEmphasizer
         {
             int n = psi.Length;
             if (samples < 1) { throw new ArgumentOutOfRangeException(nameof(samples)); }
+            if (method == ThresholdMethod.Block)
+            {
+                if (n == 0) { return; }
+                Span<double> scratch = buffers.LevelA.AsSpan(0, n);
+                psi.CopyTo(scratch);
+                stat[..n].Fill(Select(scratch, n / 2));
+                return;
+            }
             stat[..Math.Min(samples, n)].Fill(double.NaN);
             if (n <= samples) { return; }
 
@@ -380,21 +424,25 @@ namespace SpikeDetectorEmphasizer
 
         /// <summary>
         /// Peak of the leading phase of a spike in x[from..to): the extremum of the first run of
-        /// samples of one sign that reaches half the largest |x| of the range.
+        /// samples of one sign that reaches <paramref name="share"/> of the largest |x| of the range.
         /// </summary>
         /// <remarks>
         /// The high-pass makes a spike biphasic, its rebound almost as large as its main
         /// phase; the largest |x| alone would mark either, and the waveforms would split into
         /// two groups shifted against each other.
         /// </remarks>
-        public static int LeadingPeak(ReadOnlySpan<double> x, int from, int to)
+        /// <param name="x">filtered samples</param>
+        /// <param name="from">first sample of the range</param>
+        /// <param name="to">sample after the range</param>
+        /// <param name="share">share of the largest |x| the leading phase must reach</param>
+        public static int LeadingPeak(ReadOnlySpan<double> x, int from, int to, double share = 0.5)
         {
             if (from >= to) { throw new ArgumentOutOfRangeException(nameof(to)); }
             double max = 0;
             for (int j = from; j < to; ++j) { max = Math.Max(max, Math.Abs(x[j])); }
 
             int start = from;
-            while (start < to - 1 && Math.Abs(x[start]) < 0.5 * max) { ++start; }
+            while (start < to - 1 && Math.Abs(x[start]) < share * max) { ++start; }
             double sign = x[start] >= 0 ? 1 : -1;
             int peak = start;
             for (int j = start + 1; j < to && x[j] * sign > 0; ++j)
@@ -501,12 +549,12 @@ namespace SpikeDetectorEmphasizer
             int n = x.Length;
             Span<double> psi = buffers.Psi.AsSpan(0, n);
             Span<double> stat = buffers.Stat.AsSpan(0, n);
-            Emphasize(x, settings.Operator, psi, buffers);
+            Emphasize(x, settings.Operator, psi, settings.SamplingRate, buffers);
             Statistic(psi, settings.Method, settings.ThresholdSamples, stat, buffers);
 
             // A crossing at i uses ψ[i−N..i] (x[i−N−r..i+r], r = Reach): none within that reach
             // of an invalid sample. lastInvalid is the last one up to i + r.
-            int ahead = Reach(settings.Operator);
+            int ahead = Reach(settings.Operator, settings.SamplingRate);
             int reach = settings.ThresholdSamples + ahead;
             int lastInvalid = int.MinValue / 2;
 
@@ -525,13 +573,18 @@ namespace SpikeDetectorEmphasizer
 
                 // The previous spike's dead time ends at nextAllowed: do not look back past it.
                 int first = (int)Math.Max(Math.Max(0, i - settings.PreSamples), nextAllowed - spanStart);
-                int peak = LeadingPeak(x, first, Math.Min(n, i + post));
+                int peak = LeadingPeak(x, first, Math.Min(n, i + post), DetectionPhaseShare);
 
                 long peakPos = spanStart + peak;
                 peaks.Add(peakPos);
                 // The peak may lie before the crossing; the next spike starts after both.
                 nextAllowed = Math.Max(peakPos + Math.Max(1, settings.RefractorySamples), spanStart + i + 1);
                 int next = (int)Math.Clamp(nextAllowed - spanStart, 0, n);
+                // The spike lasts while |ψ| stays above the threshold: a large spike's filter tail
+                // can outlast the refractory period, and a steady (block) threshold does not rise
+                // to it as a moving one does.
+                while (next < n && settings.Multiplier * stat[next] < psi[next]) { ++next; }
+                nextAllowed = Math.Max(nextAllowed, spanStart + next);
                 if (!invalid.IsEmpty)
                 {
                     for (int j = i + ahead + 1; j < Math.Min(n, next + ahead); ++j) { if (invalid[j]) { lastInvalid = j; } }

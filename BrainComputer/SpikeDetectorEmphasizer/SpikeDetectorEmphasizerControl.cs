@@ -32,6 +32,7 @@ namespace SpikeDetectorEmphasizer
             SetUp(nudCutoffHz, 1, 100000, detector.CutoffHz);
             cbHighPass.Checked = detector.HighPassEnabled;
             nudCutoffHz.Enabled = cbHighPass.Checked;
+            nudThresholdMs.Enabled = detector.Method != ThresholdMethod.Block;
             SetUp(nudWindowMs, 0.2, 100, detector.WindowMs);
             SetUp(nudRefractoryMs, 0, 100, detector.RefractoryMs);
             _loading = false;
@@ -60,17 +61,16 @@ namespace SpikeDetectorEmphasizer
         private EmphasizerOperator SelectedOperator => (EmphasizerOperator)Math.Max(0, cbOperator.SelectedIndex);
 
         /// <summary>
-        /// The MTEO needs a far smaller multiplier than the other emphasizers: switch to the default.
+        /// Emphasizers differ in scale: switch to the new one's default multiplier if it differs
+        /// from the old one's (a multiplier tuned for the old one would not suit it).
         /// </summary>
         private void OperatorChanged()
         {
             if (_loading) { return; }
-            bool wasMteo = _lastOperator == EmphasizerOperator.MTEO;
+            double before = SpikeDetectorEmphasizer.DefaultMultiplier(_lastOperator, SelectedMethod);
             _lastOperator = SelectedOperator;
-            if (wasMteo != (SelectedOperator == EmphasizerOperator.MTEO))
-            {
-                nudMultiplier.Value = (decimal)SpikeDetectorEmphasizer.DefaultMultiplier(SelectedOperator, SelectedMethod);
-            }
+            double after = SpikeDetectorEmphasizer.DefaultMultiplier(SelectedOperator, SelectedMethod);
+            if (after != before) { nudMultiplier.Value = (decimal)after; }
         }
         private EmphasizerOperator _lastOperator;
 
@@ -83,6 +83,7 @@ namespace SpikeDetectorEmphasizer
             ThresholdMethod m = SelectedMethod;
             nudMultiplier.Value = (decimal)SpikeDetectorEmphasizer.DefaultMultiplier(SelectedOperator, m);
             nudThresholdMs.Value = (decimal)Math.Round(SpikeDetectorEmphasizer.DefaultThresholdMs(m), nudThresholdMs.DecimalPlaces);
+            nudThresholdMs.Enabled = m != ThresholdMethod.Block;
             ShowThresholdSamples();
         }
 
@@ -92,6 +93,14 @@ namespace SpikeDetectorEmphasizer
         private void ShowThresholdSamples()
         {
             double fs = _detector.BrainRawData?.SamplingRate ?? 0;
+            if (SelectedMethod == ThresholdMethod.Block)
+            {
+                lbThresholdSamples.Text = fs > 0
+                    ? string.Format(CultureInfo.InvariantCulture, "Threshold over blocks of {0} samples = {1:0.#} s",
+                        SpikeDetectorEmphasizer.BlockSamples, SpikeDetectorEmphasizer.BlockSamples / fs)
+                    : "Threshold over blocks of the recording";
+                return;
+            }
             double samples = (double)nudThresholdMs.Value * fs / 1000;
             if (!(fs > 0) || samples < 0.5)
             {
@@ -155,9 +164,12 @@ namespace SpikeDetectorEmphasizer
             // The settings the spikes were found (or loaded) with, not what the boxes show now.
             EmphasizerSettings s = _detector.AppliedSettings ?? ReadSettings(raw);
             return string.Format(CultureInfo.InvariantCulture,
-                "Emphasizer spike detection: {0}, threshold {1} x {2} over {3} samples, {4}, "
-                + "window {5} samples, refractory {6} samples, sampling rate {7} Hz",
-                s.Operator, s.Multiplier, s.Method.ToString().ToLowerInvariant(), s.ThresholdSamples,
+                "Emphasizer spike detection: {0}, threshold {1} x {2}, {3}, "
+                + "window {4} samples, refractory {5} samples, sampling rate {6} Hz",
+                s.Operator, s.Multiplier,
+                s.Method == ThresholdMethod.Block
+                    ? string.Format(CultureInfo.InvariantCulture, "median of blocks of {0} samples", SpikeDetectorEmphasizer.BlockSamples)
+                    : string.Format(CultureInfo.InvariantCulture, "{0} over {1} samples", s.Method.ToString().ToLowerInvariant(), s.ThresholdSamples),
                 s.HighPass ? string.Format(CultureInfo.InvariantCulture, "high-pass {0} Hz", s.CutoffHz) : "no filter (offset removed)",
                 s.WindowSamples, s.RefractorySamples, s.SamplingRate);
         }
