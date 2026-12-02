@@ -25,6 +25,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\NeuroInterfaces\NeuroInterfaces.csproj" />
+    <ProjectReference Include="..\ControlsUI\ControlsUI.csproj" />
   </ItemGroup>
 
   <ItemGroup>

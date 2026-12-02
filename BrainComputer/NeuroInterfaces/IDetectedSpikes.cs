@@ -22,6 +22,11 @@
         string MethodName { get; }
 
         /// <summary>
+        /// Recording to detect spikes in; null when no recording is open
+        /// </summary>
+        IBrainRawData? BrainRawData { get; set; }
+
+        /// <summary>
         /// Method parameters
         /// </summary>
         List<Tuple<string, Type>> Parameters { get; set; }
@@ -52,12 +57,13 @@
         double SamplingRate { get; set; }
 
         /// <summary>
-        /// Channel indexes
+        /// Channel of each detected spike (chip channel ch = r·C + c), parallel to <see cref="PeakTimes"/>
         /// </summary>
         int[] ChannelIdx { get; set; }
 
         /// <summary>
-        /// Channels
+        /// Channels to process (chip channels ch = r·C + c); empty means all.
+        /// After detection: the channels that were processed.
         /// </summary>
         int[] Channels { get; set; }
 
@@ -67,7 +73,7 @@
         double PeekRelation { get; set; }
 
         /// <summary>
-        /// Peaks times
+        /// Peaks times, samples from the start of the recording
         /// </summary>
         long[] PeakTimes { get; set; }
 
@@ -84,9 +90,12 @@
         /// <summary>
         /// Interface for clustered spikes
         /// </summary>
-        ISpikesClustered SpikesClustered { get; set; }
+        ISpikesClustered? SpikesClustered { get; set; }
 
-        ISpikesTrains SpikesTrains { get; set; }
+        /// <summary>
+        /// Interface for spike trains
+        /// </summary>
+        ISpikesTrains? SpikesTrains { get; set; }
 
         /// <summary>
         /// Spike detector control

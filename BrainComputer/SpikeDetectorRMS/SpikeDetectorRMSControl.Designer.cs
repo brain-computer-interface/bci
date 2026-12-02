@@ -1,4 +1,4 @@
-﻿namespace SpikeDetectorRMS
+namespace SpikeDetectorRMS
 {
     partial class SpikeDetectorRMSControl
     {
@@ -30,14 +30,26 @@
         {
             splcSD = new SplitContainer();
             lbxDetectedSpikes = new ListBox();
+            lbSummary = new Label();
+            tcResults = new TabControl();
+            tpChannels = new TabPage();
+            tpBursts = new TabPage();
+            pnBurstParams = new Panel();
+            lbBurstPercent = new Label();
+            ntbBurstPercent = new ControlsUI.NumTextBox();
+            lbxBursts = new ListBox();
+            btPlay = new Button();
+            btStepBack = new Button();
+            btStepForward = new Button();
+            cbSpeed = new ComboBox();
             btLoad = new Button();
             btSave = new Button();
             btCalculate = new Button();
-            label1 = new Label();
+            lbBlockSize = new Label();
             lbWindowSize = new Label();
             lbRMS = new Label();
-            numTextBox2 = new ControlsUI.NumTextBox();
-            numTextBox1 = new ControlsUI.NumTextBox();
+            ntbBlockWindows = new ControlsUI.NumTextBox();
+            ntbWindowMs = new ControlsUI.NumTextBox();
             ntbRMS = new ControlsUI.NumTextBox();
             panel1 = new Panel();
             trbTime = new TrackBar();
@@ -60,15 +72,16 @@
             // 
             // splcSD.Panel1
             // 
-            splcSD.Panel1.Controls.Add(lbxDetectedSpikes);
+            splcSD.Panel1.Controls.Add(lbSummary);
+            splcSD.Panel1.Controls.Add(tcResults);
             splcSD.Panel1.Controls.Add(btLoad);
             splcSD.Panel1.Controls.Add(btSave);
             splcSD.Panel1.Controls.Add(btCalculate);
-            splcSD.Panel1.Controls.Add(label1);
+            splcSD.Panel1.Controls.Add(lbBlockSize);
             splcSD.Panel1.Controls.Add(lbWindowSize);
             splcSD.Panel1.Controls.Add(lbRMS);
-            splcSD.Panel1.Controls.Add(numTextBox2);
-            splcSD.Panel1.Controls.Add(numTextBox1);
+            splcSD.Panel1.Controls.Add(ntbBlockWindows);
+            splcSD.Panel1.Controls.Add(ntbWindowMs);
             splcSD.Panel1.Controls.Add(ntbRMS);
             splcSD.Panel1MinSize = 200;
             // 
@@ -82,13 +95,71 @@
             // 
             // lbxDetectedSpikes
             // 
-            lbxDetectedSpikes.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            lbxDetectedSpikes.Dock = DockStyle.Fill;
             lbxDetectedSpikes.FormattingEnabled = true;
-            lbxDetectedSpikes.Location = new Point(13, 218);
+            lbxDetectedSpikes.IntegralHeight = false;
             lbxDetectedSpikes.Name = "lbxDetectedSpikes";
-            lbxDetectedSpikes.Size = new Size(301, 424);
-            lbxDetectedSpikes.TabIndex = 9;
+            lbxDetectedSpikes.TabIndex = 0;
             lbxDetectedSpikes.SelectedIndexChanged += lbxDetectedSpikes_SelectedIndexChanged;
+            //
+            // tcResults
+            //
+            tcResults.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            tcResults.Controls.Add(tpChannels);
+            tcResults.Controls.Add(tpBursts);
+            tcResults.Location = new Point(10, 244);
+            tcResults.Name = "tcResults";
+            tcResults.SelectedIndex = 0;
+            tcResults.Size = new Size(304, 404);
+            tcResults.TabIndex = 9;
+            //
+            // tpChannels
+            //
+            tpChannels.Controls.Add(lbxDetectedSpikes);
+            tpChannels.Name = "tpChannels";
+            tpChannels.Text = "Channels";
+            tpChannels.UseVisualStyleBackColor = true;
+            //
+            // tpBursts
+            //
+            tpBursts.Controls.Add(lbxBursts);
+            tpBursts.Controls.Add(pnBurstParams);
+            tpBursts.Name = "tpBursts";
+            tpBursts.Text = "Bursts";
+            tpBursts.UseVisualStyleBackColor = true;
+            //
+            // pnBurstParams
+            //
+            pnBurstParams.Controls.Add(ntbBurstPercent);
+            pnBurstParams.Controls.Add(lbBurstPercent);
+            pnBurstParams.Dock = DockStyle.Top;
+            pnBurstParams.Name = "pnBurstParams";
+            pnBurstParams.Size = new Size(296, 36);
+            pnBurstParams.TabIndex = 0;
+            //
+            // lbBurstPercent
+            //
+            lbBurstPercent.AutoSize = true;
+            lbBurstPercent.Location = new Point(3, 8);
+            lbBurstPercent.Name = "lbBurstPercent";
+            lbBurstPercent.Text = "Min active channels, %";
+            //
+            // ntbBurstPercent
+            //
+            ntbBurstPercent.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            ntbBurstPercent.Location = new Point(180, 5);
+            ntbBurstPercent.Mode = ControlsUI.NumTextBox.MODE.DEC;
+            ntbBurstPercent.Name = "ntbBurstPercent";
+            ntbBurstPercent.Size = new Size(110, 27);
+            ntbBurstPercent.TabIndex = 0;
+            //
+            // lbxBursts
+            //
+            lbxBursts.Dock = DockStyle.Fill;
+            lbxBursts.FormattingEnabled = true;
+            lbxBursts.IntegralHeight = false;
+            lbxBursts.Name = "lbxBursts";
+            lbxBursts.TabIndex = 1;
             // 
             // btLoad
             // 
@@ -123,14 +194,24 @@
             btCalculate.UseVisualStyleBackColor = true;
             btCalculate.Click += btCalculate_Click;
             // 
-            // label1
+            // lbBlockSize
             // 
-            label1.AutoSize = true;
-            label1.Location = new Point(15, 119);
-            label1.Name = "label1";
-            label1.Size = new Size(174, 20);
-            label1.TabIndex = 5;
-            label1.Text = "Block size, window count";
+            lbBlockSize.AutoSize = true;
+            lbBlockSize.Location = new Point(15, 119);
+            lbBlockSize.Name = "lbBlockSize";
+            lbBlockSize.Size = new Size(144, 20);
+            lbBlockSize.TabIndex = 5;
+            lbBlockSize.Text = "Block size, windows";
+            //
+            // lbSummary
+            //
+            lbSummary.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            lbSummary.AutoEllipsis = true;
+            lbSummary.Location = new Point(13, 214);
+            lbSummary.Name = "lbSummary";
+            lbSummary.Size = new Size(301, 24);
+            lbSummary.TabIndex = 10;
+            lbSummary.Text = "";
             // 
             // lbWindowSize
             // 
@@ -146,43 +227,43 @@
             lbRMS.AutoSize = true;
             lbRMS.Location = new Point(15, 26);
             lbRMS.Name = "lbRMS";
-            lbRMS.Size = new Size(39, 20);
+            lbRMS.Size = new Size(115, 20);
             lbRMS.TabIndex = 3;
-            lbRMS.Text = "RMS";
+            lbRMS.Text = "Threshold, ×RMS";
             // 
-            // numTextBox2
+            // ntbBlockWindows
             // 
-            numTextBox2.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            numTextBox2.Location = new Point(190, 116);
-            numTextBox2.MaxValue = 0L;
-            numTextBox2.MinValue = 0L;
-            numTextBox2.Mode = ControlsUI.NumTextBox.MODE.DEC;
-            numTextBox2.Name = "numTextBox2";
-            numTextBox2.Size = new Size(124, 27);
-            numTextBox2.TabIndex = 2;
-            numTextBox2.Value = 0L;
+            ntbBlockWindows.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            ntbBlockWindows.Location = new Point(165, 116);
+            ntbBlockWindows.MaxValue = 0L;
+            ntbBlockWindows.MinValue = 0L;
+            ntbBlockWindows.Mode = ControlsUI.NumTextBox.MODE.DEC;
+            ntbBlockWindows.Name = "ntbBlockWindows";
+            ntbBlockWindows.Size = new Size(149, 27);
+            ntbBlockWindows.TabIndex = 2;
+            ntbBlockWindows.Value = 0L;
             // 
-            // numTextBox1
+            // ntbWindowMs
             // 
-            numTextBox1.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            numTextBox1.Location = new Point(142, 70);
-            numTextBox1.MaxValue = 0L;
-            numTextBox1.MinValue = 0L;
-            numTextBox1.Mode = ControlsUI.NumTextBox.MODE.DEC;
-            numTextBox1.Name = "numTextBox1";
-            numTextBox1.Size = new Size(172, 27);
-            numTextBox1.TabIndex = 1;
-            numTextBox1.Value = 0L;
+            ntbWindowMs.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            ntbWindowMs.Location = new Point(142, 70);
+            ntbWindowMs.MaxValue = 0L;
+            ntbWindowMs.MinValue = 0L;
+            ntbWindowMs.Mode = ControlsUI.NumTextBox.MODE.DEC;
+            ntbWindowMs.Name = "ntbWindowMs";
+            ntbWindowMs.Size = new Size(172, 27);
+            ntbWindowMs.TabIndex = 1;
+            ntbWindowMs.Value = 0L;
             // 
             // ntbRMS
             // 
             ntbRMS.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            ntbRMS.Location = new Point(60, 23);
+            ntbRMS.Location = new Point(142, 23);
             ntbRMS.MaxValue = 0L;
             ntbRMS.MinValue = 0L;
             ntbRMS.Mode = ControlsUI.NumTextBox.MODE.DEC;
             ntbRMS.Name = "ntbRMS";
-            ntbRMS.Size = new Size(254, 27);
+            ntbRMS.Size = new Size(172, 27);
             ntbRMS.TabIndex = 0;
             ntbRMS.Value = 0L;
             // 
@@ -190,10 +271,49 @@
             // 
             panel1.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             panel1.Controls.Add(trbTime);
+            panel1.Controls.Add(cbSpeed);
+            panel1.Controls.Add(btStepForward);
+            panel1.Controls.Add(btPlay);
+            panel1.Controls.Add(btStepBack);
             panel1.Location = new Point(3, 676);
             panel1.Name = "panel1";
             panel1.Size = new Size(866, 45);
             panel1.TabIndex = 1;
+            //
+            // btStepBack
+            //
+            btStepBack.Dock = DockStyle.Left;
+            btStepBack.Name = "btStepBack";
+            btStepBack.Size = new Size(40, 45);
+            btStepBack.TabIndex = 1;
+            btStepBack.Text = "◀|";
+            btStepBack.UseVisualStyleBackColor = true;
+            //
+            // btPlay
+            //
+            btPlay.Dock = DockStyle.Left;
+            btPlay.Name = "btPlay";
+            btPlay.Size = new Size(48, 45);
+            btPlay.TabIndex = 2;
+            btPlay.Text = "▶";
+            btPlay.UseVisualStyleBackColor = true;
+            //
+            // btStepForward
+            //
+            btStepForward.Dock = DockStyle.Left;
+            btStepForward.Name = "btStepForward";
+            btStepForward.Size = new Size(40, 45);
+            btStepForward.TabIndex = 3;
+            btStepForward.Text = "|▶";
+            btStepForward.UseVisualStyleBackColor = true;
+            //
+            // cbSpeed
+            //
+            cbSpeed.Dock = DockStyle.Left;
+            cbSpeed.DropDownStyle = ComboBoxStyle.DropDownList;
+            cbSpeed.Name = "cbSpeed";
+            cbSpeed.Size = new Size(90, 28);
+            cbSpeed.TabIndex = 4;
             // 
             // trbTime
             // 
@@ -246,13 +366,25 @@
         private Panel pnCharts;
         private Panel panel1;
         private TrackBar trbTime;
-        private Label label1;
+        private Label lbBlockSize;
         private Label lbWindowSize;
         private Label lbRMS;
-        private ControlsUI.NumTextBox numTextBox2;
-        private ControlsUI.NumTextBox numTextBox1;
+        private ControlsUI.NumTextBox ntbBlockWindows;
+        private ControlsUI.NumTextBox ntbWindowMs;
         private ControlsUI.NumTextBox ntbRMS;
         private ListBox lbxDetectedSpikes;
+        private Label lbSummary;
+        private TabControl tcResults;
+        private TabPage tpChannels;
+        private TabPage tpBursts;
+        private Panel pnBurstParams;
+        private Label lbBurstPercent;
+        private ControlsUI.NumTextBox ntbBurstPercent;
+        private ListBox lbxBursts;
+        private Button btPlay;
+        private Button btStepBack;
+        private Button btStepForward;
+        private ComboBox cbSpeed;
         private Button btLoad;
         private Button btSave;
         private Button btCalculate;

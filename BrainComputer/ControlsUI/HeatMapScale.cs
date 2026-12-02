@@ -1,9 +1,9 @@
-namespace BrainComputer.Render
+namespace ControlsUI
 {
     /// <summary>
     /// Color scale limits for electrode heat maps.
     /// </summary>
-    internal static class HeatMapScale
+    public static class HeatMapScale
     {
         /// <summary>
         /// Range between the given lower and upper percentiles of the finite values, so that a few

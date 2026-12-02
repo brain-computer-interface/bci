@@ -12,7 +12,15 @@ recordings of neuronal cultures, in 3Brain BRW (HDF5) format.
 - Spike detector plugins: any DLL next to the executable that implements
   `NeuroInterfaces.IDetectedSpikes` is loaded and listed under *Analysis → Spikes detection*.
 
-Work in progress: spike detectors (RMS, Emphasizer), filters, BRW export.
+- RMS spike detector: threshold at k·RMS (RMS estimated per block, both polarities),
+  spike rate heat map, signal with spike marks, waveforms, raster plot; spike times
+  save to / load from CSV.
+- Heat map modes: spike rate (whole recording or signal window), voltage at the slider
+  position, first-spike latency in a network burst.
+- Playback of the recording at 1/1000×–1× speed, 1 ms steps.
+- Network burst detection (share of electrodes spiking within 10 ms bins).
+
+Work in progress: Emphasizer spike detector, filters, BRW export.
 
 ## Requirements
 

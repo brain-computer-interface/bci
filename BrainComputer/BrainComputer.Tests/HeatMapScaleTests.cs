@@ -1,4 +1,4 @@
-using BrainComputer.Render;
+using ControlsUI;
 
 namespace BrainComputer.Tests
 {

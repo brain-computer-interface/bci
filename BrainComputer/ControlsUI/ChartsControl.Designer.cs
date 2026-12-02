@@ -24,6 +24,8 @@
         {
             tableLayoutPanel1 = new TableLayoutPanel();
             fpHotmap = new ScottPlot.WinForms.FormsPlot();
+            pnHotmap = new Panel();
+            cbHotmapMode = new ComboBox();
             fpSignal = new ScottPlot.WinForms.FormsPlot();
             fpWaveform = new ScottPlot.WinForms.FormsPlot();
             fpRasterPlot = new ScottPlot.WinForms.FormsPlot();
@@ -35,7 +37,7 @@
             tableLayoutPanel1.ColumnCount = 2;
             tableLayoutPanel1.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 35.9073372F));
             tableLayoutPanel1.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 64.09267F));
-            tableLayoutPanel1.Controls.Add(fpHotmap, 0, 0);
+            tableLayoutPanel1.Controls.Add(pnHotmap, 0, 0);
             tableLayoutPanel1.Controls.Add(fpSignal, 1, 0);
             tableLayoutPanel1.Controls.Add(fpWaveform, 0, 1);
             tableLayoutPanel1.Controls.Add(fpRasterPlot, 1, 1);
@@ -47,15 +49,30 @@
             tableLayoutPanel1.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
             tableLayoutPanel1.Size = new Size(777, 484);
             tableLayoutPanel1.TabIndex = 0;
-            // 
+            //
+            // pnHotmap
+            //
+            pnHotmap.Controls.Add(fpHotmap);
+            pnHotmap.Controls.Add(cbHotmapMode);
+            pnHotmap.Dock = DockStyle.Fill;
+            pnHotmap.Location = new Point(3, 3);
+            pnHotmap.Name = "pnHotmap";
+            pnHotmap.Size = new Size(273, 236);
+            pnHotmap.TabIndex = 0;
+            //
+            // cbHotmapMode
+            //
+            cbHotmapMode.Dock = DockStyle.Top;
+            cbHotmapMode.DropDownStyle = ComboBoxStyle.DropDownList;
+            cbHotmapMode.Name = "cbHotmapMode";
+            cbHotmapMode.TabIndex = 0;
+            //
             // fpHotmap
-            // 
+            //
             fpHotmap.DisplayScale = 1.25F;
             fpHotmap.Dock = DockStyle.Fill;
-            fpHotmap.Location = new Point(3, 3);
             fpHotmap.Name = "fpHotmap";
-            fpHotmap.Size = new Size(273, 236);
-            fpHotmap.TabIndex = 0;
+            fpHotmap.TabIndex = 1;
             // 
             // fpSignal
             // 
@@ -93,9 +110,10 @@
             ResumeLayout(false);
         }
 
-        private TableLayoutPanel tlpCharts;
         private TableLayoutPanel tableLayoutPanel1;
         private ScottPlot.WinForms.FormsPlot fpHotmap;
+        private Panel pnHotmap;
+        private ComboBox cbHotmapMode;
         private ScottPlot.WinForms.FormsPlot fpSignal;
         private ScottPlot.WinForms.FormsPlot fpWaveform;
         private ScottPlot.WinForms.FormsPlot fpRasterPlot;

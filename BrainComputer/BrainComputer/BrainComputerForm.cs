@@ -94,6 +94,7 @@ namespace BrainComputer
                 tbrTimeLine.Enabled = frames > 1;
                 _selection = new bool[brainRawData.R, brainRawData.C];
                 _selection_cnt = 0;
+                SetSpikeDetectorsData(brainRawData);
                 tmRender.Enabled = true;
                 pbProgress.Visible = false;
             }
@@ -109,6 +110,7 @@ namespace BrainComputer
 
             pbProgress.Visible = false;
             brainRawData = null;
+            SetSpikeDetectorsData(null);
             ShowError("Cannot open file", error);
         }
 
@@ -199,6 +201,8 @@ namespace BrainComputer
                     if (extension.Equals(".brw", StringComparison.OrdinalIgnoreCase))
                     {
                         brainRawData = null;
+                        // Detectors must not read the file while it is being replaced.
+                        SetSpikeDetectorsData(null);
                         pbProgress.Value = 0;
                         pbProgress.Visible = true;
                         brainRawImportBRW.Import(ofd.FileName);
@@ -266,6 +270,21 @@ namespace BrainComputer
             spikesDetectionToolStripMenuItem.DropDownItems.AddRange(ts.ToArray());
         }
 
+        private void SetSpikeDetectorsData(IBrainRawData? data)
+        {
+            foreach (IDetectedSpikes spikeDetector in _spikeDetectors)
+            {
+                try
+                {
+                    spikeDetector.BrainRawData = data;
+                }
+                catch (Exception ex)
+                {
+                    Logging.Logging.Instance.LogWarning($"{spikeDetector.MethodName}: {ex.Message}");
+                }
+            }
+        }
+
         private void SpikeDetectorToolStripMenuItem_Click(object? sender, EventArgs e)
         {
             if (sender is ToolStripMenuItem { Tag: IDetectedSpikes spikeDetector })
@@ -298,17 +317,23 @@ namespace BrainComputer
             if (brainRawData != null)
             {
                 var brw = brainRawData.GetHeatMap(pos);
-                var hm = plot.Add.Heatmap(brw);
-                hm.FlipVertically = true;
-                hm.Colormap = _turbo;
-                if (Render.HeatMapScale.Robust(brw) is var (min, max))
+                // ScottPlot's Heatmap.Update throws on a map with no finite value (even with a
+                // ManualRange), so such a frame (nothing recorded or readable) is not drawn.
+                if (ControlsUI.HeatMapScale.Robust(brw) is var (min, max))
                 {
+                    var hm = plot.Add.Heatmap(brw);
                     hm.ManualRange = new ScottPlot.Range(min, max);
+                    hm.FlipVertically = true;
+                    hm.Colormap = _turbo;
+                    _turbo_cb = plot.Add.ColorBar(hm);
                 }
-                _turbo_cb = plot.Add.ColorBar(hm);
+                else
+                {
+                    plot.Add.Annotation("No recorded electrodes in this frame");
+                }
 
-                plot.Axes.SetLimitsY(bottom: 0, top: brainRawData.R);
-                plot.Axes.SetLimitsX(left: 0, right: brainRawData.C);
+                plot.Axes.SetLimitsY(bottom: -0.5, top: brainRawData.R - 0.5);
+                plot.Axes.SetLimitsX(left: -0.5, right: brainRawData.C - 0.5);
 
                 if (_selection != null)
                 {
@@ -318,7 +343,8 @@ namespace BrainComputer
                         {
                             if (_selection[r, c])
                             {
-                                var rc = plot.Add.Rectangle(c, c + 1, r, r + 1);
+                                // Heat map cells are centred on integer coordinates.
+                                var rc = plot.Add.Rectangle(c - 0.5, c + 0.5, r - 0.5, r + 0.5);
                                 rc.FillColor = Colors.White;
                                 rc.LineStyle.Color = Colors.Black;
                             }
