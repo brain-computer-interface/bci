@@ -71,6 +71,19 @@ namespace SpikeDetectorEmphasizer
         /// </remarks>
         public static double DefaultMultiplier(ThresholdMethod method) => method == ThresholdMethod.Mean ? 20 : 200;
 
+        /// <summary>
+        /// Default threshold multiplier for an emphasizer and a threshold statistic.
+        /// </summary>
+        /// <remarks>
+        /// The MTEO is smoothed and divided by its noise level, so its spread is far smaller:
+        /// with the median and p = 12 it gives about 1 false detection per 10 000 samples of
+        /// high-passed white noise (Franke et al.'s 3.5 × median is for the median of the whole
+        /// output; over 25 samples it lets through about 200). With the mean the smoothing
+        /// spreads a spike into the window before it, so p must stay low: 5 gives about 18.
+        /// </remarks>
+        public static double DefaultMultiplier(EmphasizerOperator op, ThresholdMethod method) =>
+            op != EmphasizerOperator.MTEO ? DefaultMultiplier(method) : method == ThresholdMethod.Mean ? 5 : 12;
+
         private Control? _control;
         private EmphasizerSettings? _applied;
 
@@ -292,10 +305,12 @@ namespace SpikeDetectorEmphasizer
             int window = settings.WindowSamples;
             int pre = settings.PreSamples;
             int post = settings.PostSamples;
-            // Before a block: the filter settles, then the statistic fills (+1: x[n−1] of the emphasizer).
-            int lead = HighPassFilter.SettlingSamples(settings.CutoffHz, settings.SamplingRate) + settings.ThresholdSamples + 1;
-            // After it: the peak search of a spike starting at its end (+1: x[n+1] of the NEO).
-            int trail = post + 1;
+            // Before a block: the filter settles, then the statistic fills (+ the samples before n
+            // the emphasizer reads). After it: the peak search of a spike starting at its end
+            // (+ the samples after n the emphasizer reads, e.g. x[n+1] of the NEO).
+            int reach = EmphasizerDetection.Reach(settings.Operator);
+            int lead = HighPassFilter.SettlingSamples(settings.CutoffHz, settings.SamplingRate) + settings.ThresholdSamples + reach;
+            int trail = Math.Max(post, reach) + 1;
 
             var read = new bool[n];
             var recorded = new bool[n];

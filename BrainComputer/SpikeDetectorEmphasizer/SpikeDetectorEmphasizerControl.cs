@@ -25,6 +25,7 @@ namespace SpikeDetectorEmphasizer
             cbOperator.Items.AddRange(Enum.GetNames<EmphasizerOperator>());
             cbMethod.Items.AddRange(Enum.GetNames<ThresholdMethod>());
             cbOperator.SelectedIndex = (int)detector.Operator;
+            _lastOperator = detector.Operator;
             cbMethod.SelectedIndex = (int)detector.Method;
             SetUp(nudMultiplier, 0.1, 10000, detector.Multiplier);
             SetUp(nudThresholdMs, 0.1, 1000, detector.ThresholdMs);
@@ -36,6 +37,7 @@ namespace SpikeDetectorEmphasizer
             _loading = false;
 
             cbMethod.SelectedIndexChanged += (s, e) => MethodChanged();
+            cbOperator.SelectedIndexChanged += (s, e) => OperatorChanged();
             cbHighPass.CheckedChanged += (s, e) => nudCutoffHz.Enabled = cbHighPass.Checked;
             nudThresholdMs.ValueChanged += (s, e) => ShowThresholdSamples();
             _detector.OnDetectedSpikes += s =>
@@ -55,6 +57,23 @@ namespace SpikeDetectorEmphasizer
 
         private ThresholdMethod SelectedMethod => (ThresholdMethod)Math.Max(0, cbMethod.SelectedIndex);
 
+        private EmphasizerOperator SelectedOperator => (EmphasizerOperator)Math.Max(0, cbOperator.SelectedIndex);
+
+        /// <summary>
+        /// The MTEO needs a far smaller multiplier than the other emphasizers: switch to the default.
+        /// </summary>
+        private void OperatorChanged()
+        {
+            if (_loading) { return; }
+            bool wasMteo = _lastOperator == EmphasizerOperator.MTEO;
+            _lastOperator = SelectedOperator;
+            if (wasMteo != (SelectedOperator == EmphasizerOperator.MTEO))
+            {
+                nudMultiplier.Value = (decimal)SpikeDetectorEmphasizer.DefaultMultiplier(SelectedOperator, SelectedMethod);
+            }
+        }
+        private EmphasizerOperator _lastOperator;
+
         /// <summary>
         /// The mean and the median need different spans and multipliers: switch to the other's defaults.
         /// </summary>
@@ -62,7 +81,7 @@ namespace SpikeDetectorEmphasizer
         {
             if (_loading) { return; }
             ThresholdMethod m = SelectedMethod;
-            nudMultiplier.Value = (decimal)SpikeDetectorEmphasizer.DefaultMultiplier(m);
+            nudMultiplier.Value = (decimal)SpikeDetectorEmphasizer.DefaultMultiplier(SelectedOperator, m);
             nudThresholdMs.Value = (decimal)Math.Round(SpikeDetectorEmphasizer.DefaultThresholdMs(m), nudThresholdMs.DecimalPlaces);
             ShowThresholdSamples();
         }
@@ -88,7 +107,7 @@ namespace SpikeDetectorEmphasizer
 
         private EmphasizerSettings ReadSettings(IBrainRawData raw)
         {
-            _detector.Operator = (EmphasizerOperator)Math.Max(0, cbOperator.SelectedIndex);
+            _detector.Operator = SelectedOperator;
             _detector.Method = SelectedMethod;
             _detector.Multiplier = (double)nudMultiplier.Value;
             _detector.ThresholdMs = (double)nudThresholdMs.Value;

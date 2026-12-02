@@ -16,7 +16,8 @@ recordings of neuronal cultures, in 3Brain BRW (HDF5) format.
   spike rate heat map, signal with spike marks, waveforms, raster plot; spike times
   save to / load from CSV.
 - Emphasizer spike detector (Oprea, Zhang, Constandinou 2022, doi 10.1101/2022.06.23.497414):
-  2nd-order Butterworth high-pass, emphasizer NEO / ASO / ED, threshold at p times the
+  2nd-order Butterworth high-pass, emphasizer NEO / ASO / ED / MTEO (multiresolution
+  Teager energy, k = 1, 3, 5, as in Franke et al. 2010), threshold at p times the
   moving mean or the median of medians of |ψ| over the preceding samples; the charts
   show the filtered signal. Same results window as RMS.
 - Heat map modes: spike rate (whole recording or signal window), voltage at the slider

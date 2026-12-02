@@ -13,6 +13,13 @@ namespace SpikeDetectorEmphasizer
 
         /// <summary>Energy of derivative: ψ[n] = (x[n] − x[n−1])².</summary>
         ED,
+
+        /// <summary>
+        /// Multiresolution Teager energy operator (Choi et al. 2006, as used by Franke et al.
+        /// 2010): ψ_k[n] = x[n]² − x[n−k]·x[n+k] for k = 1, 3, 5, each smoothed with a Hamming
+        /// window of 4k+1 samples and divided by its noise level; ψ[n] = max over k.
+        /// </summary>
+        MTEO,
     }
 
     /// <summary>
@@ -178,12 +185,31 @@ namespace SpikeDetectorEmphasizer
         /// </summary>
         public static void Emphasize(ReadOnlySpan<double> x, EmphasizerOperator op, Span<double> psi)
         {
+            var buffers = new DetectionBuffers();
+            if (op == EmphasizerOperator.MTEO) { buffers.Ensure(x.Length); }
+            Emphasize(x, op, psi, buffers);
+        }
+
+        /// <summary>The k values of <see cref="EmphasizerOperator.MTEO"/>, samples.</summary>
+        public static readonly int[] MteoK = { 1, 3, 5 };
+
+        /// <summary>
+        /// Samples on either side of n that ψ[n] reads: 1, or 3·k for the MTEO (k for the
+        /// operator, 2k for half its smoothing window).
+        /// </summary>
+        public static int Reach(EmphasizerOperator op) => op == EmphasizerOperator.MTEO ? 3 * MteoK.Max() : 1;
+
+        private static void Emphasize(ReadOnlySpan<double> x, EmphasizerOperator op, Span<double> psi, DetectionBuffers buffers)
+        {
             int n = x.Length;
             if (n == 0) { return; }
             psi[0] = 0;
             // One loop per operator: no branch per sample.
             switch (op)
             {
+                case EmphasizerOperator.MTEO:
+                    Mteo(x, psi, buffers);
+                    break;
                 case EmphasizerOperator.NEO:
                     for (int i = 1; i + 1 < n; ++i) { psi[i] = Math.Abs(x[i] * x[i] - x[i - 1] * x[i + 1]); }
                     if (n > 1) { psi[n - 1] = 0; }
@@ -196,6 +222,78 @@ namespace SpikeDetectorEmphasizer
                     break;
             }
         }
+
+        /// <summary>
+        /// MTEO: for each k, ψ_k = x[n]² − x[n−k]·x[n+k] smoothed with a Hamming window of 4k+1
+        /// samples, divided by the median of its |value| over the span (its noise level, so the
+        /// k are comparable: a spike is a short excursion that barely moves the median); ψ is
+        /// the largest of them, 0 if all are negative and within <see cref="Reach"/> of the span's ends.
+        /// </summary>
+        /// <remarks>
+        /// Uses the median level buffers as scratch: the statistic is computed after this.
+        /// </remarks>
+        private static void Mteo(ReadOnlySpan<double> x, Span<double> psi, DetectionBuffers buffers)
+        {
+            int n = x.Length;
+            int reach = Reach(EmphasizerOperator.MTEO);
+            psi[..n].Clear();
+            if (n <= 2 * reach) { return; }
+            Span<double> teo = buffers.LevelA.AsSpan(0, n);
+            Span<double> smooth = buffers.LevelB.AsSpan(0, n);
+            Span<double> scratch = buffers.Stat.AsSpan(0, n);
+
+            foreach (int k in MteoK)
+            {
+                for (int i = k; i < n - k; ++i) { teo[i] = x[i] * x[i] - x[i - k] * x[i + k]; }
+
+                int half = 2 * k;
+                var w = new double[4 * k + 1];
+                for (int j = 0; j < w.Length; ++j) { w[j] = 0.54 - 0.46 * Math.Cos(Math.PI * j / half); }
+
+                // Smoothed ψ_k is complete for i in [3k, n − 3k).
+                int from = 3 * k, to = n - 3 * k;
+                for (int i = from; i < to; ++i)
+                {
+                    double s = 0;
+                    int b = i - half;
+                    for (int j = 0; j < w.Length; ++j) { s += w[j] * teo[b + j]; }
+                    smooth[i] = s;
+                }
+
+                int m = to - from;
+                for (int i = 0; i < m; ++i) { scratch[i] = Math.Abs(smooth[from + i]); }
+                double level = Select(scratch[..m], m / 2);
+                if (!(level > 0)) { continue; }
+                double inv = 1 / level;
+                for (int i = reach; i < n - reach; ++i) { psi[i] = Math.Max(psi[i], smooth[i] * inv); }
+            }
+        }
+
+        /// <summary>
+        /// The k-th smallest value (0-based); reorders <paramref name="v"/>.
+        /// </summary>
+        public static double Select(Span<double> v, int k)
+        {
+            if ((uint)k >= (uint)v.Length) { throw new ArgumentOutOfRangeException(nameof(k)); }
+            int lo = 0, hi = v.Length - 1;
+            while (lo < hi)
+            {
+                double pivot = Median3(v[lo], v[lo + (hi - lo) / 2], v[hi]);
+                int i = lo, j = hi;
+                while (i <= j)
+                {
+                    while (v[i] < pivot) { ++i; }
+                    while (v[j] > pivot) { --j; }
+                    if (i <= j) { (v[i], v[j]) = (v[j], v[i]); ++i; --j; }
+                }
+                if (k <= j) { hi = j; }
+                else if (k >= i) { lo = i; }
+                else { return v[k]; }
+            }
+            return v[k];
+        }
+
+        private static double Median3(double a, double b, double c) => Math.Max(Math.Min(a, b), Math.Min(Math.Max(a, b), c));
 
         /// <summary>
         /// Median of five values.
@@ -398,11 +496,13 @@ namespace SpikeDetectorEmphasizer
             int n = x.Length;
             Span<double> psi = buffers.Psi.AsSpan(0, n);
             Span<double> stat = buffers.Stat.AsSpan(0, n);
-            Emphasize(x, settings.Operator, psi);
+            Emphasize(x, settings.Operator, psi, buffers);
             Statistic(psi, settings.Method, settings.ThresholdSamples, stat, buffers);
 
-            // A crossing at i uses ψ[i−N..i] (x[i−N−1..i+1]): none within that reach of an invalid sample.
-            int reach = settings.ThresholdSamples + 1;
+            // A crossing at i uses ψ[i−N..i] (x[i−N−r..i+r], r = Reach): none within that reach
+            // of an invalid sample. lastInvalid is the last one up to i + r.
+            int ahead = Reach(settings.Operator);
+            int reach = settings.ThresholdSamples + ahead;
             int lastInvalid = int.MinValue / 2;
 
             int post = Math.Max(1, settings.PostSamples);
@@ -410,11 +510,11 @@ namespace SpikeDetectorEmphasizer
             int end = (int)Math.Clamp(to - spanStart, 0, n);
             if (!invalid.IsEmpty)
             {
-                for (int j = Math.Max(0, i - reach); j < Math.Min(n, i + 1); ++j) { if (invalid[j]) { lastInvalid = j; } }
+                for (int j = Math.Max(0, i - reach); j < Math.Min(n, i + ahead); ++j) { if (invalid[j]) { lastInvalid = j; } }
             }
             while (i < end)
             {
-                if (!invalid.IsEmpty && i + 1 < n && invalid[i + 1]) { lastInvalid = i + 1; }
+                if (!invalid.IsEmpty && i + ahead < n && invalid[i + ahead]) { lastInvalid = i + ahead; }
                 double thr = settings.Multiplier * stat[i];
                 if (!(thr > 0) || psi[i] <= thr || i - lastInvalid <= reach) { ++i; continue; }
 
@@ -429,7 +529,7 @@ namespace SpikeDetectorEmphasizer
                 int next = (int)Math.Clamp(nextAllowed - spanStart, 0, n);
                 if (!invalid.IsEmpty)
                 {
-                    for (int j = i + 2; j < Math.Min(n, next + 1); ++j) { if (invalid[j]) { lastInvalid = j; } }
+                    for (int j = i + ahead + 1; j < Math.Min(n, next + ahead); ++j) { if (invalid[j]) { lastInvalid = j; } }
                 }
                 i = next;
             }
