@@ -206,8 +206,9 @@ namespace SpikeDetectorEmphasizer
         #endregion
 
         /// <summary>
-        /// High-pass filtered samples of a channel, read with enough samples before them for
-        /// the filter to settle.
+        /// High-pass filtered samples of a channel, as the detection sees them: samples at an
+        /// ADC rail are replaced first (<see cref="EmphasizerDetection.ReplaceInvalid"/>); read
+        /// with enough samples before them for the filter to settle.
         /// </summary>
         public static double[]? Filtered(IBrainRawData raw, int ch, long start, int count, double cutoffHz)
         {
@@ -215,6 +216,7 @@ namespace SpikeDetectorEmphasizer
             long from = Math.Max(0, start - HighPassFilter.SettlingSamples(cutoffHz, raw.SamplingRate));
             double[]? values = raw.GetValue(ch, (int)from, (int)(start + count - from));
             if (values == null) { return null; }
+            EmphasizerDetection.ReplaceInvalid(values, raw.ToAnalog(raw.MinDigitValue), raw.ToAnalog(raw.MaxDigitValue), new bool[values.Length]);
             new HighPassFilter(cutoffHz, raw.SamplingRate).Apply(values, values);
             return values.AsSpan((int)(start - from)).ToArray();
         }
@@ -298,6 +300,7 @@ namespace SpikeDetectorEmphasizer
             var peaks = new List<long>[n];
             var waves = new List<ushort[]>[n];
             var filter = new HighPassFilter(settings.CutoffHz, settings.SamplingRate);
+            double low = raw.ToAnalog(raw.MinDigitValue), high = raw.ToAnalog(raw.MaxDigitValue);
             for (int k = 0; k < n; ++k)
             {
                 recorded[k] = true;
@@ -305,34 +308,62 @@ namespace SpikeDetectorEmphasizer
                 waves[k] = new List<ushort[]>();
             }
 
-            var found = new List<long>();
+            long blocks = (total + BlockSamples - 1) / BlockSamples;
+            long doneChannels = 0;
             int lastPercent = -1;
+            var options = new ParallelOptions { CancellationToken = cancel };
             for (long blockStart = 0; blockStart < total; blockStart += BlockSamples)
             {
                 long blockEnd = Math.Min(total, blockStart + BlockSamples);
                 long spanStart = Math.Max(0, blockStart - lead);
                 long spanEnd = Math.Min(total, blockEnd + trail);
-                for (int k = 0; k < n; ++k)
-                {
-                    cancel.ThrowIfCancellationRequested();
-                    if (!recorded[k]) { continue; }
+                int spanLength = (int)(spanEnd - spanStart);
 
-                    double[]? x = raw.GetValue(chs[k], (int)spanStart, (int)(spanEnd - spanStart));
-                    if (x == null)
+                // Channels are independent: each thread takes channels with its own buffers;
+                // a channel's state (nextAllowed, peaks, waves) is touched only by the thread
+                // processing it, and blocks run one after another.
+                Parallel.For(0, n, options, () => new DetectionBuffers(), (k, _, buffers) =>
+                {
+                    if (recorded[k])
+                    {
+                        ProcessChannel(k, buffers);
+                    }
+                    long done = Interlocked.Increment(ref doneChannels);
+                    int percent = (int)(100 * done / (blocks * n));
+                    int seen = Volatile.Read(ref lastPercent);
+                    if (percent > seen && Interlocked.CompareExchange(ref lastPercent, percent, seen) == seen)
+                    {
+                        progress?.Report(percent);
+                    }
+                    return buffers;
+                }, _ => { });
+
+                void ProcessChannel(int k, DetectionBuffers buffers)
+                {
+                    double[]? values = raw.GetValue(chs[k], (int)spanStart, spanLength);
+                    if (values == null)
                     {
                         // Not recorded (or out of range): skip the channel from now on.
                         recorded[k] = false;
-                        continue;
+                        return;
                     }
                     read[k] = true;
+
+                    buffers.Ensure(spanLength);
+                    Span<double> x = values;
+                    Span<bool> invalid = buffers.Invalid.AsSpan(0, spanLength);
+                    bool anyInvalid = EmphasizerDetection.ReplaceInvalid(x, low, high, invalid);
                     filter.Apply(x, x);
 
+                    List<long> found = buffers.Found;
                     found.Clear();
-                    EmphasizerDetection.Detect(x, spanStart, blockStart, blockEnd, settings, ref nextAllowed[k], found);
-                    if (found.Count == 0) { continue; }
+                    EmphasizerDetection.Detect(x, anyInvalid ? invalid : default, spanStart, blockStart, blockEnd,
+                        settings, ref nextAllowed[k], found, buffers);
+                    if (found.Count == 0) { return; }
 
-                    // One raw read covers every spike window of this block.
-                    long rawStart = Math.Max(0, blockStart - pre);
+                    // One raw read covers every spike window of this block; a peak may lie up
+                    // to PreSamples before the block's first crossing.
+                    long rawStart = Math.Max(0, blockStart - 2 * pre);
                     long rawEnd = Math.Min(total, spanEnd + post);
                     ushort[]? rawBlock = raw.GetRaw(chs[k], (int)rawStart, (int)(rawEnd - rawStart));
                     foreach (long p in found)
@@ -345,13 +376,6 @@ namespace SpikeDetectorEmphasizer
                         peaks[k].Add(p);
                         waves[k].Add(wave);
                     }
-                }
-
-                int percent = (int)(100 * blockEnd / total);
-                if (percent != lastPercent)
-                {
-                    lastPercent = percent;
-                    progress?.Report(percent);
                 }
             }
 

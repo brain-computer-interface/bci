@@ -175,23 +175,21 @@ namespace SpikeDetectorEmphasizer
         public static void Emphasize(ReadOnlySpan<double> x, EmphasizerOperator op, Span<double> psi)
         {
             int n = x.Length;
-            for (int i = 0; i < n; ++i)
+            if (n == 0) { return; }
+            psi[0] = 0;
+            // One loop per operator: no branch per sample.
+            switch (op)
             {
-                double v;
-                switch (op)
-                {
-                    case EmphasizerOperator.NEO:
-                        v = i > 0 && i + 1 < n ? x[i] * x[i] - x[i - 1] * x[i + 1] : 0;
-                        break;
-                    case EmphasizerOperator.ASO:
-                        v = i > 0 ? x[i] * (x[i] - x[i - 1]) : 0;
-                        break;
-                    default:
-                        double d = i > 0 ? x[i] - x[i - 1] : 0;
-                        v = d * d;
-                        break;
-                }
-                psi[i] = Math.Abs(v);
+                case EmphasizerOperator.NEO:
+                    for (int i = 1; i + 1 < n; ++i) { psi[i] = Math.Abs(x[i] * x[i] - x[i - 1] * x[i + 1]); }
+                    if (n > 1) { psi[n - 1] = 0; }
+                    break;
+                case EmphasizerOperator.ASO:
+                    for (int i = 1; i < n; ++i) { psi[i] = Math.Abs(x[i] * (x[i] - x[i - 1])); }
+                    break;
+                default:
+                    for (int i = 1; i < n; ++i) { double d = x[i] - x[i - 1]; psi[i] = d * d; }
+                    break;
             }
         }
 
@@ -222,18 +220,26 @@ namespace SpikeDetectorEmphasizer
         /// <param name="stat">S, same length as <paramref name="psi"/></param>
         public static void Statistic(ReadOnlySpan<double> psi, ThresholdMethod method, int samples, Span<double> stat)
         {
+            var buffers = new DetectionBuffers();
+            buffers.Ensure(psi.Length);
+            Statistic(psi, method, samples, stat, buffers);
+        }
+
+        private static void Statistic(ReadOnlySpan<double> psi, ThresholdMethod method, int samples, Span<double> stat, DetectionBuffers buffers)
+        {
             int n = psi.Length;
             if (samples < 1) { throw new ArgumentOutOfRangeException(nameof(samples)); }
-            for (int i = 0; i < Math.Min(samples, n); ++i) { stat[i] = double.NaN; }
+            stat[..Math.Min(samples, n)].Fill(double.NaN);
             if (n <= samples) { return; }
 
             if (method == ThresholdMethod.Mean)
             {
                 double sum = 0;
                 for (int i = 0; i < samples; ++i) { sum += psi[i]; }
+                double inv = 1.0 / samples;
                 for (int i = samples; i < n; ++i)
                 {
-                    stat[i] = sum / samples;
+                    stat[i] = sum * inv;
                     sum += psi[i] - psi[i - samples];
                 }
                 return;
@@ -245,21 +251,24 @@ namespace SpikeDetectorEmphasizer
             for (long p = 1; p < samples; p *= 5) { ++levels; }
             if (Pow5(levels) != samples) { throw new ArgumentException("The median spans a power of 5 samples.", nameof(samples)); }
 
-            double[] cur = psi.ToArray();
+            ReadOnlySpan<double> cur = psi;
+            int len = n;
             int stride = 1;
             for (int k = 0; k < levels; ++k)
             {
-                int len = cur.Length - 4 * stride;
-                var next = new double[Math.Max(0, len)];
-                for (int j = 0; j < len; ++j)
+                // Two buffers in turn: a level is read while the next is written.
+                Span<double> next = k % 2 == 0 ? buffers.LevelA : buffers.LevelB;
+                int nextLen = len - 4 * stride;
+                for (int j = 0; j < nextLen; ++j)
                 {
                     next[j] = Median5(cur[j], cur[j + stride], cur[j + 2 * stride], cur[j + 3 * stride], cur[j + 4 * stride]);
                 }
                 cur = next;
+                len = nextLen;
                 stride *= 5;
             }
             // cur[j] covers psi[j..j+N−1]: the statistic for n = j + N.
-            for (int i = samples; i < n; ++i) { stat[i] = cur[i - samples]; }
+            cur[..(n - samples)].CopyTo(stat[samples..]);
         }
 
         /// <summary>
@@ -296,6 +305,41 @@ namespace SpikeDetectorEmphasizer
         }
 
         /// <summary>
+        /// Replace samples at an ADC rail (dropouts or clipping) with the last valid sample
+        /// before them (the first valid one after them at the start), so the filter sees no
+        /// step, and mark them.
+        /// </summary>
+        /// <param name="x">samples, changed in place</param>
+        /// <param name="low">value of the lowest raw sample</param>
+        /// <param name="high">value of the highest raw sample</param>
+        /// <param name="invalid">set where a sample was replaced</param>
+        /// <returns>whether any sample was replaced</returns>
+        public static bool ReplaceInvalid(Span<double> x, double low, double high, Span<bool> invalid)
+        {
+            bool any = false;
+            int firstValid = -1;
+            double last = 0;
+            for (int i = 0; i < x.Length; ++i)
+            {
+                bool bad = x[i] == low || x[i] == high;
+                invalid[i] = bad;
+                if (bad)
+                {
+                    any = true;
+                    if (firstValid >= 0) { x[i] = last; }
+                }
+                else
+                {
+                    if (firstValid < 0) { firstValid = i; }
+                    last = x[i];
+                }
+            }
+            // Leading invalid samples take the first valid value; all invalid: leave them.
+            if (firstValid > 0) { x[..firstValid].Fill(x[firstValid]); }
+            return any;
+        }
+
+        /// <summary>
         /// Detect spike peaks in a span of a channel.
         /// </summary>
         /// <param name="x">filtered samples; x[0] is at <paramref name="spanStart"/> in the recording</param>
@@ -307,19 +351,49 @@ namespace SpikeDetectorEmphasizer
         /// <param name="peaks">peak positions in the recording are added here</param>
         public static void Detect(ReadOnlySpan<double> x, long spanStart, long from, long to, EmphasizerSettings settings, ref long nextAllowed, List<long> peaks)
         {
+            var buffers = new DetectionBuffers();
+            buffers.Ensure(x.Length);
+            Detect(x, default, spanStart, from, to, settings, ref nextAllowed, peaks, buffers);
+        }
+
+        /// <summary>
+        /// Detect spike peaks in a span of a channel, with samples marked invalid.
+        /// </summary>
+        /// <param name="x">filtered samples; x[0] is at <paramref name="spanStart"/> in the recording</param>
+        /// <param name="invalid">samples that were invalid (see <see cref="ReplaceInvalid"/>); empty for none.
+        /// No spike starts where its emphasizer or threshold window would include one.</param>
+        /// <param name="spanStart">position of x[0] in the recording</param>
+        /// <param name="from">first position where a crossing is looked for</param>
+        /// <param name="to">position after the last one where a crossing is looked for</param>
+        /// <param name="settings">detection settings</param>
+        /// <param name="nextAllowed">first position where a spike may start; updated</param>
+        /// <param name="peaks">peak positions in the recording are added here</param>
+        /// <param name="buffers">work buffers of at least x.Length samples; one set per thread</param>
+        public static void Detect(ReadOnlySpan<double> x, ReadOnlySpan<bool> invalid, long spanStart, long from, long to,
+            EmphasizerSettings settings, ref long nextAllowed, List<long> peaks, DetectionBuffers buffers)
+        {
             int n = x.Length;
-            var psi = new double[n];
-            var stat = new double[n];
+            Span<double> psi = buffers.Psi.AsSpan(0, n);
+            Span<double> stat = buffers.Stat.AsSpan(0, n);
             Emphasize(x, settings.Operator, psi);
-            Statistic(psi, settings.Method, settings.ThresholdSamples, stat);
+            Statistic(psi, settings.Method, settings.ThresholdSamples, stat, buffers);
+
+            // A crossing at i uses ψ[i−N..i] (x[i−N−1..i+1]): none within that reach of an invalid sample.
+            int reach = settings.ThresholdSamples + 1;
+            int lastInvalid = int.MinValue / 2;
 
             int post = Math.Max(1, settings.PostSamples);
             int i = (int)Math.Clamp(Math.Max(from, nextAllowed) - spanStart, 0, n);
             int end = (int)Math.Clamp(to - spanStart, 0, n);
+            if (!invalid.IsEmpty)
+            {
+                for (int j = Math.Max(0, i - reach); j < Math.Min(n, i + 1); ++j) { if (invalid[j]) { lastInvalid = j; } }
+            }
             while (i < end)
             {
+                if (!invalid.IsEmpty && i + 1 < n && invalid[i + 1]) { lastInvalid = i + 1; }
                 double thr = settings.Multiplier * stat[i];
-                if (!(thr > 0) || psi[i] <= thr) { ++i; continue; }
+                if (!(thr > 0) || psi[i] <= thr || i - lastInvalid <= reach) { ++i; continue; }
 
                 // The previous spike's dead time ends at nextAllowed: do not look back past it.
                 int first = (int)Math.Max(Math.Max(0, i - settings.PreSamples), nextAllowed - spanStart);
@@ -329,8 +403,54 @@ namespace SpikeDetectorEmphasizer
                 peaks.Add(peakPos);
                 // The peak may lie before the crossing; the next spike starts after both.
                 nextAllowed = Math.Max(peakPos + Math.Max(1, settings.RefractorySamples), spanStart + i + 1);
-                i = (int)Math.Clamp(nextAllowed - spanStart, 0, n);
+                int next = (int)Math.Clamp(nextAllowed - spanStart, 0, n);
+                if (!invalid.IsEmpty)
+                {
+                    for (int j = i + 2; j < Math.Min(n, next + 1); ++j) { if (invalid[j]) { lastInvalid = j; } }
+                }
+                i = next;
             }
+        }
+    }
+
+    /// <summary>
+    /// Work buffers of the detection, reused between spans; not thread-safe: one set per thread.
+    /// </summary>
+    public sealed class DetectionBuffers
+    {
+        /// <summary>Samples of the span, filtered in place.</summary>
+        public double[] X { get; private set; } = Array.Empty<double>();
+
+        /// <summary>Invalid samples of the span.</summary>
+        public bool[] Invalid { get; private set; } = Array.Empty<bool>();
+
+        /// <summary>|ψ|.</summary>
+        public double[] Psi { get; private set; } = Array.Empty<double>();
+
+        /// <summary>Threshold statistic.</summary>
+        public double[] Stat { get; private set; } = Array.Empty<double>();
+
+        /// <summary>Median levels, in turn.</summary>
+        public double[] LevelA { get; private set; } = Array.Empty<double>();
+
+        /// <summary>Median levels, in turn.</summary>
+        public double[] LevelB { get; private set; } = Array.Empty<double>();
+
+        /// <summary>Peaks found in the span.</summary>
+        public List<long> Found { get; } = new();
+
+        /// <summary>
+        /// Make every buffer hold at least <paramref name="n"/> samples.
+        /// </summary>
+        public void Ensure(int n)
+        {
+            if (Psi.Length >= n) { return; }
+            X = new double[n];
+            Invalid = new bool[n];
+            Psi = new double[n];
+            Stat = new double[n];
+            LevelA = new double[n];
+            LevelB = new double[n];
         }
     }
 }

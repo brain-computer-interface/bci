@@ -118,6 +118,49 @@ namespace BrainComputer.Tests
         }
 
         [Fact]
+        public void ReplaceInvalid_HoldsTheLastValidSample()
+        {
+            double[] x = { -2048, 5, 6, -2048, -2048, 7, 2047, 8 };
+            var invalid = new bool[x.Length];
+            Assert.True(EmphasizerDetection.ReplaceInvalid(x, -2048, 2047, invalid));
+            Assert.Equal(new double[] { 5, 5, 6, 6, 6, 7, 7, 8 }, x);
+            Assert.Equal(new[] { true, false, false, true, true, false, true, false }, invalid);
+            Assert.False(EmphasizerDetection.ReplaceInvalid(new double[] { 1, 2 }, -2048, 2047, new bool[2]));
+        }
+
+        [Fact]
+        public void Detect_IgnoresDropoutsAtTheAdcRail()
+        {
+            // Dropouts: single samples and a run at the lowest raw value (FakeRaw: −2048 µV).
+            double[] x = Noise(20000, 13);
+            AddOffsetAndLfp(x);
+            for (int i = 0; i < x.Length; ++i) { x[i] -= 1000; } // keep the offset small: the rail stays far away
+            int[] spikes = { 3000, 9000, 15000 };
+            foreach (int s in spikes) { AddSpike(x, s, -120); }
+            int[] single = { 5000, 5400, 12000, 17000 };
+            foreach (int d in single) { x[d] = -2048; }
+            for (int i = 7000; i < 7019; ++i) { x[i] = -2048; }
+            var raw = new FakeRaw(1, 1, new[] { x });
+
+            foreach (var method in new[] { ThresholdMethod.Median, ThresholdMethod.Mean })
+            {
+                var result = SpikeDetectorEmphasizer.SpikeDetectorEmphasizer.Detect(
+                    raw, Settings(EmphasizerOperator.NEO, method), null, null, CancellationToken.None);
+                AssertSpikesFound(result.PeakTimes, spikes, maxFalse: method == ThresholdMethod.Mean ? 8 : 2);
+                foreach (int d in single.Append(7000).Append(7018))
+                {
+                    Assert.DoesNotContain(result.PeakTimes, t => Math.Abs(t - d) <= 30);
+                }
+            }
+
+            // The chart shows the signal without the dropouts too.
+            var detector = new SpikeDetectorEmphasizer.SpikeDetectorEmphasizer { BrainRawData = raw };
+            detector.Calculate();
+            double[] shown = detector.GetFiltered(raw, 0, 6900, 300)!;
+            Assert.True(shown.Max(Math.Abs) < 20, $"dropout shows as {shown.Max(Math.Abs):0} µV");
+        }
+
+        [Fact]
         public void Detect_ZeroRefractory_StillAdvances()
         {
             double[] x = Noise(5000, 12);

@@ -77,6 +77,15 @@ namespace BrainComputer.BrainRaw
         private MemoryMappedViewAccessor? _view;
         private long _dataOffset;
 
+        /// <summary>Start of the mapped BRW 1.x file; null when none is mapped.</summary>
+        private unsafe byte* _mapped;
+
+        /// <summary>
+        /// BRW 1.x reads share it, so channels are read in parallel; closing takes it
+        /// exclusively, so the mapping is never removed under a read.
+        /// </summary>
+        private readonly ReaderWriterLockSlim _mapLock = new();
+
         private const byte DefaultBitDepth = 14;
         private const int Brw4WellSize = 64;
 
@@ -410,6 +419,7 @@ namespace BrainComputer.BrainRaw
                 _mmf = MemoryMappedFile.CreateFromFile(stream, null, 0, MemoryMappedFileAccess.Read,
                     HandleInheritability.None, leaveOpen: false);
                 _view = _mmf.CreateViewAccessor(0, 0, MemoryMappedFileAccess.Read);
+                MapView();
                 _layout = RawLayout.Binary;
                 return;
             }
@@ -444,25 +454,63 @@ namespace BrainComputer.BrainRaw
             return (-1, 0, 0);
         }
 
-        private ushort[]? ReadBinary(long byteOffset, long strideBytes, int cnt)
+        private unsafe void MapView()
         {
-            lock (_lock)
+            _mapLock.EnterWriteLock();
+            try
             {
-                if (_view == null) { return null; }
-                ushort[] buffer = new ushort[cnt];
-                long o = _dataOffset + byteOffset;
-                if (strideBytes == 2)
+                byte* p = null;
+                _view!.SafeMemoryMappedViewHandle.AcquirePointer(ref p);
+                _mapped = p + _view.PointerOffset;
+            }
+            finally
+            {
+                _mapLock.ExitWriteLock();
+            }
+        }
+
+        private unsafe void UnmapView()
+        {
+            _mapLock.EnterWriteLock();
+            try
+            {
+                if (_mapped != null)
                 {
-                    _view.ReadArray(o, buffer, 0, cnt);
+                    _view!.SafeMemoryMappedViewHandle.ReleasePointer();
+                    _mapped = null;
                 }
-                else
+                _view?.Dispose();
+                _view = null;
+                _mmf?.Dispose();
+                _mmf = null;
+            }
+            finally
+            {
+                _mapLock.ExitWriteLock();
+            }
+        }
+
+        /// <summary>
+        /// Strided read from the mapped BRW 1.x file; any number of threads at once.
+        /// </summary>
+        private unsafe ushort[]? ReadBinary(long byteOffset, long strideBytes, int cnt)
+        {
+            _mapLock.EnterReadLock();
+            try
+            {
+                if (_mapped == null) { return null; }
+                ushort[] buffer = new ushort[cnt];
+                // The data may start at an odd offset: read unaligned.
+                byte* p = _mapped + _dataOffset + byteOffset;
+                for (int i = 0; i < cnt; ++i)
                 {
-                    for (int i = 0; i < cnt; ++i)
-                    {
-                        buffer[i] = _view.ReadUInt16(o + i * strideBytes);
-                    }
+                    buffer[i] = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<ushort>(p + i * strideBytes);
                 }
                 return buffer;
+            }
+            finally
+            {
+                _mapLock.ExitReadLock();
             }
         }
 
@@ -690,13 +738,16 @@ namespace BrainComputer.BrainRaw
             return pos >= 0 && cnt > 0 && (ulong)pos + (ulong)cnt <= SamplesCnt;
         }
 
+        /// <inheritdoc />
+        public double ToAnalog(ushort raw) => _offset + raw * _coff;
+
         private double[]? ToAnalog(ushort[]? raw)
         {
             if (raw == null) { return null; }
             double[] result = new double[raw.Length];
             for (int i = 0; i < raw.Length; ++i)
             {
-                result[i] = _offset + raw[i] * _coff;
+                result[i] = ToAnalog(raw[i]);
             }
             return result;
         }
@@ -756,10 +807,7 @@ namespace BrainComputer.BrainRaw
                 H5F.close(_fileId);
                 _fileId = -1;
             }
-            _view?.Dispose();
-            _view = null;
-            _mmf?.Dispose();
-            _mmf = null;
+            UnmapView();
             _dataOffset = 0;
             SamplesCnt = 0;
             _streamCount = 0;

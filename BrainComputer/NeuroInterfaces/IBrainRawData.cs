@@ -102,6 +102,16 @@
         double[]? GetValue(int ch, int pos, int cnt);
 
         /// <summary>
+        /// Value of a raw sample, as <see cref="GetValue(int, int, int)"/> returns it: equal
+        /// doubles for equal raw values, so a value can be told to lie at an ADC rail.
+        /// </summary>
+        /// <param name="raw">raw sample</param>
+        /// <returns>value, µV</returns>
+        double ToAnalog(ushort raw) => MaxDigitValue == MinDigitValue
+            ? MinAnalogValue
+            : MinAnalogValue + (raw - MinDigitValue) * (MaxAnalogValue - MinAnalogValue) / (MaxDigitValue - MinDigitValue);
+
+        /// <summary>
         /// Get Heat Map
         /// </summary>
         /// <param name="pos">position</param>
