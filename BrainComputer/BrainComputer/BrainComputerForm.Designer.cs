@@ -37,7 +37,6 @@
             exitToolStripMenuItem = new ToolStripMenuItem();
             deviceToolStripMenuItem = new ToolStripMenuItem();
             analysisToolStripMenuItem = new ToolStripMenuItem();
-            filtersToolStripMenuItem = new ToolStripMenuItem();
             spikesDetectionToolStripMenuItem = new ToolStripMenuItem();
             spikesClusteringToolStripMenuItem = new ToolStripMenuItem();
             morphologyReconstructionToolStripMenuItem = new ToolStripMenuItem();
@@ -65,93 +64,88 @@
             msMenu.Items.AddRange(new ToolStripItem[] { fileToolStripMenuItem, deviceToolStripMenuItem, analysisToolStripMenuItem, programToolStripMenuItem });
             msMenu.Location = new Point(0, 0);
             msMenu.Name = "msMenu";
-            msMenu.Size = new Size(800, 28);
+            msMenu.Padding = new Padding(10, 3, 0, 3);
+            msMenu.Size = new Size(1300, 42);
             msMenu.TabIndex = 0;
             // 
             // fileToolStripMenuItem
             // 
             fileToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { openToolStripMenuItem, saveToolStripMenuItem, toolStripSeparator1, exitToolStripMenuItem });
             fileToolStripMenuItem.Name = "fileToolStripMenuItem";
-            fileToolStripMenuItem.Size = new Size(46, 24);
+            fileToolStripMenuItem.Size = new Size(71, 36);
             fileToolStripMenuItem.Text = "File";
             // 
             // openToolStripMenuItem
             // 
             openToolStripMenuItem.Name = "openToolStripMenuItem";
-            openToolStripMenuItem.Size = new Size(128, 26);
+            openToolStripMenuItem.Size = new Size(359, 44);
             openToolStripMenuItem.Text = "Open";
             openToolStripMenuItem.Click += openToolStripMenuItem_Click;
             // 
             // saveToolStripMenuItem
             // 
             saveToolStripMenuItem.Name = "saveToolStripMenuItem";
-            saveToolStripMenuItem.Size = new Size(128, 26);
+            saveToolStripMenuItem.Size = new Size(359, 44);
             saveToolStripMenuItem.Text = "Save";
             saveToolStripMenuItem.Click += saveToolStripMenuItem_Click;
             // 
             // toolStripSeparator1
             // 
             toolStripSeparator1.Name = "toolStripSeparator1";
-            toolStripSeparator1.Size = new Size(125, 6);
+            toolStripSeparator1.Size = new Size(356, 6);
             // 
             // exitToolStripMenuItem
             // 
             exitToolStripMenuItem.Name = "exitToolStripMenuItem";
-            exitToolStripMenuItem.Size = new Size(128, 26);
+            exitToolStripMenuItem.Size = new Size(359, 44);
             exitToolStripMenuItem.Text = "Exit";
             exitToolStripMenuItem.Click += exitToolStripMenuItem_Click;
             // 
             // deviceToolStripMenuItem
             // 
             deviceToolStripMenuItem.Name = "deviceToolStripMenuItem";
-            deviceToolStripMenuItem.Size = new Size(112, 24);
+            deviceToolStripMenuItem.Size = new Size(177, 36);
             deviceToolStripMenuItem.Text = "Brain Devices";
             // 
             // analysisToolStripMenuItem
             // 
-            analysisToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { filtersToolStripMenuItem, spikesDetectionToolStripMenuItem, spikesClusteringToolStripMenuItem, morphologyReconstructionToolStripMenuItem });
+            analysisToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { spikesDetectionToolStripMenuItem, spikesClusteringToolStripMenuItem, morphologyReconstructionToolStripMenuItem });
             analysisToolStripMenuItem.Name = "analysisToolStripMenuItem";
-            analysisToolStripMenuItem.Size = new Size(76, 24);
+            analysisToolStripMenuItem.Size = new Size(119, 36);
             analysisToolStripMenuItem.Text = "Analysis";
-            // 
-            // filtersToolStripMenuItem
-            // 
-            filtersToolStripMenuItem.Name = "filtersToolStripMenuItem";
-            filtersToolStripMenuItem.Size = new Size(276, 26);
-            filtersToolStripMenuItem.Text = "Filters";
-            filtersToolStripMenuItem.Click += filtersToolStripMenuItem_Click;
             // 
             // spikesDetectionToolStripMenuItem
             // 
             spikesDetectionToolStripMenuItem.Name = "spikesDetectionToolStripMenuItem";
-            spikesDetectionToolStripMenuItem.Size = new Size(276, 26);
+            spikesDetectionToolStripMenuItem.Size = new Size(444, 44);
             spikesDetectionToolStripMenuItem.Text = "Spikes Detection";
             // 
             // spikesClusteringToolStripMenuItem
             // 
             spikesClusteringToolStripMenuItem.Name = "spikesClusteringToolStripMenuItem";
-            spikesClusteringToolStripMenuItem.Size = new Size(276, 26);
+            spikesClusteringToolStripMenuItem.Size = new Size(444, 44);
             spikesClusteringToolStripMenuItem.Text = "Spikes Clustering";
             // 
             // morphologyReconstructionToolStripMenuItem
             // 
             morphologyReconstructionToolStripMenuItem.Name = "morphologyReconstructionToolStripMenuItem";
-            morphologyReconstructionToolStripMenuItem.Size = new Size(276, 26);
+            morphologyReconstructionToolStripMenuItem.Size = new Size(444, 44);
             morphologyReconstructionToolStripMenuItem.Text = "Morphology Reconstruction";
             // 
             // programToolStripMenuItem
             // 
             programToolStripMenuItem.Name = "programToolStripMenuItem";
-            programToolStripMenuItem.Size = new Size(80, 24);
+            programToolStripMenuItem.Size = new Size(124, 36);
             programToolStripMenuItem.Text = "Program";
             // 
             // pnCharts
             // 
             pnCharts.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             pnCharts.Controls.Add(fpCharts);
-            pnCharts.Location = new Point(354, 31);
+            pnCharts.Location = new Point(575, 50);
+            pnCharts.Margin = new Padding(5, 5, 5, 5);
             pnCharts.Name = "pnCharts";
-            pnCharts.Size = new Size(446, 430);
+            pnCharts.Size = new Size(725, 688);
             pnCharts.TabIndex = 1;
             // 
             // fpCharts
@@ -159,26 +153,29 @@
             fpCharts.DisplayScale = 1.25F;
             fpCharts.Dock = DockStyle.Fill;
             fpCharts.Location = new Point(0, 0);
+            fpCharts.Margin = new Padding(5, 5, 5, 5);
             fpCharts.Name = "fpCharts";
-            fpCharts.Size = new Size(446, 430);
+            fpCharts.Size = new Size(725, 688);
             fpCharts.TabIndex = 0;
             // 
             // pnTimeLine
             // 
             pnTimeLine.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             pnTimeLine.Controls.Add(tbrTimeLine);
-            pnTimeLine.Location = new Point(0, 467);
+            pnTimeLine.Location = new Point(0, 747);
+            pnTimeLine.Margin = new Padding(5, 5, 5, 5);
             pnTimeLine.Name = "pnTimeLine";
-            pnTimeLine.Size = new Size(800, 67);
+            pnTimeLine.Size = new Size(1300, 107);
             pnTimeLine.TabIndex = 2;
             // 
             // tbrTimeLine
             // 
             tbrTimeLine.Dock = DockStyle.Fill;
             tbrTimeLine.Location = new Point(0, 0);
+            tbrTimeLine.Margin = new Padding(5, 5, 5, 5);
             tbrTimeLine.Maximum = 100;
             tbrTimeLine.Name = "tbrTimeLine";
-            tbrTimeLine.Size = new Size(800, 67);
+            tbrTimeLine.Size = new Size(1300, 107);
             tbrTimeLine.SmallChange = 10;
             tbrTimeLine.TabIndex = 0;
             tbrTimeLine.TickFrequency = 10;
@@ -188,9 +185,10 @@
             // pnHeatMap
             // 
             pnHeatMap.Controls.Add(fpHotMap);
-            pnHeatMap.Location = new Point(3, 34);
+            pnHeatMap.Location = new Point(5, 54);
+            pnHeatMap.Margin = new Padding(5, 5, 5, 5);
             pnHeatMap.Name = "pnHeatMap";
-            pnHeatMap.Size = new Size(345, 313);
+            pnHeatMap.Size = new Size(561, 501);
             pnHeatMap.TabIndex = 3;
             // 
             // fpHotMap
@@ -198,15 +196,17 @@
             fpHotMap.DisplayScale = 1.25F;
             fpHotMap.Dock = DockStyle.Fill;
             fpHotMap.Location = new Point(0, 0);
+            fpHotMap.Margin = new Padding(5, 5, 5, 5);
             fpHotMap.Name = "fpHotMap";
-            fpHotMap.Size = new Size(345, 313);
+            fpHotMap.Size = new Size(561, 501);
             fpHotMap.TabIndex = 0;
             // 
             // pbProgress
             // 
-            pbProgress.Location = new Point(7, 356);
+            pbProgress.Location = new Point(11, 570);
+            pbProgress.Margin = new Padding(5, 5, 5, 5);
             pbProgress.Name = "pbProgress";
-            pbProgress.Size = new Size(341, 19);
+            pbProgress.Size = new Size(554, 30);
             pbProgress.TabIndex = 4;
             // 
             // tmRender
@@ -216,16 +216,17 @@
             // lbInfo
             // 
             lbInfo.AutoSize = true;
-            lbInfo.Location = new Point(5, 382);
+            lbInfo.Location = new Point(8, 611);
+            lbInfo.Margin = new Padding(5, 0, 5, 0);
             lbInfo.Name = "lbInfo";
-            lbInfo.Size = new Size(0, 20);
+            lbInfo.Size = new Size(0, 32);
             lbInfo.TabIndex = 5;
             // 
             // BrainComputerForm
             // 
-            AutoScaleDimensions = new SizeF(8F, 20F);
+            AutoScaleDimensions = new SizeF(13F, 32F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(800, 536);
+            ClientSize = new Size(1300, 858);
             Controls.Add(lbInfo);
             Controls.Add(pbProgress);
             Controls.Add(pnHeatMap);
@@ -233,6 +234,7 @@
             Controls.Add(pnCharts);
             Controls.Add(msMenu);
             MainMenuStrip = msMenu;
+            Margin = new Padding(5, 5, 5, 5);
             Name = "BrainComputerForm";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "Brain Computer Interface";
