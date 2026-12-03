@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using NeuroInterfaces;
 
 namespace ControlsUI
@@ -113,7 +113,7 @@ namespace ControlsUI
                 using var cts = new CancellationTokenSource();
                 _cts = cts;
                 btCalculate.Text = "Stop";
-                btSave.Enabled = btLoad.Enabled = false;
+                btSave.Enabled = btLoad.Enabled = btCompare.Enabled = false;
                 var progress = new Progress<int>(p =>
                 {
                     if (_cts == cts) { btCalculate.Text = $"Stop ({p}%)"; }
@@ -134,7 +134,7 @@ namespace ControlsUI
                 {
                     _cts = null;
                     btCalculate.Text = "Calculate";
-                    btSave.Enabled = btLoad.Enabled = true;
+                    btSave.Enabled = btLoad.Enabled = btCompare.Enabled = true;
                 }
             }
             catch (Exception ex)
@@ -342,6 +342,51 @@ namespace ControlsUI
             catch (Exception ex)
             {
                 MessageBox.Show(ex.Message, "Load", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        /// <summary>
+        /// Compare the detected spikes with true ones from a spike file (e.g. a simulator's ground truth),
+        /// on the channels the detector processed.
+        /// </summary>
+        private void btCompare_Click(object? sender, EventArgs e)
+        {
+            try
+            {
+                IBrainRawData raw = RequireRecording();
+                if (_detector.Channels.Length == 0)
+                {
+                    MessageBox.Show("Press Calculate first: there are no detected spikes to compare.", _panel.Title,
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+                using var ofd = new OpenFileDialog { Filter = "CSV files (*.csv)|*.csv|All files (*.*)|*.*", Title = "True spikes" };
+                if (ofd.ShowDialog() != DialogResult.OK) { return; }
+
+                int[] truthChannels;
+                long[] truthPeaks;
+                using (var reader = File.OpenText(ofd.FileName))
+                {
+                    (truthChannels, truthPeaks) = SpikeCsv.Read(reader);
+                }
+                long chips = (long)raw.R * raw.C;
+                if (truthChannels.Any(ch => ch < 0 || ch >= chips) || truthPeaks.Any(p => p < 0 || p >= raw.SamplesCnt))
+                {
+                    throw new InvalidDataException("The file has spikes outside this recording: it belongs to another one.");
+                }
+
+                // Copies: the comparison is redone when the tolerance changes, the detector may change meanwhile.
+                int[] channels = (int[])_detector.ChannelIdx.Clone();
+                long[] peaks = (long[])_detector.PeakTimes.Clone();
+                int[] processed = (int[])_detector.Channels.Clone();
+                using var form = new SpikeComparisonForm($"{_panel.Title}: compared with {Path.GetFileName(ofd.FileName)}",
+                    tol => SpikeComparison.Compare(truthChannels, truthPeaks, channels, peaks, tol, processed),
+                    raw.SamplingRate, (int)raw.C);
+                form.ShowDialog(this);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "Compare", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
         #endregion

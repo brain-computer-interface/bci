@@ -1,4 +1,4 @@
-namespace ControlsUI
+﻿namespace ControlsUI
 {
     partial class SpikeDetectionView
     {
@@ -42,6 +42,7 @@ namespace ControlsUI
             lbBurstPercent = new Label();
             btSave = new Button();
             btLoad = new Button();
+            btCompare = new Button();
             pnCharts = new Panel();
             chartsControl1 = new ChartsControl();
             pnPlayback = new Panel();
@@ -79,6 +80,7 @@ namespace ControlsUI
             splcSD.Panel1.Controls.Add(pnParameters);
             splcSD.Panel1.Controls.Add(btSave);
             splcSD.Panel1.Controls.Add(btLoad);
+            splcSD.Panel1.Controls.Add(btCompare);
             splcSD.Panel1.Padding = new Padding(10, 10, 10, 6);
             splcSD.Panel1MinSize = 200;
             //
@@ -206,6 +208,16 @@ namespace ControlsUI
             btLoad.UseVisualStyleBackColor = true;
             btLoad.Click += btLoad_Click;
             //
+            // btCompare
+            //
+            btCompare.Dock = DockStyle.Bottom;
+            btCompare.Name = "btCompare";
+            btCompare.Size = new Size(309, 29);
+            btCompare.TabIndex = 6;
+            btCompare.Text = "Compare with true spikes...";
+            btCompare.UseVisualStyleBackColor = true;
+            btCompare.Click += btCompare_Click;
+            //
             // pnCharts
             //
             pnCharts.Controls.Add(chartsControl1);
@@ -313,6 +325,7 @@ namespace ControlsUI
         private Label lbBurstPercent;
         private Button btSave;
         private Button btLoad;
+        private Button btCompare;
         private Panel pnCharts;
         private ChartsControl chartsControl1;
         private Panel pnPlayback;
