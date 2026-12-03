@@ -103,6 +103,11 @@ namespace BrainComputer.Tests
                 Rectangle charts = SpikeDetectionViewTests.BoundsIn(Find("pnCharts"), form);
                 Rectangle heat = SpikeDetectionViewTests.BoundsIn(Find("pnHeatMap"), form);
                 Assert.True(progress.Bottom <= timeLine.Top, $"progress {progress} under the time line {timeLine}");
+                Rectangle recording = SpikeDetectionViewTests.BoundsIn(Find("lbRecording"), form);
+                Control info = Find("lbInfo");
+                Rectangle infoLine = SpikeDetectionViewTests.BoundsIn(info, form);
+                Assert.True(recording.Top >= progress.Bottom && recording.Bottom <= infoLine.Top, $"recording {recording}, info {infoLine}");
+                Assert.True(infoLine.Top + info.Font.Height <= timeLine.Top, $"info {infoLine} under the time line {timeLine}");
                 Assert.True(charts.Width >= 200 && charts.Bottom <= timeLine.Top + 1, $"charts {charts}");
                 Assert.True(heat.Right <= charts.Left, $"heat map {heat} under the charts {charts}");
             });

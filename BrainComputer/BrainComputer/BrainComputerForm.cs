@@ -13,6 +13,8 @@ namespace BrainComputer
     {
         private IBrainRawData? brainRawData = null;
         private readonly BrainRawImportBRW brainRawImportBRW = new BrainRawImportBRW();
+        /// <summary>The recording shown: its source, channels, sampling rate and length.</summary>
+        private readonly System.Windows.Forms.Label lbRecording = new() { Name = "lbRecording", AutoEllipsis = true, UseMnemonic = false };
         /// <summary>EDF or BDF file shown, if one is.</summary>
         private EdfRecording? _edf;
         /// <summary>BRW file being imported or opened by <see cref="brainRawImportBRW"/>.</summary>
@@ -36,6 +38,16 @@ namespace BrainComputer
         {
             InitializeComponent();
             Icon = ControlsUI.AppIcon.Icon;
+            Controls.Add(lbRecording);
+            // Placed once the window is scaled to the screen: the recording where the info was,
+            // the info two lines lower.
+            Load += (s, e) =>
+            {
+                int line = lbInfo.Font.Height;
+                lbRecording.Font = lbInfo.Font;
+                lbRecording.Bounds = new Rectangle(lbInfo.Left, lbInfo.Top, pnHeatMap.Right - lbInfo.Left, 2 * line + 2);
+                lbInfo.Top += 2 * line + line / 2;
+            };
             Load += (s, e) => UpdateMinimumSize();
             DpiChanged += (s, e) => BeginInvoke(UpdateMinimumSize);
             LoadModules();
@@ -119,7 +131,7 @@ namespace BrainComputer
             pbProgress.Value = progress;
             if (progress == 100)
             {
-                OpenRecording(brainRawImportBRW);
+                OpenRecording(brainRawImportBRW, $"{Path.GetFileName(_importFile)} ({brainRawImportBRW.Format})");
                 pbProgress.Visible = false;
             }
         }
@@ -127,9 +139,12 @@ namespace BrainComputer
         /// <summary>
         /// Show a recording (opened from a file or recorded by a device) and give it to the detectors.
         /// </summary>
-        private void OpenRecording(IBrainRawData data)
+        /// <param name="data">recording</param>
+        /// <param name="source">where it comes from: file name and format, or the device</param>
+        private void OpenRecording(IBrainRawData data, string source)
         {
             brainRawData = data;
+            lbRecording.Text = source + Environment.NewLine + Summary(data);
             // The slider covers every frame (the heat map shows one frame);
             // the signal window is clamped in RenderChannels.
             int frames = (int)Math.Min(int.MaxValue, brainRawData.SamplesCnt);
@@ -148,6 +163,36 @@ namespace BrainComputer
             tmRender.Enabled = true;
         }
 
+        /// <summary>
+        /// Channels (recorded ones, and the grid), sampling rate and length of a recording,
+        /// e.g. "32 channels (6×6) · 250 Hz · 5:21.000 (80 250 samples)".
+        /// </summary>
+        internal static string Summary(IBrainRawData data)
+        {
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            long grid = (long)data.R * data.C;
+            int channels = data switch
+            {
+                EdfRecording edf => edf.Labels.Count,
+                BrainRawImportBRW brw => brw.RecordedChannels,
+                _ => (int)grid,
+            };
+            string text = channels == 1 ? "1 channel" : $"{channels} channels";
+            if (data.R > 1 && data.C > 1) { text += $" ({data.R}×{data.C})"; }
+
+            double rate = data.SamplingRate;
+            text += rate >= 1000 ? string.Format(inv, " · {0:0.###} kHz", rate / 1000) : string.Format(inv, " · {0:0.###} Hz", rate);
+            if (rate > 0)
+            {
+                var length = TimeSpan.FromSeconds(data.SamplesCnt / rate);
+                string time = length.TotalHours >= 1
+                    ? string.Format(inv, "{0}:{1:mm\\:ss\\.fff}", (int)length.TotalHours, length)
+                    : length.ToString(@"m\:ss\.fff", inv);
+                text += $" · {time}";
+            }
+            return text + string.Format(inv, " ({0:#,0} samples)", data.SamplesCnt).Replace(',', ' ');
+        }
+
         private void BrainRawImportBRW_OnError(object sender, Exception error)
         {
             if (InvokeRequired)
@@ -158,6 +203,7 @@ namespace BrainComputer
 
             pbProgress.Visible = false;
             brainRawData = null;
+            lbRecording.Text = "";
             SetSpikeDetectorsData(null);
             ShowError("Cannot open file", error);
         }
@@ -250,6 +296,7 @@ namespace BrainComputer
                     if (extension.Equals(".brw", StringComparison.OrdinalIgnoreCase))
                     {
                         brainRawData = null;
+                        lbRecording.Text = "";
                         // Detectors must not read the file while it is being replaced.
                         SetSpikeDetectorsData(null);
                         CloseEdf();
@@ -283,6 +330,7 @@ namespace BrainComputer
         private async Task OpenEdfAsync(string fileName)
         {
             brainRawData = null;
+            lbRecording.Text = "";
             SetSpikeDetectorsData(null);
             CloseEdf();
             fileToolStripMenuItem.Enabled = false;
@@ -293,7 +341,7 @@ namespace BrainComputer
             {
                 EdfRecording edf = await Task.Run(() => EdfRecording.Open(fileName, progress));
                 _edf = edf;
-                OpenRecording(edf);
+                OpenRecording(edf, $"{Path.GetFileName(fileName)} ({edf.Format})");
                 Logging.Logging.Instance.LogInfo(
                     $"Opened {edf.Format}: {edf.Labels.Count} signals, {edf.SamplesCnt} samples @ {edf.SamplingRate} Hz: {fileName}");
                 if (edf.Notes.Count > 0)
@@ -404,7 +452,7 @@ namespace BrainComputer
                 using var form = new DeviceRecordForm(device);
                 if (form.ShowDialog(this) == DialogResult.OK && form.Recording != null)
                 {
-                    OpenRecording(form.Recording);
+                    OpenRecording(form.Recording, "Recorded: " + device.Name);
                     device.Recorded(form.Recording);
                 }
             }
