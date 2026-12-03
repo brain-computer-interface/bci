@@ -45,8 +45,8 @@ namespace BrainComputer
             {
                 int line = lbInfo.Font.Height;
                 lbRecording.Font = lbInfo.Font;
-                lbRecording.Bounds = new Rectangle(lbInfo.Left, lbInfo.Top, pnHeatMap.Right - lbInfo.Left, 2 * line + 2);
-                lbInfo.Top += 2 * line + line / 2;
+                lbRecording.Bounds = new Rectangle(lbInfo.Left, lbInfo.Top, pnCharts.Left - lbInfo.Left - line / 2, 3 * line + 2);
+                lbInfo.Top += 3 * line + line / 2;
             };
             Load += (s, e) => UpdateMinimumSize();
             DpiChanged += (s, e) => BeginInvoke(UpdateMinimumSize);
@@ -165,7 +165,7 @@ namespace BrainComputer
 
         /// <summary>
         /// Channels (recorded ones, and the grid), sampling rate and length of a recording,
-        /// e.g. "32 channels (6×6) · 250 Hz · 5:21.000 (80 250 samples)".
+        /// on two lines, e.g. "32 channels (6×6) · 250 Hz" and "5:21.000 (80 250 samples)".
         /// </summary>
         internal static string Summary(IBrainRawData data)
         {
@@ -188,7 +188,7 @@ namespace BrainComputer
                 string time = length.TotalHours >= 1
                     ? string.Format(inv, "{0}:{1:mm\\:ss\\.fff}", (int)length.TotalHours, length)
                     : length.ToString(@"m\:ss\.fff", inv);
-                text += $" · {time}";
+                text += Environment.NewLine + time;
             }
             return text + string.Format(inv, " ({0:#,0} samples)", data.SamplesCnt).Replace(',', ' ');
         }

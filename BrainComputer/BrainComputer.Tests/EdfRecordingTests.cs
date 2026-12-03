@@ -178,12 +178,12 @@ namespace BrainComputer.Tests
             string path = Path.Combine(_dir, "s.edf");
             Write(path, Enumerable.Range(0, 5).Select(i => Eeg($"E{i}", Ramp(250 * 321, i, 10), 250)).ToList(), records: 321);
             using var edf = EdfRecording.Open(path);
-            Assert.Equal("5 channels (2×3) · 250 Hz · 5:21.000 (80 250 samples)", BrainComputerForm.Summary(edf));
+            Assert.Equal("5 channels (2×3) · 250 Hz" + Environment.NewLine + "5:21.000 (80 250 samples)", BrainComputerForm.Summary(edf));
 
             string one = Path.Combine(_dir, "one.edf");
             Write(one, new[] { Eeg("A", Ramp(20000 * 2, 1, 10), 20000) }, records: 2);
             using var single = EdfRecording.Open(one);
-            Assert.Equal("1 channel · 20 kHz · 0:02.000 (40 000 samples)", BrainComputerForm.Summary(single));
+            Assert.Equal("1 channel · 20 kHz" + Environment.NewLine + "0:02.000 (40 000 samples)", BrainComputerForm.Summary(single));
         }
 
         [Fact]
