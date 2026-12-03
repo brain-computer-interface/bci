@@ -30,7 +30,9 @@ namespace DeviceSimulator
                 ColumnCount = 2,
                 AutoSize = true,
                 AutoSizeMode = AutoSizeMode.GrowAndShrink,
-                Dock = DockStyle.Top,
+                // Not docked: an auto-sized control takes its size from undocked children
+                // only (docked to its 0 width, the parameters were not shown).
+                Location = new Point(0, 0),
                 Padding = new Padding(3),
             };
             table.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
