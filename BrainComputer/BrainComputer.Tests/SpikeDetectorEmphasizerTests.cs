@@ -449,7 +449,9 @@ namespace BrainComputer.Tests
             AddSpike(x, 5000, -120);
             AddOffsetAndLfp(x);
             var raw = new FakeRaw(1, 2, new double[]?[] { x, null });
-            var detector = new SpikeDetectorEmphasizer.SpikeDetectorEmphasizer { BrainRawData = raw };
+            // 300 Hz: at 100 Hz the causal filter's rebound after this monophasic spike lasts past
+            // the 1 ms refractory period and is detected again, 11 samples after the spike.
+            var detector = new SpikeDetectorEmphasizer.SpikeDetectorEmphasizer { BrainRawData = raw, CutoffHz = 300 };
             Assert.Equal("", detector.FilterName);
 
             detector.Calculate();
@@ -494,6 +496,7 @@ namespace BrainComputer.Tests
             Assert.Equal(ThresholdMethod.Block, detector.Method);
             Assert.Equal(12, detector.Multiplier);
             Assert.True(detector.HighPassEnabled);
+            Assert.Equal(100, detector.CutoffHz);
         }
 
         [Fact]

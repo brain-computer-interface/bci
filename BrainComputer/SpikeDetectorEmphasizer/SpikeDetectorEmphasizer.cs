@@ -43,8 +43,15 @@ namespace SpikeDetectorEmphasizer
         /// </summary>
         public const ThresholdMethod DefaultMethod = ThresholdMethod.Block;
 
-        /// <summary>Default high-pass cutoff, Hz (the paper does not give one).</summary>
-        public const double DefaultCutoffHz = 300;
+        /// <summary>
+        /// Default high-pass cutoff, Hz. The paper takes its two-pole filter from Navajas et al. 2014
+        /// (J Neurosci Methods 230:51), who found detection better the lower the cutoff (100..900 Hz
+        /// tried; 100 Hz best for a causal Bessel, 200 Hz for a Butterworth): a causal filter
+        /// distorts the spike, the more so the higher the cutoff. On simulated recordings
+        /// (DeviceSimulator) F1 was 91% at 100 Hz and 86% at 300 Hz; at 300 Hz the peak of |x|
+        /// jumped to the filter's rebound for 44% of the spikes.
+        /// </summary>
+        public const double DefaultCutoffHz = 100;
 
         /// <summary>Default spike window, ms.</summary>
         public const double DefaultWindowMs = 3;
