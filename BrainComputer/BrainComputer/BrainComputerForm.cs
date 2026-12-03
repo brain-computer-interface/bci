@@ -13,6 +13,8 @@ namespace BrainComputer
     {
         private IBrainRawData? brainRawData = null;
         private readonly BrainRawImportBRW brainRawImportBRW = new BrainRawImportBRW();
+        /// <summary>EDF or BDF file shown, if one is.</summary>
+        private EdfRecording? _edf;
         /// <summary>BRW file being imported or opened by <see cref="brainRawImportBRW"/>.</summary>
         private string? _importFile;
         private CancellationTokenSource? _exportCts;
@@ -50,7 +52,11 @@ namespace BrainComputer
                     e.Cancel = true;
                 }
             };
-            FormClosed += (s, e) => brainRawImportBRW.Dispose();
+            FormClosed += (s, e) =>
+            {
+                brainRawImportBRW.Dispose();
+                CloseEdf();
+            };
 
             fpHotMap.UserInputProcessor.IsEnabled = true;
             fpHotMap.UserInputProcessor.UserActionResponses.Clear();
@@ -137,6 +143,8 @@ namespace BrainComputer
             _selection = new bool[brainRawData.R, brainRawData.C];
             _selection_cnt = 0;
             SetSpikeDetectorsData(brainRawData);
+            // A recording from a device replaces an EDF file: close it, now nothing reads it.
+            if (_edf != null && data != _edf) { CloseEdf(); }
             tmRender.Enabled = true;
         }
 
@@ -229,12 +237,13 @@ namespace BrainComputer
         #region MENU
 
         #region File
-        private void openToolStripMenuItem_Click(object sender, EventArgs e)
+        private async void openToolStripMenuItem_Click(object sender, EventArgs e)
         {
             try
             {
                 using OpenFileDialog ofd = new OpenFileDialog();
-                ofd.Filter = "brain wave files (*.brw)|*.brw|brain computer files (*.bc)|*.bc|All files (*.*)|*.*";
+                ofd.Filter = "Recordings (*.brw, *.edf, *.bdf)|*.brw;*.edf;*.bdf|brain wave files (*.brw)|*.brw"
+                    + "|European Data Format (*.edf, *.bdf)|*.edf;*.bdf|All files (*.*)|*.*";
                 if (ofd.ShowDialog() == DialogResult.OK)
                 {
                     var extension = Path.GetExtension(ofd.FileName);
@@ -243,10 +252,16 @@ namespace BrainComputer
                         brainRawData = null;
                         // Detectors must not read the file while it is being replaced.
                         SetSpikeDetectorsData(null);
+                        CloseEdf();
                         pbProgress.Value = 0;
                         pbProgress.Visible = true;
                         _importFile = Path.GetFullPath(ofd.FileName);
                         brainRawImportBRW.Import(ofd.FileName);
+                    }
+                    else if (extension.Equals(".edf", StringComparison.OrdinalIgnoreCase)
+                        || extension.Equals(".bdf", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await OpenEdfAsync(ofd.FileName);
                     }
                     else
                     {
@@ -259,6 +274,51 @@ namespace BrainComputer
             {
                 ShowError("Open failed", ex);
             }
+        }
+
+        /// <summary>
+        /// Opens an EDF or BDF file in the background (BDF and signals of different ranges are read
+        /// once for their range) and shows it; tells what was left out on reading.
+        /// </summary>
+        private async Task OpenEdfAsync(string fileName)
+        {
+            brainRawData = null;
+            SetSpikeDetectorsData(null);
+            CloseEdf();
+            fileToolStripMenuItem.Enabled = false;
+            pbProgress.Value = 0;
+            pbProgress.Visible = true;
+            var progress = new Progress<int>(p => pbProgress.Value = Math.Clamp(p, 0, 100));
+            try
+            {
+                EdfRecording edf = await Task.Run(() => EdfRecording.Open(fileName, progress));
+                _edf = edf;
+                OpenRecording(edf);
+                Logging.Logging.Instance.LogInfo(
+                    $"Opened {edf.Format}: {edf.Labels.Count} signals, {edf.SamplesCnt} samples @ {edf.SamplingRate} Hz: {fileName}");
+                if (edf.Notes.Count > 0)
+                {
+                    MessageBox.Show(this, string.Join(Environment.NewLine + Environment.NewLine, edf.Notes),
+                        Path.GetFileName(fileName), MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+            }
+            catch (Exception ex)
+            {
+                SetSpikeDetectorsData(null);
+                ShowError("Cannot open file", ex);
+            }
+            finally
+            {
+                pbProgress.Visible = false;
+                fileToolStripMenuItem.Enabled = true;
+            }
+        }
+
+        /// <summary>Closes the EDF file shown, if any; the detectors must be off it already.</summary>
+        private void CloseEdf()
+        {
+            _edf?.Dispose();
+            _edf = null;
         }
 
         private async void saveToolStripMenuItem_Click(object sender, EventArgs e)
@@ -277,7 +337,8 @@ namespace BrainComputer
                 if (sfd.ShowDialog() != DialogResult.OK) { return; }
                 fileName = Path.GetFullPath(sfd.FileName);
             }
-            if (data == brainRawImportBRW && string.Equals(fileName, _importFile, StringComparison.OrdinalIgnoreCase))
+            if ((data == brainRawImportBRW && string.Equals(fileName, _importFile, StringComparison.OrdinalIgnoreCase))
+                || (data is EdfRecording edf && string.Equals(fileName, edf.FileName, StringComparison.OrdinalIgnoreCase)))
             {
                 MessageBox.Show("The recording is read from this file: save it under another name.", "Save",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
