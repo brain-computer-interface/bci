@@ -1,10 +1,8 @@
-using NeuroInterfaces;
-
-namespace ControlsUI
+namespace NeuroInterfaces
 {
     /// <summary>
-    /// What a spike detector supplies to <see cref="SpikeDetectionView"/>: its parameters and
-    /// its detection. Everything else (charts, channel and burst lists, playback, Save/Load)
+    /// What a spike detector supplies to the spike detection view (ControlsUI.SpikeDetectionView):
+    /// its parameters and its detection. Everything else (charts, channel and burst lists, playback, Save/Load)
     /// is the view's.
     /// </summary>
     public interface ISpikeDetectorPanel
