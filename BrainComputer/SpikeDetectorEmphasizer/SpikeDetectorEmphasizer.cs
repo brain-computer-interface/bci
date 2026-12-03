@@ -56,8 +56,11 @@ namespace SpikeDetectorEmphasizer
         /// <summary>Default spike window, ms.</summary>
         public const double DefaultWindowMs = 3;
 
-        /// <summary>Default refractory period, ms (the paper's 1 ms).</summary>
-        public const double DefaultRefractoryMs = 1;
+        /// <summary>
+        /// Default refractory period, ms. The paper's 1 ms let the causal high-pass's rebound after
+        /// a narrow monophasic spike be detected again, about 1.1 ms after it.
+        /// </summary>
+        public const double DefaultRefractoryMs = 1.5;
 
         /// <summary>Default pre/post peak relation: 1 ms before and 2 ms after the peak in a 3 ms window.</summary>
         public const double DefaultPrePostRatio = 0.5;
