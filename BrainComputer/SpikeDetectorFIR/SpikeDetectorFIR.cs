@@ -64,8 +64,8 @@ namespace SpikeDetectorFIR
         /// <summary>Default spike window, ms.</summary>
         public const double DefaultWindowMs = 3;
 
-        /// <summary>Default refractory period, ms.</summary>
-        public const double DefaultRefractoryMs = 1;
+        /// <summary>Default refractory period, ms: as the Emphasizer's (see its DefaultRefractoryMs).</summary>
+        public const double DefaultRefractoryMs = 1.5;
 
         /// <summary>Default pre/post peak relation: 1 ms before and 2 ms after the peak in a 3 ms window.</summary>
         public const double DefaultPrePostRatio = 0.5;
