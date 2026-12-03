@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ClassDiagram MajorVersion="1" MinorVersion="1">
+  <Comment CommentText="Emphasizer detector (Oprea, Zhang, Constandinou 2022): high-pass, emphasizer NEO / ASO / ED / MTEO, adaptive threshold. EmphasizerDetection is also used by the FIR detector (MTEO, LeadingPeak).">
+    <Position X="0.5" Y="0.5" Height="0.75" Width="6" />
+  </Comment>
+  <Class Name="SpikeDetectorEmphasizer.SpikeDetectorEmphasizer">
+    <Position X="0.5" Y="1.75" Width="2.5" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>SpikeDetectorEmphasizer.cs</FileName>
+    </TypeIdentifier>
+    <Lollipop Position="0.2" />
+  </Class>
+  <Class Name="SpikeDetectorEmphasizer.SpikeDetectorEmphasizerControl">
+    <Position X="4.25" Y="1.75" Width="2.5" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>SpikeDetectorEmphasizerControl.cs</FileName>
+    </TypeIdentifier>
+    <ShowAsAssociation>
+      <Field Name="_detector" />
+    </ShowAsAssociation>
+    <Lollipop Position="0.2" />
+  </Class>
+  <Class Name="SpikeDetectorEmphasizer.EmphasizerDetection">
+    <Position X="8" Y="1.75" Width="2" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>EmphasizerDetection.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="SpikeDetectorEmphasizer.DetectionBuffers">
+    <Position X="10.75" Y="1.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>EmphasizerDetection.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="SpikeDetectorEmphasizer.EmphasizerResult">
+    <Position X="10.75" Y="4.5" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>SpikeDetectorEmphasizer.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Enum Name="SpikeDetectorEmphasizer.EmphasizerOperator">
+    <Position X="8" Y="7" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>EmphasizerDetection.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
+  <Enum Name="SpikeDetectorEmphasizer.ThresholdMethod">
+    <Position X="10.25" Y="7" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>EmphasizerDetection.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
+  <Font Name="Segoe UI" Size="9" />
+</ClassDiagram>

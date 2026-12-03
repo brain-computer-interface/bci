@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ClassDiagram MajorVersion="1" MinorVersion="1">
+  <Comment CommentText="Application: BRW import/export, main window, plugin loading.&#xD;&#xA;Detectors (IDetectedSpikes) and devices (IBrainDevice) are found at run time by PluginLoader.">
+    <Position X="0.5" Y="0.5" Height="0.75" Width="4" />
+  </Comment>
+  <Class Name="BrainComputer.BrainComputerForm" Collapsed="true">
+    <Position X="0.5" Y="1.75" Width="2" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>BrainComputerForm.cs</FileName>
+    </TypeIdentifier>
+    <ShowAsAssociation>
+      <Field Name="brainRawImportBRW" />
+      <Field Name="_spikeDetectors" />
+      <Field Name="_spikeDetectionForm" />
+    </ShowAsAssociation>
+  </Class>
+  <Class Name="BrainComputer.BrainRaw.BrainRawImportBRW">
+    <Position X="4" Y="1.75" Width="2.25" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>BrainRaw\BrainRawImportBRW.cs</FileName>
+    </TypeIdentifier>
+    <Lollipop Position="0.2" />
+  </Class>
+  <Class Name="BrainComputer.BrainRaw.BrainRawExportBRW">
+    <Position X="7" Y="1.75" Width="2" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>BrainRaw\BrainRawExportBRW.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="BrainComputer.BrainRaw.Hdf5">
+    <Position X="9.5" Y="1.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>BrainRaw\BrainRawExportBRW.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="BrainComputer.Collections.SpikeDetectorCollection">
+    <Position X="0.5" Y="5" Width="2.25" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Collections\SpikeDetectorCollection.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="BrainComputer.Collections.PluginLoader">
+    <Position X="0.5" Y="8" Width="2" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Collections\PluginLoader.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="BrainComputer.SpikeDetectionForm">
+    <Position X="4" Y="8" Width="2" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>SpikeDetectionForm.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="BrainComputer.DeviceRecordForm">
+    <Position X="7" Y="8" Width="2" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>DeviceRecordForm.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="BrainComputer.Logging.Logging">
+    <Position X="9.5" Y="8" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Logging\Logging.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="BrainComputer.Program">
+    <Position X="12" Y="1.75" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Program.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Font Name="Segoe UI" Size="9" />
+</ClassDiagram>

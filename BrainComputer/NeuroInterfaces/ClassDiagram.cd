@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ClassDiagram MajorVersion="1" MinorVersion="1">
+  <Comment CommentText="Plugin contracts. Data source: IBrainRawData (BRW import, simulator). Detector: IDetectedSpikes + ISpikeDetectorPanel (+ ISignalFilter, ISignalLevels). Device: IBrainDevice.">
+    <Position X="0.5" Y="0.5" Height="0.75" Width="5" />
+  </Comment>
+  <Interface Name="NeuroInterfaces.IBrainRawData">
+    <Position X="0.5" Y="1.75" Width="2.25" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>IBrainRawData.cs</FileName>
+    </TypeIdentifier>
+  </Interface>
+  <Interface Name="NeuroInterfaces.IDetectedSpikes">
+    <Position X="3.5" Y="1.75" Width="2.25" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>IDetectedSpikes.cs</FileName>
+    </TypeIdentifier>
+    <ShowAsAssociation>
+      <Property Name="BrainRawData" />
+      <Property Name="SpikesClustered" />
+      <Property Name="SpikesTrains" />
+    </ShowAsAssociation>
+  </Interface>
+  <Interface Name="NeuroInterfaces.ISpikeDetectorPanel">
+    <Position X="6.5" Y="1.75" Width="2.25" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>ISpikeDetectorPanel.cs</FileName>
+    </TypeIdentifier>
+    <ShowAsAssociation>
+      <Property Name="Spikes" />
+    </ShowAsAssociation>
+  </Interface>
+  <Interface Name="NeuroInterfaces.ISignalFilter">
+    <Position X="9.5" Y="1.75" Width="2" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>ISignalFilter.cs</FileName>
+    </TypeIdentifier>
+  </Interface>
+  <Interface Name="NeuroInterfaces.ISignalLevels">
+    <Position X="9.5" Y="4" Width="2" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>ISignalLevels.cs</FileName>
+    </TypeIdentifier>
+  </Interface>
+  <Interface Name="NeuroInterfaces.IBrainDevice">
+    <Position X="9.5" Y="6.25" Width="2" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>IBrainDevice.cs</FileName>
+    </TypeIdentifier>
+  </Interface>
+  <Interface Name="NeuroInterfaces.ISpikesClustered">
+    <Position X="3.5" Y="8.5" Width="2" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>ISpikesClustered.cs</FileName>
+    </TypeIdentifier>
+  </Interface>
+  <Interface Name="NeuroInterfaces.ISpikesTrains">
+    <Position X="6.5" Y="8.5" Width="2" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>ISpikesTrains.cs</FileName>
+    </TypeIdentifier>
+  </Interface>
+  <Interface Name="NeuroInterfaces.IReconstructedMorphology">
+    <Position X="0.5" Y="8.5" Width="2.25" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>IReconstructedMorphology.cs</FileName>
+    </TypeIdentifier>
+  </Interface>
+  <Interface Name="NeuroInterfaces.IBrainProgram">
+    <Position X="12" Y="1.75" Width="2" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>IBrainProgram.cs</FileName>
+    </TypeIdentifier>
+  </Interface>
+  <Font Name="Segoe UI" Size="9" />
+</ClassDiagram>

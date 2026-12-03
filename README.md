@@ -3,36 +3,89 @@
 Desktop tool for viewing and analysing high-density microelectrode array (HD-MEA)
 recordings of neuronal cultures, in 3Brain BRW (HDF5) format.
 
+## About the project
+
+An HD-MEA records the extracellular voltage of a neuronal culture from thousands of
+electrodes at once, at tens of kHz per electrode. A single recording is easily tens of
+gigabytes, so ordinary tools either cannot open it or load it far too slowly.
+
+bci is meant for the everyday work with such recordings:
+
+- look at the whole array at once and find the active areas;
+- look at the raw signal of chosen electrodes;
+- detect spikes (action potentials) with several published algorithms and compare them;
+- study the activity of the network as a whole: spike rate maps, raster plots,
+  network bursts and the order in which electrodes fire within a burst.
+
+The application is written in C# (.NET 8, WinForms). Spike detectors are plugins, so a
+new algorithm can be added as a separate DLL without changing the application.
+
+## How it works
+
+1. **Import.** When a BRW file is opened, only its metadata is read: the electrode
+   layout, sampling rate, recording length and the conversion from ADC values to
+   microvolts. Raw samples stay in the file and are read on demand, block by block,
+   for the time window and electrodes being shown or analysed.
+2. **Viewing.** The heat map shows all electrodes at the time point chosen with the
+   timeline slider. Clicking electrodes adds their signals to the plot. The recording
+   can be played back at 1/1000×–1× speed in 1 ms steps.
+3. **Spike detection.** A detector from *Analysis → Spikes detection* runs over the
+   selected channels. Every detector first filters the signal (see *Signal filters*),
+   then applies its own detection rule and a refractory period (1.5 ms by default).
+4. **Results.** All detectors share one results window: spike rate heat map, signal
+   with spike marks, spike waveforms and raster plot. Spike times can be saved to and
+   loaded from CSV, so results of different detectors or sessions can be compared.
+5. **Network analysis.** Network bursts are found as moments when a large share of
+   electrodes spike within 10 ms bins; the heat map can show the first-spike latency of
+   every electrode in a burst.
+
 ## Features
+
+### Viewing
 
 - Opens BRW recordings of any size: only metadata is loaded, raw samples are read
   from the file on demand.
 - Heat map of all electrodes at a selected time point, with a timeline slider.
-- Click electrodes on the heat map to plot their signals.
-- Spike detector plugins: any DLL next to the executable that implements
-  `NeuroInterfaces.IDetectedSpikes` is loaded and listed under *Analysis → Spikes detection*.
-
-- RMS spike detector: threshold at k·RMS (RMS estimated per block, both polarities),
-  spike rate heat map, signal with spike marks, waveforms, raster plot; spike times
-  save to / load from CSV.
-- Emphasizer spike detector (Oprea, Zhang, Constandinou 2022, doi 10.1101/2022.06.23.497414):
-  2nd-order Butterworth high-pass, emphasizer NEO / ASO / ED / MTEO (multiresolution
-  Teager energy, k = 1, 3, 5 at 30 kHz as in Franke et al. 2010, scaled to the sampling
-  rate), threshold at p times the
-  moving mean or the median of medians of |ψ| over the preceding samples; the charts
-  show the filtered signal. Same results window as RMS.
-- FIR spike detector (Franke et al. 2010, doi 10.1007/s10827-009-0163-5), one template
-  per channel: spikes found by the MTEO in the first seconds are aligned into a template,
-  from which the optimal linear filter f = R⁻¹ξ / (ξᵀR⁻¹ξ) is computed; the threshold on
-  its output minimizes misses plus false detections, the false ones counted from the
-  output's negative peaks; channels whose spikes do not stand out of the noise get no
-  filter. Same results window; the channel list shows each channel's SNR and threshold.
 - Heat map modes: spike rate (whole recording or signal window), voltage at the slider
   position, first-spike latency in a network burst.
+- Click electrodes on the heat map to plot their signals.
 - Playback of the recording at 1/1000×–1× speed, 1 ms steps.
-- Network burst detection (share of electrodes spiking within 10 ms bins).
 
-Work in progress: filters, BRW export.
+### Spike detectors
+
+Any DLL next to the executable that implements `NeuroInterfaces.IDetectedSpikes` is
+loaded and listed under *Analysis → Spikes detection*. Three detectors come with the
+application:
+
+- **RMS.** Threshold at k·RMS (RMS estimated per block, both polarities). The simplest
+  and fastest detector, a good first look at a recording.
+- **Emphasizer** (Oprea, Zhang, Constandinou 2022, doi 10.1101/2022.06.23.497414).
+  High-pass filter, then one of the emphasizers NEO, ASO, ED or MTEO (multiresolution
+  Teager energy, k = 1, 3, 5 at 30 kHz as in Franke et al. 2010, scaled to the sampling
+  rate), then a threshold at p times the moving mean or the median of medians of |ψ|
+  over the preceding samples. The emphasizer makes spikes stand out of the noise more
+  than the raw signal does. The charts show the filtered signal.
+- **FIR** (Franke et al. 2010, doi 10.1007/s10827-009-0163-5), one template per
+  channel. Spikes found by the MTEO in the first seconds are aligned into a template,
+  from which the optimal linear filter f = R⁻¹ξ / (ξᵀR⁻¹ξ) is computed. The threshold
+  on its output minimizes misses plus false detections, the false ones counted from
+  the output's negative peaks. Channels whose spikes do not stand out of the noise get
+  no filter. The channel list shows each channel's SNR and threshold.
+
+### Signal filters
+
+A library of IIR and FIR filters used by all detectors; the filter is chosen in the
+detector's panel: Butterworth or Bessel IIR (order 1–8), or windowed-sinc FIR (Hamming,
+Blackman, Kaiser); low-, high- or band-pass; causal or zero-phase (forward and backward, so spike times and shapes are
+not shifted). RMS and Emphasizer use a zero-phase high-pass by default.
+
+### Network activity
+
+- Raster plot of the detected spikes.
+- Network burst detection (share of electrodes spiking within 10 ms bins).
+- First-spike latency map for a burst.
+
+Work in progress: BRW export.
 
 ## Requirements
 
@@ -63,7 +116,32 @@ Tests generate small synthetic BRW files, so no real recordings are needed.
 | `NeuroInterfaces` | Plugin contracts (`IBrainRawData`, `IDetectedSpikes`, ...) |
 | `ControlsUI` | Shared UI controls, incl. the spike detector window (`SpikeDetectionView`) that every detector plugin fills with its own parameters |
 | `SpikeDetectorRMS`, `SpikeDetectorEmphasizer`, `SpikeDetectorFIR` | Spike detector plugins |
+| `SignalFilters` | IIR / FIR filter design and filtering (`FilterSpec` → `SignalFilter`) |
+| `DeviceSimulator` | Device plugin that records synthetic spikes with known times, for testing detectors |
 | `BrainComputer.Tests` | Unit tests |
+
+## Class diagrams
+
+Every project has a `ClassDiagram.cd` for the Visual Studio Class Designer
+(the *Class Designer* component of Visual Studio must be installed).
+
+## Writing a detector plugin
+
+1. Create a class library that references `NeuroInterfaces` and `ControlsUI`.
+2. Implement `IDetectedSpikes` (and `ISignalFilter` if the charts should show the
+   filtered signal).
+3. Implement `ISpikeDetectorPanel` in a `UserControl` with the detector's parameters,
+   and return `new ControlsUI.SpikeDetectionView(panel)` from `IDetectedSpikes.Control`:
+   the plugin gets the common results window.
+4. Put the built DLL next to `BrainComputer.exe`; the detector appears under
+   *Analysis → Spikes detection* on the next start.
+
+A recording device is added the same way through `IBrainDevice`; see `DeviceSimulator`.
+
+## References
+
+- Oprea L., Zhang Z., Constandinou T. G. (2022). doi 10.1101/2022.06.23.497414
+- Franke F. et al. (2010). *J. Comput. Neurosci.* doi 10.1007/s10827-009-0163-5
 
 ## License
 
