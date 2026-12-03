@@ -1,4 +1,4 @@
-﻿using BrainComputer.BrainRaw;
+using BrainComputer.BrainRaw;
 using BrainComputer.Collections;
 using NeuroInterfaces;
 using ScottPlot;

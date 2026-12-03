@@ -30,11 +30,18 @@ namespace SpikeDetectorEmphasizer
     /// </summary>
     public class SpikeDetectorEmphasizer : IDetectedSpikes, ISignalFilter
     {
-        /// <summary>Default emphasizer: the paper found ED the most accurate.</summary>
-        public const EmphasizerOperator DefaultOperator = EmphasizerOperator.ED;
+        /// <summary>
+        /// Default emphasizer. The paper found ED the most accurate, but on simulated recordings
+        /// (DeviceSimulator, 20 kHz, white noise) ED with the median p 200 found nothing, while
+        /// the MTEO with the block median p 12 found 76% of the spikes at 99% precision.
+        /// </summary>
+        public const EmphasizerOperator DefaultOperator = EmphasizerOperator.MTEO;
 
-        /// <summary>Default threshold statistic: the paper found the median the most robust.</summary>
-        public const ThresholdMethod DefaultMethod = ThresholdMethod.Median;
+        /// <summary>
+        /// Default threshold statistic: the median over the whole block, a steady noise level
+        /// (see <see cref="DefaultMultiplier(EmphasizerOperator, ThresholdMethod)"/>).
+        /// </summary>
+        public const ThresholdMethod DefaultMethod = ThresholdMethod.Block;
 
         /// <summary>Default high-pass cutoff, Hz (the paper does not give one).</summary>
         public const double DefaultCutoffHz = 300;
@@ -146,7 +153,7 @@ namespace SpikeDetectorEmphasizer
         public ThresholdMethod Method { get; set; } = DefaultMethod;
 
         /// <summary>Threshold multiplier p.</summary>
-        public double Multiplier { get; set; } = DefaultMultiplier(DefaultMethod);
+        public double Multiplier { get; set; } = DefaultMultiplier(DefaultOperator, DefaultMethod);
 
         /// <summary>Span of the threshold statistic, ms.</summary>
         public double ThresholdMs { get; set; } = DefaultThresholdMs(DefaultMethod);

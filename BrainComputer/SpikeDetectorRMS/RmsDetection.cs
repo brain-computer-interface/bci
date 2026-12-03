@@ -7,8 +7,14 @@ namespace SpikeDetectorRMS
     /// <param name="WindowSamples">spike window (cut-out length and dead time after a peak), samples</param>
     /// <param name="PreSamples">samples of the window before the peak</param>
     /// <param name="BlockWindows">RMS is estimated over blocks of this many windows</param>
-    public readonly record struct RmsSettings(double Threshold, int WindowSamples, int PreSamples, int BlockWindows)
+    /// <param name="CutoffHz">high-pass cutoff, Hz, applied before detection; 0 for none</param>
+    /// <param name="SamplingRate">sampling rate, Hz</param>
+    public readonly record struct RmsSettings(double Threshold, int WindowSamples, int PreSamples, int BlockWindows,
+        double CutoffHz = 0, double SamplingRate = 0)
     {
+        /// <summary>Whether the signal is high-pass filtered before detection.</summary>
+        public bool HighPass => CutoffHz > 0;
+
         /// <summary>Samples of the window from the peak on (the peak included).</summary>
         public int PostSamples => WindowSamples - PreSamples;
 
@@ -23,18 +29,24 @@ namespace SpikeDetectorRMS
         /// <param name="blockWindows">block size, windows</param>
         /// <param name="prePostRatio">pre-peak / post-peak length ratio</param>
         /// <param name="samplingRate">sampling rate, Hz</param>
-        public static RmsSettings FromUserUnits(double threshold, double windowMs, int blockWindows, double prePostRatio, double samplingRate)
+        /// <param name="cutoffHz">high-pass cutoff, Hz; 0 for none</param>
+        public static RmsSettings FromUserUnits(double threshold, double windowMs, int blockWindows, double prePostRatio, double samplingRate,
+            double cutoffHz = 0)
         {
             if (!(threshold > 0)) { throw new ArgumentOutOfRangeException(nameof(threshold), "Threshold must be positive."); }
             if (!(samplingRate > 0)) { throw new ArgumentOutOfRangeException(nameof(samplingRate), "Sampling rate is unknown."); }
             if (blockWindows < 1) { throw new ArgumentOutOfRangeException(nameof(blockWindows), "Block size must be at least one window."); }
             if (!(prePostRatio >= 0)) { throw new ArgumentOutOfRangeException(nameof(prePostRatio)); }
+            if (!(cutoffHz >= 0 && cutoffHz < samplingRate / 2))
+            {
+                throw new ArgumentOutOfRangeException(nameof(cutoffHz), "High-pass cutoff must be below half the sampling rate.");
+            }
 
             int window = (int)Math.Round(windowMs * samplingRate / 1000.0);
             if (window < 2) { throw new ArgumentOutOfRangeException(nameof(windowMs), "Spike window is shorter than two samples."); }
             int pre = (int)Math.Round(window * prePostRatio / (1 + prePostRatio));
             pre = Math.Clamp(pre, 0, window - 1);
-            return new RmsSettings(threshold, window, pre, blockWindows);
+            return new RmsSettings(threshold, window, pre, blockWindows, cutoffHz, samplingRate);
         }
     }
 
@@ -42,6 +54,8 @@ namespace SpikeDetectorRMS
     /// RMS threshold spike detection on one block of samples.
     /// </summary>
     /// <remarks>
+    /// The block is optionally high-pass filtered first (by the caller), which removes slow
+    /// LFP that would otherwise raise the RMS and shift the baseline.
     /// The block mean is removed (electrodes have a DC offset), RMS = sqrt(mean((x − mean)²)).
     /// A spike starts where |x − mean| exceeds k·RMS: both polarities are detected, so the
     /// result does not depend on the recording's signal inversion. The peak is the largest

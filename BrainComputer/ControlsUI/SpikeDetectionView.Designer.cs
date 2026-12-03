@@ -1,4 +1,4 @@
-﻿namespace ControlsUI
+namespace ControlsUI
 {
     partial class SpikeDetectionView
     {

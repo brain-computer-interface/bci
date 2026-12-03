@@ -119,7 +119,11 @@ namespace BrainComputer.Tests
         public void Detect_StoresLevelsOfEveryBlock()
         {
             double[] x = Noise(10000, 15);
-            var detector = new SpikeDetectorRMS.SpikeDetectorRMS { BrainRawData = new FakeRaw(1, 1, new[] { x }), Threshold = 6, BlockWindows = 100 };
+            // Without the high-pass: the levels are those of the raw signal, offset included.
+            var detector = new SpikeDetectorRMS.SpikeDetectorRMS
+            {
+                BrainRawData = new FakeRaw(1, 1, new[] { x }), Threshold = 6, BlockWindows = 100, HighPassEnabled = false,
+            };
 
             detector.Calculate();
 
@@ -288,6 +292,55 @@ namespace BrainComputer.Tests
         public void SpikeCsv_BadLine_Throws()
         {
             Assert.Throws<FormatException>(() => SpikeCsv.Read(new StringReader(SpikeCsv.Header + "\n1,2,x\n")));
+        }
+
+        [Fact]
+        public void HighPass_RemovesOffsetAndSlowWave_KeepsSpikes()
+        {
+            // Noise σ 10 on an offset of 100, plus a 5 Hz wave of 200 µV that alone would
+            // raise the block RMS far above a 6·RMS threshold for 150 µV spikes.
+            double[] x = Noise(40000, 21);
+            for (int i = 0; i < x.Length; ++i) { x[i] += 200 * Math.Sin(2 * Math.PI * 5 * i / Fs); }
+            int[] at = { 5000, 12000, 21000, 33000 };
+            foreach (int a in at) { AddSpike(x, a, -150); }
+            var raw = new FakeRaw(1, 1, new[] { x });
+
+            var filtered = SpikeDetectorRMS.SpikeDetectorRMS.Detect(raw, Settings() with { CutoffHz = 300, SamplingRate = Fs }, null, null, CancellationToken.None);
+            var unfiltered = SpikeDetectorRMS.SpikeDetectorRMS.Detect(raw, Settings(), null, null, CancellationToken.None);
+
+            // The filter shifts the phase of so sharp a spike: its peak moves by a few samples.
+            Assert.Equal(at.Length, filtered.PeakTimes.Length);
+            Assert.All(at.Zip(filtered.PeakTimes), p => Assert.InRange(p.Second - p.First, -5, 5));
+            Assert.All(filtered.Levels[0], l => Assert.InRange(l.Mean, -2, 2));
+            Assert.InRange(filtered.ChannelRms[0], 5, 11);
+            Assert.True(unfiltered.PeakTimes.Length < at.Length, "without the filter the slow wave hides spikes");
+        }
+
+        [Fact]
+        public void HighPass_IsTheDefault_AndShownAsTheChartsFilter()
+        {
+            var detector = new SpikeDetectorRMS.SpikeDetectorRMS { BrainRawData = new FakeRaw(1, 1, new[] { Noise(20000, 22) }) };
+            Assert.True(detector.HighPassEnabled);
+            Assert.Equal(300, detector.CurrentSettings(detector.BrainRawData!).CutoffHz);
+            Assert.Equal("", detector.FilterName);
+
+            detector.Calculate();
+
+            Assert.Equal("high-pass 300 Hz", detector.FilterName);
+            double[]? f = detector.GetFiltered(detector.BrainRawData!, 0, 1000, 500);
+            Assert.NotNull(f);
+            Assert.InRange(f!.Average(), -3, 3);
+
+            detector.HighPassEnabled = false;
+            detector.Calculate();
+            Assert.Equal("", detector.FilterName);
+            Assert.Null(detector.GetFiltered(detector.BrainRawData!, 0, 1000, 500));
+        }
+
+        [Fact]
+        public void FromUserUnits_RejectsCutoffAboveNyquist()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => RmsSettings.FromUserUnits(5, 3, 100, 0.5, Fs, cutoffHz: Fs / 2));
         }
     }
 }

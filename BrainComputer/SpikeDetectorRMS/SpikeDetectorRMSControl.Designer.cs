@@ -34,6 +34,9 @@ namespace SpikeDetectorRMS
             ntbWindowMs = new ControlsUI.NumTextBox();
             lbBlockSize = new Label();
             ntbBlockWindows = new ControlsUI.NumTextBox();
+            cbHighPass = new CheckBox();
+            nudCutoffHz = new NumericUpDown();
+            ((System.ComponentModel.ISupportInitialize)nudCutoffHz).BeginInit();
             SuspendLayout();
             //
             // lbRMS
@@ -99,6 +102,26 @@ namespace SpikeDetectorRMS
             ntbBlockWindows.TabIndex = 2;
             ntbBlockWindows.Value = 0L;
             //
+            // cbHighPass
+            //
+            cbHighPass.AutoSize = true;
+            cbHighPass.Checked = true;
+            cbHighPass.CheckState = CheckState.Checked;
+            cbHighPass.Location = new Point(5, 128);
+            cbHighPass.Name = "cbHighPass";
+            cbHighPass.TabIndex = 6;
+            cbHighPass.Text = "High-pass, Hz";
+            cbHighPass.UseVisualStyleBackColor = true;
+            //
+            // nudCutoffHz
+            //
+            nudCutoffHz.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            nudCutoffHz.Increment = 10M;
+            nudCutoffHz.Location = new Point(165, 126);
+            nudCutoffHz.Name = "nudCutoffHz";
+            nudCutoffHz.Size = new Size(144, 27);
+            nudCutoffHz.TabIndex = 7;
+            //
             // SpikeDetectorRMSControl
             //
             AutoScaleDimensions = new SizeF(8F, 20F);
@@ -109,8 +132,11 @@ namespace SpikeDetectorRMS
             Controls.Add(ntbWindowMs);
             Controls.Add(lbBlockSize);
             Controls.Add(ntbBlockWindows);
+            Controls.Add(cbHighPass);
+            Controls.Add(nudCutoffHz);
             Name = "SpikeDetectorRMSControl";
-            Size = new Size(309, 120);
+            Size = new Size(309, 160);
+            ((System.ComponentModel.ISupportInitialize)nudCutoffHz).EndInit();
             ResumeLayout(false);
             PerformLayout();
         }
@@ -123,5 +149,7 @@ namespace SpikeDetectorRMS
         private ControlsUI.NumTextBox ntbWindowMs;
         private Label lbBlockSize;
         private ControlsUI.NumTextBox ntbBlockWindows;
+        private CheckBox cbHighPass;
+        private NumericUpDown nudCutoffHz;
     }
 }

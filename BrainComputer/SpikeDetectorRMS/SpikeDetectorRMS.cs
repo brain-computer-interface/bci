@@ -1,4 +1,5 @@
 ﻿using NeuroInterfaces;
+using SpikeDetectorEmphasizer;
 
 namespace SpikeDetectorRMS
 {
@@ -30,9 +31,9 @@ namespace SpikeDetectorRMS
     }
 
     /// <summary>
-    /// Spike detector: threshold at k·RMS of the signal, RMS estimated per block.
+    /// Spike detector: threshold at k·RMS of the (high-pass filtered) signal, RMS estimated per block.
     /// </summary>
-    public class SpikeDetectorRMS : IDetectedSpikes, ISignalLevels
+    public class SpikeDetectorRMS : IDetectedSpikes, ISignalLevels, ISignalFilter
     {
         private Dictionary<int, SignalLevel[]> _levels = new();
 
@@ -56,6 +57,14 @@ namespace SpikeDetectorRMS
 
         /// <summary>Default pre/post peak relation: 1 ms before and 2 ms after the peak in a 3 ms window.</summary>
         public const double DefaultPrePostRatio = 0.5;
+
+        /// <summary>
+        /// Default high-pass cutoff, Hz, as the other detectors. Without it a slow LFP raises the
+        /// block RMS: on simulated recordings an LFP of 40 µV halved the spikes found, 100 µV left 1%.
+        /// </summary>
+        public const double DefaultCutoffHz = 300;
+
+        private RmsSettings? _applied;
 
         private Control? _control;
 
@@ -103,6 +112,7 @@ namespace SpikeDetectorRMS
             Tuple.Create("Threshold, RMS", typeof(double)),
             Tuple.Create("Window size, ms", typeof(double)),
             Tuple.Create("Block size, windows", typeof(int)),
+            Tuple.Create("High-pass, Hz", typeof(double)),
         };
 
         /// <summary>Threshold, multiples of RMS.</summary>
@@ -113,6 +123,12 @@ namespace SpikeDetectorRMS
 
         /// <summary>Block over which RMS is estimated, windows.</summary>
         public int BlockWindows { get; set; } = DefaultBlockWindows;
+
+        /// <summary>High-pass cutoff, Hz.</summary>
+        public double CutoffHz { get; set; } = DefaultCutoffHz;
+
+        /// <summary>Whether the signal is high-pass filtered before detection.</summary>
+        public bool HighPassEnabled { get; set; } = true;
 
         /// <inheritdoc />
         public ushort MinDigitValue { get; set; }
@@ -194,8 +210,21 @@ namespace SpikeDetectorRMS
         /// </summary>
         public RmsSettings CurrentSettings(IBrainRawData raw)
         {
-            return RmsSettings.FromUserUnits(Threshold, WindowMs, BlockWindows, PeekRelation, raw.SamplingRate);
+            return RmsSettings.FromUserUnits(Threshold, WindowMs, BlockWindows, PeekRelation, raw.SamplingRate,
+                HighPassEnabled ? CutoffHz : 0);
         }
+
+        #region ISignalFilter
+        /// <inheritdoc />
+        public string FilterName => _applied is { HighPass: true } s ? $"high-pass {s.CutoffHz:0.#} Hz" : "";
+
+        /// <inheritdoc />
+        public double[]? GetFiltered(IBrainRawData raw, int ch, long start, int count)
+        {
+            if (_applied is not { HighPass: true } s) { return null; }
+            return SpikeDetectorEmphasizer.SpikeDetectorEmphasizer.Filtered(raw, ch, start, count, s.CutoffHz);
+        }
+        #endregion
 
         /// <summary>
         /// Store a detection result in this detector and raise <see cref="OnDetectedSpikes"/>.
@@ -215,6 +244,7 @@ namespace SpikeDetectorRMS
             PeakTimes = result.PeakTimes;
             Spikes = result.Spikes;
             _levels = result.Levels;
+            _applied = result.Channels.Length > 0 ? result.Settings : null;
             LevelsThreshold = result.Settings.Threshold;
             SpikeSize = result.Settings.WindowSamples;
             PreSamples = result.Settings.PreSamples;
@@ -243,6 +273,9 @@ namespace SpikeDetectorRMS
             int pre = settings.PreSamples;
             int post = settings.PostSamples;
             int blockSamples = Math.Max(window, settings.BlockSamples);
+            // With the high-pass, each block is read with samples before it for the filter to settle.
+            int settle = settings.HighPass ? HighPassFilter.SettlingSamples(settings.CutoffHz, settings.SamplingRate) : 0;
+            double low = raw.ToAnalog(raw.MinDigitValue), high = raw.ToAnalog(raw.MaxDigitValue);
 
             var recorded = new bool[n];
             var nextAllowed = new long[n];
@@ -269,16 +302,24 @@ namespace SpikeDetectorRMS
                     cancel.ThrowIfCancellationRequested();
                     if (!recorded[k]) { continue; }
 
-                    double[]? values = raw.GetValue(chs[k], (int)blockStart, cnt + ahead);
+                    long spanStart = Math.Max(0, blockStart - settle);
+                    double[]? values = raw.GetValue(chs[k], (int)spanStart, (int)(blockStart - spanStart) + cnt + ahead);
                     if (values == null)
                     {
                         // Not recorded (or out of range): skip the channel from now on.
                         recorded[k] = false;
                         continue;
                     }
+                    if (settings.HighPass)
+                    {
+                        // Rail samples (dropouts, clipping) would make the filter ring: hold the last valid one.
+                        EmphasizerDetection.ReplaceInvalid(values, low, high, new bool[values.Length]);
+                        new HighPassFilter(settings.CutoffHz, settings.SamplingRate).Apply(values, values);
+                    }
+                    ReadOnlySpan<double> block = values.AsSpan((int)(blockStart - spanStart));
 
                     found.Clear();
-                    double rms = RmsDetection.Detect(values, cnt, blockStart, settings, ref nextAllowed[k], found, out double mean);
+                    double rms = RmsDetection.Detect(block, cnt, blockStart, settings, ref nextAllowed[k], found, out double mean);
                     levels[k].Add(new SignalLevel(blockStart, blockStart + cnt, mean, rms));
                     if (found.Count == 0) { continue; }
 

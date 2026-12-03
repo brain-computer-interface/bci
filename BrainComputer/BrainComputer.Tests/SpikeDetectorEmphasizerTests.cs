@@ -487,11 +487,23 @@ namespace BrainComputer.Tests
         }
 
         [Fact]
+        public void Defaults_AreMteoWithTheBlockMedian()
+        {
+            var detector = new SpikeDetectorEmphasizer.SpikeDetectorEmphasizer();
+            Assert.Equal(EmphasizerOperator.MTEO, detector.Operator);
+            Assert.Equal(ThresholdMethod.Block, detector.Method);
+            Assert.Equal(12, detector.Multiplier);
+            Assert.True(detector.HighPassEnabled);
+        }
+
+        [Fact]
         public void View_HostsTheEmphasizerParameters()
         {
+            // The median: its span is shown in samples (the block median has none).
             var detector = new SpikeDetectorEmphasizer.SpikeDetectorEmphasizer
             {
                 BrainRawData = new FakeRaw(1, 1, new[] { Noise(20000, 11) }),
+                Method = ThresholdMethod.Median,
             };
             var view = Assert.IsType<SpikeDetectionView>(detector.Control);
             using var form = new Form { Size = new Size(1200, 900) };
