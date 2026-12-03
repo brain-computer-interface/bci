@@ -1,4 +1,5 @@
 using NeuroInterfaces;
+using SignalFilters;
 using SpikeDetectorEmphasizer;
 
 namespace SpikeDetectorFIR
@@ -75,6 +76,7 @@ namespace SpikeDetectorFIR
 
         private Control? _control;
         private FirSettings? _applied;
+        private SignalFilter? _appliedFilter;
 
         #region IDetectedSpikes
 
@@ -142,8 +144,15 @@ namespace SpikeDetectorFIR
         /// <summary>Threshold on the filter output (1 = the template's response).</summary>
         public double FixedThreshold { get; set; } = DefaultFixedThreshold;
 
+        /// <summary>High-pass applied when <see cref="HighPassEnabled"/>.</summary>
+        public FilterSpec HighPass { get; set; } = FilterSpec.HighPass(DefaultCutoffHz);
+
         /// <summary>High-pass cutoff, Hz.</summary>
-        public double CutoffHz { get; set; } = DefaultCutoffHz;
+        public double CutoffHz
+        {
+            get => HighPass.LowHz;
+            set => HighPass = HighPass with { LowHz = value };
+        }
 
         /// <summary>Whether the signal is high-pass filtered; without, only its offset is removed.</summary>
         public bool HighPassEnabled { get; set; } = true;
@@ -214,13 +223,12 @@ namespace SpikeDetectorFIR
 
         #region ISignalFilter
         /// <inheritdoc />
-        public string FilterName => _applied is { HighPass: true } s ? $"high-pass {s.CutoffHz:0.#} Hz" : "";
+        public string FilterName => _appliedFilter?.Name ?? "";
 
         /// <inheritdoc />
         public double[]? GetFiltered(IBrainRawData raw, int ch, long start, int count)
         {
-            if (_applied is not { HighPass: true } s) { return null; }
-            return SpikeDetectorEmphasizer.SpikeDetectorEmphasizer.Filtered(raw, ch, start, count, s.CutoffHz);
+            return _appliedFilter is { } f ? RecordingFilter.Filtered(raw, ch, start, count, f) : null;
         }
         #endregion
 
@@ -247,7 +255,7 @@ namespace SpikeDetectorFIR
         public FirSettings CurrentSettings(IBrainRawData raw)
         {
             return FirSettings.FromUserUnits(TemplateMs, TrainingS, Refinements, MteoMultiplier, MinSnr, FixedThresholdEnabled ? FixedThreshold : 0,
-                HighPassEnabled ? CutoffHz : 0, WindowMs, RefractoryMs, PeekRelation, raw.SamplingRate);
+                0, WindowMs, RefractoryMs, PeekRelation, raw.SamplingRate, HighPassEnabled ? HighPass : null);
         }
 
         /// <summary>
@@ -263,6 +271,7 @@ namespace SpikeDetectorFIR
             MaxAnalogValue = raw?.MaxAnalogValue ?? 0;
 
             _applied = result.Settings;
+            _appliedFilter = _applied is { Filter: { } spec, SamplingRate: > 0 } a ? spec.Design(a.SamplingRate) : null;
             Models = result.Models;
             Channels = result.Channels;
             ChannelIdx = result.ChannelIdx;
@@ -273,18 +282,18 @@ namespace SpikeDetectorFIR
         }
 
         /// <summary>
-        /// Prepared samples of a channel: rail samples replaced (and marked), then high-pass
-        /// filtered, or with no filter their mean removed.
+        /// Prepared samples of a channel: rail samples replaced (and marked), then filtered, or
+        /// with no filter their mean removed.
         /// </summary>
-        private static double[]? Read(IBrainRawData raw, int ch, long start, int count, FirSettings settings, double low, double high, out bool[] invalid, out bool anyInvalid)
+        private static double[]? Read(IBrainRawData raw, int ch, long start, int count, SignalFilter? filter, double low, double high, out bool[] invalid, out bool anyInvalid)
         {
             invalid = Array.Empty<bool>();
             anyInvalid = false;
             double[]? x = raw.GetValue(ch, (int)start, count);
             if (x == null) { return null; }
             invalid = new bool[x.Length];
-            anyInvalid = EmphasizerDetection.ReplaceInvalid(x, low, high, invalid);
-            EmphasizerDetection.Prepare(x, settings.CutoffHz, settings.SamplingRate);
+            anyInvalid = RailSamples.Replace(x, low, high, invalid);
+            EmphasizerDetection.Prepare(x, filter);
             return x;
         }
 
@@ -312,6 +321,7 @@ namespace SpikeDetectorFIR
             int post = settings.PostSamples;
             double low = raw.ToAnalog(raw.MinDigitValue), high = raw.ToAnalog(raw.MaxDigitValue);
             var options = new ParallelOptions { CancellationToken = cancel };
+            SignalFilter? filter = settings.Filter?.Design(settings.SamplingRate);
 
             // Progress: training takes the first 30 %, as it reads and processes the most per sample.
             int lastPercent = -1;
@@ -328,7 +338,7 @@ namespace SpikeDetectorFIR
             long trained = 0;
             Parallel.For(0, n, options, k =>
             {
-                double[]? x = Read(raw, chs[k], 0, trainLength, settings, low, high, out bool[] invalid, out bool anyInvalid);
+                double[]? x = Read(raw, chs[k], 0, trainLength, filter, low, high, out bool[] invalid, out bool anyInvalid);
                 if (x != null)
                 {
                     models[k] = FirDetection.Train(x, anyInvalid ? invalid : default, settings);
@@ -337,8 +347,8 @@ namespace SpikeDetectorFIR
             });
 
             // Detection, block by block.
-            int lead = HighPassFilter.SettlingSamples(settings.CutoffHz, settings.SamplingRate) + 2 * tf + 1;
-            int trail = 2 * tf + 1;
+            int lead = (filter?.LeadSamples ?? 0) + 2 * tf + 1;
+            int trail = 2 * tf + 1 + (filter?.TrailSamples ?? 0);
             var nextAllowed = new long[n];
             var peaks = new List<long>[n];
             var waves = new List<ushort[]>[n];
@@ -364,7 +374,7 @@ namespace SpikeDetectorFIR
                     int k = active[a];
                     FirModel model = models[k]!;
                     List<long> found = buffers.Found;
-                    double[]? x = Read(raw, chs[k], spanStart, spanLength, settings, low, high, out bool[] invalid, out bool anyInvalid);
+                    double[]? x = Read(raw, chs[k], spanStart, spanLength, filter, low, high, out bool[] invalid, out bool anyInvalid);
                     if (x != null)
                     {
                         if (buffers.Y.Length < spanLength) { buffers.Y = new double[spanLength]; }

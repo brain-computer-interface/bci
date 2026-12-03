@@ -29,9 +29,7 @@ namespace SpikeDetectorEmphasizer
             cbMethod.SelectedIndex = (int)detector.Method;
             SetUp(nudMultiplier, 0.1, 10000, detector.Multiplier);
             SetUp(nudThresholdMs, 0.1, 1000, detector.ThresholdMs);
-            SetUp(nudCutoffHz, 1, 100000, detector.CutoffHz);
-            cbHighPass.Checked = detector.HighPassEnabled;
-            nudCutoffHz.Enabled = cbHighPass.Checked;
+            filterSettings.SetFilter(detector.HighPassEnabled, detector.HighPass);
             nudThresholdMs.Enabled = detector.Method != ThresholdMethod.Block;
             SetUp(nudWindowMs, 0.2, 100, detector.WindowMs);
             SetUp(nudRefractoryMs, 0, 100, detector.RefractoryMs);
@@ -39,7 +37,6 @@ namespace SpikeDetectorEmphasizer
 
             cbMethod.SelectedIndexChanged += (s, e) => MethodChanged();
             cbOperator.SelectedIndexChanged += (s, e) => OperatorChanged();
-            cbHighPass.CheckedChanged += (s, e) => nudCutoffHz.Enabled = cbHighPass.Checked;
             nudThresholdMs.ValueChanged += (s, e) => ShowThresholdSamples();
             _detector.OnDetectedSpikes += s =>
             {
@@ -120,8 +117,8 @@ namespace SpikeDetectorEmphasizer
             _detector.Method = SelectedMethod;
             _detector.Multiplier = (double)nudMultiplier.Value;
             _detector.ThresholdMs = (double)nudThresholdMs.Value;
-            _detector.CutoffHz = (double)nudCutoffHz.Value;
-            _detector.HighPassEnabled = cbHighPass.Checked;
+            _detector.HighPass = filterSettings.Filter;
+            _detector.HighPassEnabled = filterSettings.FilterEnabled;
             _detector.WindowMs = (double)nudWindowMs.Value;
             _detector.RefractoryMs = (double)nudRefractoryMs.Value;
             return _detector.CurrentSettings(raw);
@@ -170,7 +167,7 @@ namespace SpikeDetectorEmphasizer
                 s.Method == ThresholdMethod.Block
                     ? string.Format(CultureInfo.InvariantCulture, "median of blocks of {0} samples", SpikeDetectorEmphasizer.BlockSamples)
                     : string.Format(CultureInfo.InvariantCulture, "{0} over {1} samples", s.Method.ToString().ToLowerInvariant(), s.ThresholdSamples),
-                s.HighPass ? string.Format(CultureInfo.InvariantCulture, "high-pass {0} Hz", s.CutoffHz) : "no filter (offset removed)",
+                s.Filter?.ToString() ?? "no filter (offset removed)",
                 s.WindowSamples, s.RefractorySamples, s.SamplingRate);
         }
 

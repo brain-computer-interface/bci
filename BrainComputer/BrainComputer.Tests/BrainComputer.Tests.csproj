@@ -30,6 +30,7 @@
     <ProjectReference Include="..\SpikeDetectorFIR\SpikeDetectorFIR.csproj" />
     <ProjectReference Include="..\ControlsUI\ControlsUI.csproj" />
     <ProjectReference Include="..\DeviceSimulator\DeviceSimulator.csproj" />
+    <ProjectReference Include="..\SignalFilters\SignalFilters.csproj" />
   </ItemGroup>
 
 </Project>

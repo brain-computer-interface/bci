@@ -1,4 +1,5 @@
 ﻿using NeuroInterfaces;
+using SignalFilters;
 
 namespace SpikeDetectorEmphasizer
 {
@@ -112,6 +113,7 @@ namespace SpikeDetectorEmphasizer
 
         private Control? _control;
         private EmphasizerSettings? _applied;
+        private SignalFilter? _appliedFilter;
 
         #region IDetectedSpikes
 
@@ -168,8 +170,15 @@ namespace SpikeDetectorEmphasizer
         /// <summary>Span of the threshold statistic, ms.</summary>
         public double ThresholdMs { get; set; } = DefaultThresholdMs(DefaultMethod);
 
+        /// <summary>High-pass applied when <see cref="HighPassEnabled"/>.</summary>
+        public FilterSpec HighPass { get; set; } = FilterSpec.HighPass(DefaultCutoffHz);
+
         /// <summary>High-pass cutoff, Hz.</summary>
-        public double CutoffHz { get; set; } = DefaultCutoffHz;
+        public double CutoffHz
+        {
+            get => HighPass.LowHz;
+            set => HighPass = HighPass with { LowHz = value };
+        }
 
         /// <summary>Whether the signal is high-pass filtered; without, only its offset is removed.</summary>
         public bool HighPassEnabled { get; set; } = true;
@@ -237,31 +246,14 @@ namespace SpikeDetectorEmphasizer
 
         #region ISignalFilter
         /// <inheritdoc />
-        public string FilterName => _applied is { HighPass: true } s ? $"high-pass {s.CutoffHz:0.#} Hz" : "";
+        public string FilterName => _appliedFilter?.Name ?? "";
 
         /// <inheritdoc />
         public double[]? GetFiltered(IBrainRawData raw, int ch, long start, int count)
         {
-            if (_applied is not { HighPass: true } s) { return null; }
-            return Filtered(raw, ch, start, count, s.CutoffHz);
+            return _appliedFilter is { } f ? RecordingFilter.Filtered(raw, ch, start, count, f) : null;
         }
         #endregion
-
-        /// <summary>
-        /// High-pass filtered samples of a channel, as the detection sees them: samples at an
-        /// ADC rail are replaced first (<see cref="EmphasizerDetection.ReplaceInvalid"/>); read
-        /// with enough samples before them for the filter to settle.
-        /// </summary>
-        public static double[]? Filtered(IBrainRawData raw, int ch, long start, int count, double cutoffHz)
-        {
-            if (start < 0 || count <= 0 || start + count > (long)raw.SamplesCnt || raw.SamplingRate <= 0) { return null; }
-            long from = Math.Max(0, start - HighPassFilter.SettlingSamples(cutoffHz, raw.SamplingRate));
-            double[]? values = raw.GetValue(ch, (int)from, (int)(start + count - from));
-            if (values == null) { return null; }
-            EmphasizerDetection.ReplaceInvalid(values, raw.ToAnalog(raw.MinDigitValue), raw.ToAnalog(raw.MaxDigitValue), new bool[values.Length]);
-            new HighPassFilter(cutoffHz, raw.SamplingRate).Apply(values, values);
-            return values.AsSpan((int)(start - from)).ToArray();
-        }
 
         /// <summary>
         /// Remove detected spikes.
@@ -285,8 +277,8 @@ namespace SpikeDetectorEmphasizer
         /// </summary>
         public EmphasizerSettings CurrentSettings(IBrainRawData raw)
         {
-            return EmphasizerSettings.FromUserUnits(Operator, Method, Multiplier, ThresholdMs, HighPassEnabled ? CutoffHz : 0,
-                WindowMs, RefractoryMs, PeekRelation, raw.SamplingRate);
+            return EmphasizerSettings.FromUserUnits(Operator, Method, Multiplier, ThresholdMs, 0,
+                WindowMs, RefractoryMs, PeekRelation, raw.SamplingRate, HighPassEnabled ? HighPass : null);
         }
 
         /// <summary>
@@ -302,6 +294,7 @@ namespace SpikeDetectorEmphasizer
             MaxAnalogValue = raw?.MaxAnalogValue ?? 0;
 
             _applied = result.Settings;
+            _appliedFilter = _applied is { Filter: { } spec, SamplingRate: > 0 } a ? spec.Design(a.SamplingRate) : null;
             Channels = result.Channels;
             ChannelIdx = result.ChannelIdx;
             PeakTimes = result.PeakTimes;
@@ -335,8 +328,9 @@ namespace SpikeDetectorEmphasizer
             // the emphasizer reads). After it: the peak search of a spike starting at its end
             // (+ the samples after n the emphasizer reads, e.g. x[n+1] of the NEO).
             int reach = EmphasizerDetection.Reach(settings.Operator, settings.SamplingRate);
-            int lead = HighPassFilter.SettlingSamples(settings.CutoffHz, settings.SamplingRate) + settings.ThresholdSamples + reach;
-            int trail = Math.Max(post, reach) + 1;
+            SignalFilter? filter = settings.Filter?.Design(settings.SamplingRate);
+            int lead = (filter?.LeadSamples ?? 0) + settings.ThresholdSamples + reach;
+            int trail = Math.Max(post, reach) + 1 + (filter?.TrailSamples ?? 0);
 
             var read = new bool[n];
             var recorded = new bool[n];
@@ -395,8 +389,8 @@ namespace SpikeDetectorEmphasizer
                     buffers.Ensure(spanLength);
                     Span<double> x = values;
                     Span<bool> invalid = buffers.Invalid.AsSpan(0, spanLength);
-                    bool anyInvalid = EmphasizerDetection.ReplaceInvalid(x, low, high, invalid);
-                    EmphasizerDetection.Prepare(x, settings.CutoffHz, settings.SamplingRate);
+                    bool anyInvalid = RailSamples.Replace(x, low, high, invalid);
+                    EmphasizerDetection.Prepare(x, filter);
 
                     List<long> found = buffers.Found;
                     found.Clear();

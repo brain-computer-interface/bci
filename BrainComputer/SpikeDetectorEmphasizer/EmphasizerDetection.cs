@@ -1,3 +1,5 @@
+using SignalFilters;
+
 namespace SpikeDetectorEmphasizer
 {
     /// <summary>
@@ -49,7 +51,7 @@ namespace SpikeDetectorEmphasizer
     /// <param name="Method">threshold statistic</param>
     /// <param name="Multiplier">threshold multiplier p: Thr = p·statistic of |ψ|</param>
     /// <param name="ThresholdSamples">samples the statistic is taken over (a power of 5 for the median)</param>
-    /// <param name="CutoffHz">high-pass cutoff, Hz; 0 for no filter (the mean of each span is removed instead)</param>
+    /// <param name="Filter">filter; null for none (the mean of each span is removed instead)</param>
     /// <param name="SamplingRate">sampling rate, Hz</param>
     /// <param name="WindowSamples">spike window (cut-out length), samples</param>
     /// <param name="PreSamples">samples of the window before the peak</param>
@@ -59,7 +61,7 @@ namespace SpikeDetectorEmphasizer
         ThresholdMethod Method,
         double Multiplier,
         int ThresholdSamples,
-        double CutoffHz,
+        FilterSpec? Filter,
         double SamplingRate,
         int WindowSamples,
         int PreSamples,
@@ -68,8 +70,8 @@ namespace SpikeDetectorEmphasizer
         /// <summary>Samples of the window from the peak on (the peak included).</summary>
         public int PostSamples => WindowSamples - PreSamples;
 
-        /// <summary>Whether the signal is high-pass filtered.</summary>
-        public bool HighPass => CutoffHz > 0;
+        /// <summary>Whether the signal is filtered.</summary>
+        public bool HasFilter => Filter != null;
 
         /// <summary>
         /// Settings from user units.
@@ -78,20 +80,19 @@ namespace SpikeDetectorEmphasizer
         /// <param name="method">threshold statistic</param>
         /// <param name="multiplier">threshold multiplier p</param>
         /// <param name="thresholdMs">span of the statistic, ms; for the median rounded to 5, 25, 125… samples</param>
-        /// <param name="cutoffHz">high-pass cutoff, Hz; 0 for no filter</param>
+        /// <param name="cutoffHz">cutoff of the default high-pass (second-order causal Butterworth), Hz; 0 for no filter</param>
         /// <param name="windowMs">spike window, ms</param>
         /// <param name="refractoryMs">refractory period after a peak, ms</param>
         /// <param name="prePostRatio">pre-peak / post-peak length ratio</param>
         /// <param name="samplingRate">sampling rate, Hz</param>
+        /// <param name="filter">filter instead of that high-pass; an FIR one is made zero-phase</param>
         public static EmphasizerSettings FromUserUnits(EmphasizerOperator op, ThresholdMethod method, double multiplier,
-            double thresholdMs, double cutoffHz, double windowMs, double refractoryMs, double prePostRatio, double samplingRate)
+            double thresholdMs, double cutoffHz, double windowMs, double refractoryMs, double prePostRatio, double samplingRate,
+            FilterSpec? filter = null)
         {
             if (!(samplingRate > 0)) { throw new ArgumentOutOfRangeException(nameof(samplingRate), "Sampling rate is unknown."); }
             if (!(multiplier > 0)) { throw new ArgumentOutOfRangeException(nameof(multiplier), "Threshold multiplier must be positive."); }
-            if (!(cutoffHz >= 0) || cutoffHz >= samplingRate / 2)
-            {
-                throw new ArgumentOutOfRangeException(nameof(cutoffHz), $"High-pass cutoff must be between 0 and {samplingRate / 2:0} Hz (half the sampling rate).");
-            }
+            filter = FilterSpec.ForDetection(cutoffHz, filter, samplingRate);
             if (!(refractoryMs >= 0)) { throw new ArgumentOutOfRangeException(nameof(refractoryMs)); }
             if (!(prePostRatio >= 0)) { throw new ArgumentOutOfRangeException(nameof(prePostRatio)); }
 
@@ -103,7 +104,7 @@ namespace SpikeDetectorEmphasizer
             if (window < 2) { throw new ArgumentOutOfRangeException(nameof(windowMs), "Spike window is shorter than two samples."); }
             int pre = Math.Clamp((int)Math.Round(window * prePostRatio / (1 + prePostRatio)), 0, window - 1);
             int refractory = (int)Math.Round(refractoryMs * samplingRate / 1000.0);
-            return new EmphasizerSettings(op, method, multiplier, n, cutoffHz, samplingRate, window, pre, refractory);
+            return new EmphasizerSettings(op, method, multiplier, n, filter, samplingRate, window, pre, refractory);
         }
 
         /// <summary>
@@ -117,60 +118,6 @@ namespace SpikeDetectorEmphasizer
                 if (Math.Abs(Math.Log(p / samples)) < Math.Abs(Math.Log(best / samples))) { best = (int)p; }
             }
             return best;
-        }
-    }
-
-    /// <summary>
-    /// Second-order Butterworth high-pass filter (bilinear transform), direct form II transposed.
-    /// </summary>
-    public readonly struct HighPassFilter
-    {
-        private readonly double _b0, _b1, _b2, _a1, _a2;
-
-        /// <summary>
-        /// Constructor
-        /// </summary>
-        /// <param name="cutoffHz">cutoff (−3 dB), Hz</param>
-        /// <param name="samplingRate">sampling rate, Hz</param>
-        public HighPassFilter(double cutoffHz, double samplingRate)
-        {
-            double k = Math.Tan(Math.PI * cutoffHz / samplingRate);
-            double norm = 1 / (1 + Math.Sqrt(2) * k + k * k);
-            _b0 = norm;
-            _b1 = -2 * norm;
-            _b2 = norm;
-            _a1 = 2 * (k * k - 1) * norm;
-            _a2 = (1 - Math.Sqrt(2) * k + k * k) * norm;
-        }
-
-        /// <summary>
-        /// Samples the filter needs to settle: its transient decays below 1e-6 within this time.
-        /// </summary>
-        public static int SettlingSamples(double cutoffHz, double samplingRate)
-        {
-            if (!(cutoffHz > 0)) { return 0; }
-            // The poles decay as exp(−2π·fc·t/√2); five cutoff periods give about exp(−22).
-            return (int)Math.Ceiling(5 * samplingRate / cutoffHz);
-        }
-
-        /// <summary>
-        /// Filter samples, starting as if the signal had been constant at x[0] before: a DC
-        /// offset gives no transient.
-        /// </summary>
-        public void Apply(ReadOnlySpan<double> x, Span<double> y)
-        {
-            if (x.Length == 0) { return; }
-            // Steady state for a constant input: the output is 0 because b0 + b1 + b2 = 0.
-            double z1 = -_b0 * x[0];
-            double z2 = _b2 * x[0];
-            for (int i = 0; i < x.Length; ++i)
-            {
-                double v = x[i];
-                double o = _b0 * v + z1;
-                z1 = _b1 * v - _a1 * o + z2;
-                z2 = _b2 * v - _a2 * o;
-                y[i] = o;
-            }
         }
     }
 
@@ -460,15 +407,14 @@ namespace SpikeDetectorEmphasizer
         }
 
         /// <summary>
-        /// Prepare samples for detection: high-pass filter them, or with no filter
-        /// (<paramref name="cutoffHz"/> 0) remove their mean, so that the peak search on |x|
-        /// does not see the electrode's offset.
+        /// Prepare samples for detection: filter them, or with no filter remove their mean, so
+        /// that the peak search on |x| does not see the electrode's offset.
         /// </summary>
-        public static void Prepare(Span<double> x, double cutoffHz, double samplingRate)
+        public static void Prepare(Span<double> x, SignalFilter? filter)
         {
-            if (cutoffHz > 0)
+            if (filter != null)
             {
-                new HighPassFilter(cutoffHz, samplingRate).Apply(x, x);
+                filter.Apply(x, x);
                 return;
             }
             if (x.Length == 0) { return; }
@@ -476,41 +422,6 @@ namespace SpikeDetectorEmphasizer
             foreach (double v in x) { sum += v; }
             double mean = sum / x.Length;
             for (int i = 0; i < x.Length; ++i) { x[i] -= mean; }
-        }
-
-        /// <summary>
-        /// Replace samples at an ADC rail (dropouts or clipping) with the last valid sample
-        /// before them (the first valid one after them at the start), so the filter sees no
-        /// step, and mark them.
-        /// </summary>
-        /// <param name="x">samples, changed in place</param>
-        /// <param name="low">value of the lowest raw sample</param>
-        /// <param name="high">value of the highest raw sample</param>
-        /// <param name="invalid">set where a sample was replaced</param>
-        /// <returns>whether any sample was replaced</returns>
-        public static bool ReplaceInvalid(Span<double> x, double low, double high, Span<bool> invalid)
-        {
-            bool any = false;
-            int firstValid = -1;
-            double last = 0;
-            for (int i = 0; i < x.Length; ++i)
-            {
-                bool bad = x[i] == low || x[i] == high;
-                invalid[i] = bad;
-                if (bad)
-                {
-                    any = true;
-                    if (firstValid >= 0) { x[i] = last; }
-                }
-                else
-                {
-                    if (firstValid < 0) { firstValid = i; }
-                    last = x[i];
-                }
-            }
-            // Leading invalid samples take the first valid value; all invalid: leave them.
-            if (firstValid > 0) { x[..firstValid].Fill(x[firstValid]); }
-            return any;
         }
 
         /// <summary>
@@ -534,7 +445,7 @@ namespace SpikeDetectorEmphasizer
         /// Detect spike peaks in a span of a channel, with samples marked invalid.
         /// </summary>
         /// <param name="x">filtered samples; x[0] is at <paramref name="spanStart"/> in the recording</param>
-        /// <param name="invalid">samples that were invalid (see <see cref="ReplaceInvalid"/>); empty for none.
+        /// <param name="invalid">samples that were invalid (see <see cref="RailSamples.Replace(Span{double}, double, double, Span{bool})"/>); empty for none.
         /// No spike starts where its emphasizer or threshold window would include one.</param>
         /// <param name="spanStart">position of x[0] in the recording</param>
         /// <param name="from">first position where a crossing is looked for</param>

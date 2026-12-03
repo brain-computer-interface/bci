@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\NeuroInterfaces\NeuroInterfaces.csproj" />
+    <ProjectReference Include="..\SignalFilters\SignalFilters.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,5 +1,6 @@
 using NeuroInterfaces;
 using ControlsUI;
+using SignalFilters;
 using SpikeDetectorRMS;
 
 namespace BrainComputer.Tests
@@ -305,7 +306,7 @@ namespace BrainComputer.Tests
             foreach (int a in at) { AddSpike(x, a, -150); }
             var raw = new FakeRaw(1, 1, new[] { x });
 
-            var filtered = SpikeDetectorRMS.SpikeDetectorRMS.Detect(raw, Settings() with { CutoffHz = 300, SamplingRate = Fs }, null, null, CancellationToken.None);
+            var filtered = SpikeDetectorRMS.SpikeDetectorRMS.Detect(raw, Settings() with { Filter = FilterSpec.HighPass(300), SamplingRate = Fs }, null, null, CancellationToken.None);
             var unfiltered = SpikeDetectorRMS.SpikeDetectorRMS.Detect(raw, Settings(), null, null, CancellationToken.None);
 
             // The filter shifts the phase of so sharp a spike: its peak moves by a few samples.
@@ -321,12 +322,12 @@ namespace BrainComputer.Tests
         {
             var detector = new SpikeDetectorRMS.SpikeDetectorRMS { BrainRawData = new FakeRaw(1, 1, new[] { Noise(20000, 22) }) };
             Assert.True(detector.HighPassEnabled);
-            Assert.Equal(100, detector.CurrentSettings(detector.BrainRawData!).CutoffHz);
+            Assert.Equal(100, detector.CurrentSettings(detector.BrainRawData!).Filter!.LowHz);
             Assert.Equal("", detector.FilterName);
 
             detector.Calculate();
 
-            Assert.Equal("high-pass 100 Hz", detector.FilterName);
+            Assert.Equal("high-pass 100 Hz (Butterworth, order 2)", detector.FilterName);
             double[]? f = detector.GetFiltered(detector.BrainRawData!, 0, 1000, 500);
             Assert.NotNull(f);
             Assert.InRange(f!.Average(), -3, 3);

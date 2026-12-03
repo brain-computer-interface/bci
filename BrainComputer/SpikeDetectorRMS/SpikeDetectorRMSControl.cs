@@ -23,12 +23,7 @@ namespace SpikeDetectorRMS
             SetUp(ntbRMS, 1, 100, (long)Math.Round(detector.Threshold));
             SetUp(ntbWindowMs, 1, 100, (long)Math.Round(detector.WindowMs));
             SetUp(ntbBlockWindows, 1, 1_000_000, detector.BlockWindows);
-            nudCutoffHz.Minimum = 1;
-            nudCutoffHz.Maximum = 100000;
-            nudCutoffHz.Value = (decimal)Math.Clamp(detector.CutoffHz, 1, 100000);
-            cbHighPass.Checked = detector.HighPassEnabled;
-            nudCutoffHz.Enabled = cbHighPass.Checked;
-            cbHighPass.CheckedChanged += (s, e) => nudCutoffHz.Enabled = cbHighPass.Checked;
+            filterSettings.SetFilter(detector.HighPassEnabled, detector.HighPass);
         }
 
         private static void SetUp(NumTextBox box, long min, long max, long value)
@@ -44,8 +39,8 @@ namespace SpikeDetectorRMS
             _detector.Threshold = ntbRMS.Value;
             _detector.WindowMs = ntbWindowMs.Value;
             _detector.BlockWindows = (int)ntbBlockWindows.Value;
-            _detector.CutoffHz = (double)nudCutoffHz.Value;
-            _detector.HighPassEnabled = cbHighPass.Checked;
+            _detector.HighPass = filterSettings.Filter;
+            _detector.HighPassEnabled = filterSettings.FilterEnabled;
             return _detector.CurrentSettings(raw);
         }
 
@@ -84,9 +79,9 @@ namespace SpikeDetectorRMS
         public string SaveComment(IBrainRawData raw)
         {
             return string.Format(CultureInfo.InvariantCulture,
-                "RMS spike detection: threshold {0} RMS, window {1} ms, block {2} windows, high-pass {3}, sampling rate {4} Hz",
+                "RMS spike detection: threshold {0} RMS, window {1} ms, block {2} windows, {3}, sampling rate {4} Hz",
                 _detector.Threshold, _detector.WindowMs, _detector.BlockWindows,
-                _detector.HighPassEnabled ? string.Format(CultureInfo.InvariantCulture, "{0} Hz", _detector.CutoffHz) : "off",
+                _detector.HighPassEnabled ? _detector.HighPass.WithoutDelay().ToString() : "no filter",
                 raw.SamplingRate);
         }
 

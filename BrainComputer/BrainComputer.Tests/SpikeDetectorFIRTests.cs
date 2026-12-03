@@ -1,4 +1,5 @@
 using ControlsUI;
+using SignalFilters;
 using SpikeDetectorEmphasizer;
 using SpikeDetectorFIR;
 using FakeRaw = BrainComputer.Tests.SpikeDetectorRmsTests.FakeRaw;
@@ -139,7 +140,7 @@ namespace BrainComputer.Tests
             foreach (int a in SpikeTimes(x.Length, 150, 60, 3)) { AddSpike(x, a, 8); }
             var settings = Settings();
             var f = new double[x.Length];
-            new HighPassFilter(settings.CutoffHz, Fs).Apply(x, f);
+            settings.Filter!.Design(Fs).Apply(x, f);
 
             FirModel model = FirDetection.Train(f, default, settings);
 
@@ -152,7 +153,7 @@ namespace BrainComputer.Tests
             // The planted shape as the high-pass passes it, aligned at its trough.
             var lone = new double[400];
             AddSpike(lone, 200, 1);
-            new HighPassFilter(settings.CutoffHz, Fs).Apply(lone, lone);
+            settings.Filter!.Design(Fs).Apply(lone, lone);
             int trough = Array.IndexOf(lone, lone.Min());
             double[] truth = Enumerable.Range(0, 15).Select(j => lone[trough - model.PeakIndex + j]).ToArray();
             Assert.True(Correlation(model.Template, truth) > 0.97, $"correlation {Correlation(model.Template, truth)}");
@@ -174,7 +175,7 @@ namespace BrainComputer.Tests
             double[] x = Noise(100000, 4);
             var settings = Settings();
             var f = new double[x.Length];
-            new HighPassFilter(settings.CutoffHz, Fs).Apply(x, f);
+            settings.Filter!.Design(Fs).Apply(x, f);
             FirModel model = FirDetection.Train(f, default, settings);
             Assert.False(model.Usable, $"SNR {model.Snr}");
         }
@@ -204,7 +205,7 @@ namespace BrainComputer.Tests
             // The same spikes as one span over the whole channel with the learned filter.
             FirModel model = result.Models[0];
             var f = new double[n];
-            new HighPassFilter(300, Fs).Apply(x, f);
+            FilterSpec.HighPass(300).Design(Fs).Apply(x, f);
             var y = new double[n];
             FirDetection.Apply(f, model.Filter, y);
             var starts = new List<long>();
@@ -267,7 +268,7 @@ namespace BrainComputer.Tests
             Assert.Equal("", detector.FilterName);
 
             detector.Calculate();
-            Assert.Equal("high-pass 300 Hz", detector.FilterName);
+            Assert.Equal("high-pass 300 Hz (Butterworth, order 2)", detector.FilterName);
             Assert.NotEmpty(detector.PeakTimes);
             Assert.NotNull(detector.GetFiltered(raw, 0, 1000, 500));
 

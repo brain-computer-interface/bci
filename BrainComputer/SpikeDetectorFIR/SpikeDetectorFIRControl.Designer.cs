@@ -40,8 +40,7 @@ namespace SpikeDetectorFIR
             nudMinSnr = new NumericUpDown();
             cbFixedThreshold = new CheckBox();
             nudThreshold = new NumericUpDown();
-            cbHighPass = new CheckBox();
-            nudCutoffHz = new NumericUpDown();
+            filterSettings = new ControlsUI.FilterSettingsControl();
             lbWindowMs = new Label();
             nudWindowMs = new NumericUpDown();
             lbRefractoryMs = new Label();
@@ -53,7 +52,6 @@ namespace SpikeDetectorFIR
             ((System.ComponentModel.ISupportInitialize)nudMteo).BeginInit();
             ((System.ComponentModel.ISupportInitialize)nudMinSnr).BeginInit();
             ((System.ComponentModel.ISupportInitialize)nudThreshold).BeginInit();
-            ((System.ComponentModel.ISupportInitialize)nudCutoffHz).BeginInit();
             ((System.ComponentModel.ISupportInitialize)nudWindowMs).BeginInit();
             ((System.ComponentModel.ISupportInitialize)nudRefractoryMs).BeginInit();
             SuspendLayout();
@@ -159,30 +157,10 @@ namespace SpikeDetectorFIR
             nudThreshold.Size = new Size(144, 27);
             nudThreshold.TabIndex = 5;
             //
-            // cbHighPass
-            //
-            cbHighPass.AutoSize = true;
-            cbHighPass.Checked = true;
-            cbHighPass.CheckState = CheckState.Checked;
-            cbHighPass.Location = new Point(5, 248);
-            cbHighPass.Name = "cbHighPass";
-            cbHighPass.TabIndex = 11;
-            cbHighPass.Text = "High-pass, Hz";
-            cbHighPass.UseVisualStyleBackColor = true;
-            //
-            // nudCutoffHz
-            //
-            nudCutoffHz.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            nudCutoffHz.Increment = 10M;
-            nudCutoffHz.Location = new Point(165, 246);
-            nudCutoffHz.Name = "nudCutoffHz";
-            nudCutoffHz.Size = new Size(144, 27);
-            nudCutoffHz.TabIndex = 6;
-            //
             // lbWindowMs
             //
             lbWindowMs.AutoSize = true;
-            lbWindowMs.Location = new Point(5, 289);
+            lbWindowMs.Location = new Point(5, 449);
             lbWindowMs.Name = "lbWindowMs";
             lbWindowMs.Text = "Window Size, ms";
             //
@@ -190,7 +168,7 @@ namespace SpikeDetectorFIR
             //
             nudWindowMs.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             nudWindowMs.DecimalPlaces = 1;
-            nudWindowMs.Location = new Point(165, 286);
+            nudWindowMs.Location = new Point(165, 446);
             nudWindowMs.Name = "nudWindowMs";
             nudWindowMs.Size = new Size(144, 27);
             nudWindowMs.TabIndex = 7;
@@ -198,7 +176,7 @@ namespace SpikeDetectorFIR
             // lbRefractoryMs
             //
             lbRefractoryMs.AutoSize = true;
-            lbRefractoryMs.Location = new Point(5, 329);
+            lbRefractoryMs.Location = new Point(5, 489);
             lbRefractoryMs.Name = "lbRefractoryMs";
             lbRefractoryMs.Text = "Refractory, ms";
             //
@@ -207,7 +185,7 @@ namespace SpikeDetectorFIR
             nudRefractoryMs.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             nudRefractoryMs.DecimalPlaces = 1;
             nudRefractoryMs.Increment = 0.1M;
-            nudRefractoryMs.Location = new Point(165, 326);
+            nudRefractoryMs.Location = new Point(165, 486);
             nudRefractoryMs.Name = "nudRefractoryMs";
             nudRefractoryMs.Size = new Size(144, 27);
             nudRefractoryMs.TabIndex = 8;
@@ -217,10 +195,18 @@ namespace SpikeDetectorFIR
             lbInfo.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             lbInfo.AutoEllipsis = true;
             lbInfo.ForeColor = SystemColors.GrayText;
-            lbInfo.Location = new Point(5, 364);
+            lbInfo.Location = new Point(5, 524);
             lbInfo.Name = "lbInfo";
             lbInfo.Size = new Size(304, 24);
             lbInfo.Text = "";
+            //
+            // filterSettings
+            //
+            filterSettings.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            filterSettings.Location = new Point(0, 240);
+            filterSettings.Name = "filterSettings";
+            filterSettings.Size = new Size(309, 196);
+            filterSettings.TabIndex = 6;
             //
             // SpikeDetectorFIRControl
             //
@@ -238,22 +224,20 @@ namespace SpikeDetectorFIR
             Controls.Add(nudMinSnr);
             Controls.Add(cbFixedThreshold);
             Controls.Add(nudThreshold);
-            Controls.Add(cbHighPass);
-            Controls.Add(nudCutoffHz);
+            Controls.Add(filterSettings);
             Controls.Add(lbWindowMs);
             Controls.Add(nudWindowMs);
             Controls.Add(lbRefractoryMs);
             Controls.Add(nudRefractoryMs);
             Controls.Add(lbInfo);
             Name = "SpikeDetectorFIRControl";
-            Size = new Size(309, 392);
+            Size = new Size(309, 552);
             ((System.ComponentModel.ISupportInitialize)nudTemplateMs).EndInit();
             ((System.ComponentModel.ISupportInitialize)nudTrainingS).EndInit();
             ((System.ComponentModel.ISupportInitialize)nudRefinements).EndInit();
             ((System.ComponentModel.ISupportInitialize)nudMteo).EndInit();
             ((System.ComponentModel.ISupportInitialize)nudMinSnr).EndInit();
             ((System.ComponentModel.ISupportInitialize)nudThreshold).EndInit();
-            ((System.ComponentModel.ISupportInitialize)nudCutoffHz).EndInit();
             ((System.ComponentModel.ISupportInitialize)nudWindowMs).EndInit();
             ((System.ComponentModel.ISupportInitialize)nudRefractoryMs).EndInit();
             ResumeLayout(false);
@@ -274,8 +258,7 @@ namespace SpikeDetectorFIR
         private NumericUpDown nudMinSnr;
         private CheckBox cbFixedThreshold;
         private NumericUpDown nudThreshold;
-        private CheckBox cbHighPass;
-        private NumericUpDown nudCutoffHz;
+        private ControlsUI.FilterSettingsControl filterSettings;
         private Label lbWindowMs;
         private NumericUpDown nudWindowMs;
         private Label lbRefractoryMs;

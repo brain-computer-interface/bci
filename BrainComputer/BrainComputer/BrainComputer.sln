@@ -24,6 +24,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SpikeDetectorFIR", "..\Spik
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DeviceSimulator", "..\DeviceSimulator\DeviceSimulator.csproj", "{F5BCACC3-CCBD-467B-94D2-788D865DD1D1}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SignalFilters", "..\SignalFilters\SignalFilters.csproj", "{04A9C70A-6B79-43A8-9893-63656A2DD44B}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -130,6 +132,18 @@ Global
 		{F5BCACC3-CCBD-467B-94D2-788D865DD1D1}.Release|x64.Build.0 = Release|Any CPU
 		{F5BCACC3-CCBD-467B-94D2-788D865DD1D1}.Release|x86.ActiveCfg = Release|Any CPU
 		{F5BCACC3-CCBD-467B-94D2-788D865DD1D1}.Release|x86.Build.0 = Release|Any CPU
+		{04A9C70A-6B79-43A8-9893-63656A2DD44B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{04A9C70A-6B79-43A8-9893-63656A2DD44B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{04A9C70A-6B79-43A8-9893-63656A2DD44B}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{04A9C70A-6B79-43A8-9893-63656A2DD44B}.Debug|x64.Build.0 = Debug|Any CPU
+		{04A9C70A-6B79-43A8-9893-63656A2DD44B}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{04A9C70A-6B79-43A8-9893-63656A2DD44B}.Debug|x86.Build.0 = Debug|Any CPU
+		{04A9C70A-6B79-43A8-9893-63656A2DD44B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{04A9C70A-6B79-43A8-9893-63656A2DD44B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{04A9C70A-6B79-43A8-9893-63656A2DD44B}.Release|x64.ActiveCfg = Release|Any CPU
+		{04A9C70A-6B79-43A8-9893-63656A2DD44B}.Release|x64.Build.0 = Release|Any CPU
+		{04A9C70A-6B79-43A8-9893-63656A2DD44B}.Release|x86.ActiveCfg = Release|Any CPU
+		{04A9C70A-6B79-43A8-9893-63656A2DD44B}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

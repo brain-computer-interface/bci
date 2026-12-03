@@ -28,14 +28,11 @@ namespace SpikeDetectorFIR
             SetUp(nudThreshold, 0.01, 10, detector.FixedThreshold);
             cbFixedThreshold.Checked = detector.FixedThresholdEnabled;
             nudThreshold.Enabled = cbFixedThreshold.Checked;
-            SetUp(nudCutoffHz, 1, 100000, detector.CutoffHz);
-            cbHighPass.Checked = detector.HighPassEnabled;
-            nudCutoffHz.Enabled = cbHighPass.Checked;
+            filterSettings.SetFilter(detector.HighPassEnabled, detector.HighPass);
             SetUp(nudWindowMs, 0.2, 100, detector.WindowMs);
             SetUp(nudRefractoryMs, 0, 100, detector.RefractoryMs);
 
             cbFixedThreshold.CheckedChanged += (s, e) => nudThreshold.Enabled = cbFixedThreshold.Checked;
-            cbHighPass.CheckedChanged += (s, e) => nudCutoffHz.Enabled = cbHighPass.Checked;
             nudTemplateMs.ValueChanged += (s, e) => ShowInfo();
             _detector.OnDetectedSpikes += s =>
             {
@@ -82,8 +79,8 @@ namespace SpikeDetectorFIR
             _detector.MinSnr = (double)nudMinSnr.Value;
             _detector.FixedThresholdEnabled = cbFixedThreshold.Checked;
             _detector.FixedThreshold = (double)nudThreshold.Value;
-            _detector.CutoffHz = (double)nudCutoffHz.Value;
-            _detector.HighPassEnabled = cbHighPass.Checked;
+            _detector.HighPass = filterSettings.Filter;
+            _detector.HighPassEnabled = filterSettings.FilterEnabled;
             _detector.WindowMs = (double)nudWindowMs.Value;
             _detector.RefractoryMs = (double)nudRefractoryMs.Value;
             return _detector.CurrentSettings(raw);
@@ -131,7 +128,7 @@ namespace SpikeDetectorFIR
                 + "sampling rate {8} Hz",
                 s.TemplateSamples, s.TrainingSamples, s.Refinements, s.MinSnr,
                 s.AutoThreshold ? "optimal per channel" : s.FixedThreshold.ToString(CultureInfo.InvariantCulture),
-                s.HighPass ? string.Format(CultureInfo.InvariantCulture, "high-pass {0} Hz", s.CutoffHz) : "no filter (offset removed)",
+                s.Filter?.ToString() ?? "no filter (offset removed)",
                 s.WindowSamples, s.RefractorySamples, s.SamplingRate, s.MteoMultiplier);
         }
 

@@ -1,4 +1,5 @@
 using System.Numerics;
+using SignalFilters;
 
 namespace SpikeDetectorFIR
 {
@@ -11,7 +12,7 @@ namespace SpikeDetectorFIR
     /// <param name="MteoMultiplier">threshold of the MTEO that finds the training spikes, a multiple of its median</param>
     /// <param name="MinSnr">channels whose template has a lower SNR_m get no filter</param>
     /// <param name="FixedThreshold">threshold on the filter output (1 = the template's response); 0 for the optimal one of each channel</param>
-    /// <param name="CutoffHz">high-pass cutoff, Hz; 0 for no filter (the mean of each span is removed instead)</param>
+    /// <param name="Filter">filter; null for none (the mean of each span is removed instead)</param>
     /// <param name="SamplingRate">sampling rate, Hz</param>
     /// <param name="WindowSamples">spike window (cut-out length), samples</param>
     /// <param name="PreSamples">samples of the window before the peak</param>
@@ -23,7 +24,7 @@ namespace SpikeDetectorFIR
         double MteoMultiplier,
         double MinSnr,
         double FixedThreshold,
-        double CutoffHz,
+        FilterSpec? Filter,
         double SamplingRate,
         int WindowSamples,
         int PreSamples,
@@ -38,8 +39,8 @@ namespace SpikeDetectorFIR
         /// <summary>Samples of the window from the peak on (the peak included).</summary>
         public int PostSamples => WindowSamples - PreSamples;
 
-        /// <summary>Whether the signal is high-pass filtered.</summary>
-        public bool HighPass => CutoffHz > 0;
+        /// <summary>Whether the signal is filtered.</summary>
+        public bool HasFilter => Filter != null;
 
         /// <summary>Whether the threshold is the optimal one of each channel.</summary>
         public bool AutoThreshold => !(FixedThreshold > 0);
@@ -56,19 +57,18 @@ namespace SpikeDetectorFIR
         /// <param name="mteoMultiplier">threshold of the training MTEO, a multiple of its median</param>
         /// <param name="minSnr">lowest SNR_m of a template</param>
         /// <param name="fixedThreshold">threshold on the filter output; 0 for the optimal one</param>
-        /// <param name="cutoffHz">high-pass cutoff, Hz; 0 for no filter</param>
+        /// <param name="cutoffHz">cutoff of the default high-pass (second-order causal Butterworth), Hz; 0 for no filter</param>
         /// <param name="windowMs">spike window, ms</param>
         /// <param name="refractoryMs">refractory period after a peak, ms</param>
         /// <param name="prePostRatio">pre-peak / post-peak length ratio</param>
         /// <param name="samplingRate">sampling rate, Hz</param>
+        /// <param name="filter">filter instead of that high-pass; an FIR one is made zero-phase</param>
         public static FirSettings FromUserUnits(double templateMs, double trainingS, int refinements, double mteoMultiplier, double minSnr,
-            double fixedThreshold, double cutoffHz, double windowMs, double refractoryMs, double prePostRatio, double samplingRate)
+            double fixedThreshold, double cutoffHz, double windowMs, double refractoryMs, double prePostRatio, double samplingRate,
+            FilterSpec? filter = null)
         {
             if (!(samplingRate > 0)) { throw new ArgumentOutOfRangeException(nameof(samplingRate), "Sampling rate is unknown."); }
-            if (!(cutoffHz >= 0) || cutoffHz >= samplingRate / 2)
-            {
-                throw new ArgumentOutOfRangeException(nameof(cutoffHz), $"High-pass cutoff must be between 0 and {samplingRate / 2:0} Hz (half the sampling rate).");
-            }
+            filter = FilterSpec.ForDetection(cutoffHz, filter, samplingRate);
             int tf = (int)Math.Round(templateMs * samplingRate / 1000.0);
             if (tf < 3) { throw new ArgumentOutOfRangeException(nameof(templateMs), "Template is shorter than three samples."); }
             if (tf > 512) { throw new ArgumentOutOfRangeException(nameof(templateMs), "Template is longer than 512 samples."); }
@@ -86,7 +86,7 @@ namespace SpikeDetectorFIR
             if (window < 2) { throw new ArgumentOutOfRangeException(nameof(windowMs), "Spike window is shorter than two samples."); }
             int pre = Math.Clamp((int)Math.Round(window * prePostRatio / (1 + prePostRatio)), 0, window - 1);
             int refractory = (int)Math.Round(refractoryMs * samplingRate / 1000.0);
-            return new FirSettings(tf, (int)training, refinements, mteoMultiplier, minSnr, fixedThreshold, cutoffHz, samplingRate, window, pre, refractory);
+            return new FirSettings(tf, (int)training, refinements, mteoMultiplier, minSnr, fixedThreshold, filter, samplingRate, window, pre, refractory);
         }
     }
 

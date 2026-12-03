@@ -1,4 +1,5 @@
 using ControlsUI;
+using SignalFilters;
 using SpikeDetectorEmphasizer;
 using FakeRaw = BrainComputer.Tests.SpikeDetectorRmsTests.FakeRaw;
 
@@ -205,10 +206,10 @@ namespace BrainComputer.Tests
         {
             double[] x = { -2048, 5, 6, -2048, -2048, 7, 2047, 8 };
             var invalid = new bool[x.Length];
-            Assert.True(EmphasizerDetection.ReplaceInvalid(x, -2048, 2047, invalid));
+            Assert.True(RailSamples.Replace(x, -2048, 2047, invalid));
             Assert.Equal(new double[] { 5, 5, 6, 6, 6, 7, 7, 8 }, x);
             Assert.Equal(new[] { true, false, false, true, true, false, true, false }, invalid);
-            Assert.False(EmphasizerDetection.ReplaceInvalid(new double[] { 1, 2 }, -2048, 2047, new bool[2]));
+            Assert.False(RailSamples.Replace(new double[] { 1, 2 }, -2048, 2047, new bool[2]));
         }
 
         [Fact]
@@ -254,7 +255,7 @@ namespace BrainComputer.Tests
 
             var detector = new SpikeDetectorEmphasizer.SpikeDetectorEmphasizer { BrainRawData = raw, HighPassEnabled = false };
             detector.Calculate();
-            Assert.Equal(0, detector.AppliedSettings!.Value.CutoffHz);
+            Assert.Null(detector.AppliedSettings!.Value.Filter);
             AssertSpikesFound(detector.PeakTimes, spikes, maxFalse: 2);
             // No filter: the charts show the raw signal.
             Assert.Equal("", detector.FilterName);
@@ -262,7 +263,7 @@ namespace BrainComputer.Tests
 
             // The unfiltered spike keeps its shape: one phase, no rebound.
             var y = x.ToArray();
-            EmphasizerDetection.Prepare(y, 0, Fs);
+            EmphasizerDetection.Prepare(y, null);
             Assert.Equal(0, y.Average(), 9);
             Assert.True(y.Skip(2001).Take(20).Max() < 10);
         }
@@ -274,7 +275,7 @@ namespace BrainComputer.Tests
             AddSpike(x, 2000, -120);
             var s = Settings(EmphasizerOperator.ED, ThresholdMethod.Median) with { RefractorySamples = 0 };
             var f = new double[x.Length];
-            new HighPassFilter(300, Fs).Apply(x, f);
+            FilterSpec.HighPass(300).Design(Fs).Apply(x, f);
             var peaks = new List<long>();
             long next = 0;
             EmphasizerDetection.Detect(f, 0, 0, x.Length, s, ref next, peaks);
@@ -326,7 +327,7 @@ namespace BrainComputer.Tests
         [Fact]
         public void HighPass_RemovesOffsetAndSlowWaves_PassesSpikeBand()
         {
-            var filter = new HighPassFilter(300, Fs);
+            var filter = FilterSpec.HighPass(300).Design(Fs);
             double Gain(double f)
             {
                 var x = Enumerable.Range(0, 20000).Select(i => 1000 + Math.Sin(2 * Math.PI * f * i / Fs)).ToArray();
@@ -410,7 +411,7 @@ namespace BrainComputer.Tests
                 new FakeRaw(1, 1, new[] { x }), settings, null, null, CancellationToken.None);
 
             var filtered = new double[n];
-            new HighPassFilter(settings.CutoffHz, Fs).Apply(x, filtered);
+            settings.Filter!.Design(Fs).Apply(x, filtered);
             var expected = new List<long>();
             long next = 0;
             EmphasizerDetection.Detect(filtered, 0, 0, n, settings, ref next, expected);
@@ -455,12 +456,12 @@ namespace BrainComputer.Tests
             Assert.Equal("", detector.FilterName);
 
             detector.Calculate();
-            Assert.Equal("high-pass 100 Hz", detector.FilterName);
+            Assert.Equal("high-pass 100 Hz (Butterworth, order 2)", detector.FilterName);
             Assert.Equal(new[] { 0 }, detector.Channels);
             AssertSpikesFound(detector.PeakTimes, new[] { 5000 }, maxFalse: 2);
 
             var full = new double[x.Length];
-            new HighPassFilter(100, Fs).Apply(x, full);
+            FilterSpec.HighPass(100).Design(Fs).Apply(x, full);
             double[] part = detector.GetFiltered(raw, 0, 12000, 500)!;
             for (int i = 0; i < part.Length; ++i) { Assert.Equal(full[12000 + i], part[i], 6); }
             Assert.Null(detector.GetFiltered(raw, 1, 12000, 500));

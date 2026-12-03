@@ -1,3 +1,5 @@
+using SignalFilters;
+
 namespace SpikeDetectorRMS
 {
     /// <summary>
@@ -7,13 +9,13 @@ namespace SpikeDetectorRMS
     /// <param name="WindowSamples">spike window (cut-out length and dead time after a peak), samples</param>
     /// <param name="PreSamples">samples of the window before the peak</param>
     /// <param name="BlockWindows">RMS is estimated over blocks of this many windows</param>
-    /// <param name="CutoffHz">high-pass cutoff, Hz, applied before detection; 0 for none</param>
+    /// <param name="Filter">filter applied before detection; null for none</param>
     /// <param name="SamplingRate">sampling rate, Hz</param>
     public readonly record struct RmsSettings(double Threshold, int WindowSamples, int PreSamples, int BlockWindows,
-        double CutoffHz = 0, double SamplingRate = 0)
+        FilterSpec? Filter = null, double SamplingRate = 0)
     {
-        /// <summary>Whether the signal is high-pass filtered before detection.</summary>
-        public bool HighPass => CutoffHz > 0;
+        /// <summary>Whether the signal is filtered before detection.</summary>
+        public bool HasFilter => Filter != null;
 
         /// <summary>Samples of the window from the peak on (the peak included).</summary>
         public int PostSamples => WindowSamples - PreSamples;
@@ -29,24 +31,22 @@ namespace SpikeDetectorRMS
         /// <param name="blockWindows">block size, windows</param>
         /// <param name="prePostRatio">pre-peak / post-peak length ratio</param>
         /// <param name="samplingRate">sampling rate, Hz</param>
-        /// <param name="cutoffHz">high-pass cutoff, Hz; 0 for none</param>
+        /// <param name="cutoffHz">cutoff of the default high-pass (second-order causal Butterworth), Hz; 0 for none</param>
+        /// <param name="filter">filter instead of that high-pass. An FIR one is made zero-phase, so that peaks are not delayed</param>
         public static RmsSettings FromUserUnits(double threshold, double windowMs, int blockWindows, double prePostRatio, double samplingRate,
-            double cutoffHz = 0)
+            double cutoffHz = 0, FilterSpec? filter = null)
         {
             if (!(threshold > 0)) { throw new ArgumentOutOfRangeException(nameof(threshold), "Threshold must be positive."); }
             if (!(samplingRate > 0)) { throw new ArgumentOutOfRangeException(nameof(samplingRate), "Sampling rate is unknown."); }
             if (blockWindows < 1) { throw new ArgumentOutOfRangeException(nameof(blockWindows), "Block size must be at least one window."); }
             if (!(prePostRatio >= 0)) { throw new ArgumentOutOfRangeException(nameof(prePostRatio)); }
-            if (!(cutoffHz >= 0 && cutoffHz < samplingRate / 2))
-            {
-                throw new ArgumentOutOfRangeException(nameof(cutoffHz), "High-pass cutoff must be below half the sampling rate.");
-            }
+            filter = FilterSpec.ForDetection(cutoffHz, filter, samplingRate);
 
             int window = (int)Math.Round(windowMs * samplingRate / 1000.0);
             if (window < 2) { throw new ArgumentOutOfRangeException(nameof(windowMs), "Spike window is shorter than two samples."); }
             int pre = (int)Math.Round(window * prePostRatio / (1 + prePostRatio));
             pre = Math.Clamp(pre, 0, window - 1);
-            return new RmsSettings(threshold, window, pre, blockWindows, cutoffHz, samplingRate);
+            return new RmsSettings(threshold, window, pre, blockWindows, filter, samplingRate);
         }
     }
 
@@ -54,7 +54,7 @@ namespace SpikeDetectorRMS
     /// RMS threshold spike detection on one block of samples.
     /// </summary>
     /// <remarks>
-    /// The block is optionally high-pass filtered first (by the caller), which removes slow
+    /// The block is optionally filtered (high-pass) first (by the caller), which removes slow
     /// LFP that would otherwise raise the RMS and shift the baseline.
     /// The block mean is removed (electrodes have a DC offset), RMS = sqrt(mean((x − mean)²)).
     /// A spike starts where |x − mean| exceeds k·RMS: both polarities are detected, so the

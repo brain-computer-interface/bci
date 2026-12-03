@@ -12,7 +12,8 @@
   <ItemGroup>
     <ProjectReference Include="..\ControlsUI\ControlsUI.csproj" />
     <ProjectReference Include="..\NeuroInterfaces\NeuroInterfaces.csproj" />
-    <!-- High-pass filter, rail-sample handling and the filtered signal of the charts. -->
+    <ProjectReference Include="..\SignalFilters\SignalFilters.csproj" />
+    <!-- MTEO of the training. -->
     <ProjectReference Include="..\SpikeDetectorEmphasizer\SpikeDetectorEmphasizer.csproj" />
   </ItemGroup>
 
