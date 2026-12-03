@@ -1,4 +1,4 @@
-using BrainComputer.BrainRaw;
+﻿using BrainComputer.BrainRaw;
 using BrainComputer.Collections;
 using NeuroInterfaces;
 using ScottPlot;
@@ -13,7 +13,10 @@ namespace BrainComputer
     {
         private IBrainRawData? brainRawData = null;
         private readonly BrainRawImportBRW brainRawImportBRW = new BrainRawImportBRW();
-        private readonly BrainRawExportBRW brainRawExportBRW = new BrainRawExportBRW();
+        /// <summary>BRW file being imported or opened by <see cref="brainRawImportBRW"/>.</summary>
+        private string? _importFile;
+        private CancellationTokenSource? _exportCts;
+        private bool _closeAfterExport;
         private bool[,]? _selection;
         private int _selection_cnt = 0;
         private readonly ScottPlot.IColormap _turbo = new ScottPlot.Colormaps.Turbo();
@@ -34,6 +37,16 @@ namespace BrainComputer
 
             brainRawImportBRW.OnProgress += BrainRawImportBRW_OnProgress;
             brainRawImportBRW.OnError += BrainRawImportBRW_OnError;
+            FormClosing += (s, e) =>
+            {
+                // The recording being saved must stay open: stop saving first, then close.
+                if (_exportCts != null)
+                {
+                    _closeAfterExport = true;
+                    _exportCts.Cancel();
+                    e.Cancel = true;
+                }
+            };
             FormClosed += (s, e) => brainRawImportBRW.Dispose();
 
             fpHotMap.UserInputProcessor.IsEnabled = true;
@@ -60,6 +73,8 @@ namespace BrainComputer
             // Network train
 
             // Brain Interface Device
+            AddDeviceMenuItems(PluginLoader.Load<IBrainDevice>(AppDomain.CurrentDomain.BaseDirectory)
+                .OrderBy(d => d.Name, StringComparer.Ordinal));
         }
 
         private static void ShowError(string title, Exception ex)
@@ -81,23 +96,31 @@ namespace BrainComputer
             pbProgress.Value = progress;
             if (progress == 100)
             {
-                brainRawData = brainRawImportBRW;
-                // The slider covers every frame (the heat map shows one frame);
-                // the signal window is clamped in RenderChannels.
-                int frames = (int)Math.Min(int.MaxValue, brainRawData.SamplesCnt);
-                tbrTimeLine.Minimum = 0;
-                tbrTimeLine.Value = 0;
-                tbrTimeLine.Maximum = Math.Max(0, frames - 1);
-                tbrTimeLine.SmallChange = Math.Max(1, frames / 1000);
-                tbrTimeLine.LargeChange = Math.Max(1, frames / 20);
-                tbrTimeLine.TickFrequency = Math.Max(1, frames / 50);
-                tbrTimeLine.Enabled = frames > 1;
-                _selection = new bool[brainRawData.R, brainRawData.C];
-                _selection_cnt = 0;
-                SetSpikeDetectorsData(brainRawData);
-                tmRender.Enabled = true;
+                OpenRecording(brainRawImportBRW);
                 pbProgress.Visible = false;
             }
+        }
+
+        /// <summary>
+        /// Show a recording (opened from a file or recorded by a device) and give it to the detectors.
+        /// </summary>
+        private void OpenRecording(IBrainRawData data)
+        {
+            brainRawData = data;
+            // The slider covers every frame (the heat map shows one frame);
+            // the signal window is clamped in RenderChannels.
+            int frames = (int)Math.Min(int.MaxValue, brainRawData.SamplesCnt);
+            tbrTimeLine.Minimum = 0;
+            tbrTimeLine.Value = 0;
+            tbrTimeLine.Maximum = Math.Max(0, frames - 1);
+            tbrTimeLine.SmallChange = Math.Max(1, frames / 1000);
+            tbrTimeLine.LargeChange = Math.Max(1, frames / 20);
+            tbrTimeLine.TickFrequency = Math.Max(1, frames / 50);
+            tbrTimeLine.Enabled = frames > 1;
+            _selection = new bool[brainRawData.R, brainRawData.C];
+            _selection_cnt = 0;
+            SetSpikeDetectorsData(brainRawData);
+            tmRender.Enabled = true;
         }
 
         private void BrainRawImportBRW_OnError(object sender, Exception error)
@@ -205,6 +228,7 @@ namespace BrainComputer
                         SetSpikeDetectorsData(null);
                         pbProgress.Value = 0;
                         pbProgress.Visible = true;
+                        _importFile = Path.GetFullPath(ofd.FileName);
                         brainRawImportBRW.Import(ofd.FileName);
                     }
                     else
@@ -220,24 +244,59 @@ namespace BrainComputer
             }
         }
 
-        private void saveToolStripMenuItem_Click(object sender, EventArgs e)
+        private async void saveToolStripMenuItem_Click(object sender, EventArgs e)
         {
+            IBrainRawData? data = brainRawData;
+            if (data == null)
+            {
+                MessageBox.Show("Nothing to save: open a recording or record one from a device.", "Save",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            string fileName;
+            using (SaveFileDialog sfd = new SaveFileDialog { Filter = "brain wave files (*.brw)|*.brw", DefaultExt = "brw" })
+            {
+                if (sfd.ShowDialog() != DialogResult.OK) { return; }
+                fileName = Path.GetFullPath(sfd.FileName);
+            }
+            if (data == brainRawImportBRW && string.Equals(fileName, _importFile, StringComparison.OrdinalIgnoreCase))
+            {
+                MessageBox.Show("The recording is read from this file: save it under another name.", "Save",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            using var cts = new CancellationTokenSource();
+            _exportCts = cts;
+            fileToolStripMenuItem.Enabled = false;
+            deviceToolStripMenuItem.Enabled = false;
+            pbProgress.Value = 0;
+            pbProgress.Visible = true;
+            var progress = new Progress<int>(p => pbProgress.Value = Math.Clamp(p, 0, 100));
             try
             {
-                using SaveFileDialog sfd = new SaveFileDialog();
-                sfd.Filter = "brain wave files (*.brw)|*.brw|brain computer files (*.bc)|*.bc";
-                if (sfd.ShowDialog() == DialogResult.OK)
-                {
-                    var extension = Path.GetExtension(sfd.FileName);
-                    if (extension.Equals(".brw", StringComparison.OrdinalIgnoreCase))
-                    {
-                        brainRawExportBRW.Export(sfd.FileName);
-                    }
-                }
+                await Task.Run(() => BrainRawExportBRW.Export(data, fileName, progress, cts.Token));
+                Logging.Logging.Instance.LogInfo($"Saved BRW 3.x: {fileName}");
+            }
+            catch (OperationCanceledException)
+            {
+                // Saving stopped because the window is closing.
             }
             catch (Exception ex)
             {
                 ShowError("Save failed", ex);
+            }
+            finally
+            {
+                _exportCts = null;
+                fileToolStripMenuItem.Enabled = true;
+                deviceToolStripMenuItem.Enabled = true;
+                pbProgress.Visible = false;
+            }
+            if (_closeAfterExport)
+            {
+                Close();
             }
         }
 
@@ -245,6 +304,38 @@ namespace BrainComputer
         {
             Close();
         }
+        #endregion
+
+        #region Device
+
+        private void AddDeviceMenuItems(IEnumerable<IBrainDevice> devices)
+        {
+            foreach (IBrainDevice device in devices)
+            {
+                var item = new ToolStripMenuItem { Name = device.Name, Text = device.Name + "...", Tag = device };
+                item.Click += DeviceToolStripMenuItem_Click;
+                deviceToolStripMenuItem.DropDownItems.Add(item);
+            }
+        }
+
+        private void DeviceToolStripMenuItem_Click(object? sender, EventArgs e)
+        {
+            if (sender is not ToolStripMenuItem { Tag: IBrainDevice device }) { return; }
+            try
+            {
+                using var form = new DeviceRecordForm(device);
+                if (form.ShowDialog(this) == DialogResult.OK && form.Recording != null)
+                {
+                    OpenRecording(form.Recording);
+                    device.Recorded(form.Recording);
+                }
+            }
+            catch (Exception ex)
+            {
+                ShowError(device.Name, ex);
+            }
+        }
+
         #endregion
 
         #region Analisys

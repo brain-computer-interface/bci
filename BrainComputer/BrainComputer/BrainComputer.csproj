@@ -33,6 +33,7 @@
     <ProjectReference Include="..\SpikeDetectorRMS\SpikeDetectorRMS.csproj" ReferenceOutputAssembly="false" Private="false" />
     <ProjectReference Include="..\SpikeDetectorEmphasizer\SpikeDetectorEmphasizer.csproj" ReferenceOutputAssembly="false" Private="false" />
     <ProjectReference Include="..\SpikeDetectorFIR\SpikeDetectorFIR.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="..\DeviceSimulator\DeviceSimulator.csproj" ReferenceOutputAssembly="false" Private="false" />
   </ItemGroup>
 
   <ItemGroup>

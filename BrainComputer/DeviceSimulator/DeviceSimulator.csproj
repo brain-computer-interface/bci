@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <OutputType>Library</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+    <BaseOutputPath>..\bin</BaseOutputPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- SpikeCsv: the ground truth is saved in the format the spike detection view loads. -->
+    <ProjectReference Include="..\ControlsUI\ControlsUI.csproj" />
+    <ProjectReference Include="..\NeuroInterfaces\NeuroInterfaces.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="BrainComputer.Tests" />
+  </ItemGroup>
+
+</Project>

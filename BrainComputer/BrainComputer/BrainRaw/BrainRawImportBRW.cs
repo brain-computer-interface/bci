@@ -89,7 +89,8 @@ namespace BrainComputer.BrainRaw
         private const byte DefaultBitDepth = 14;
         private const int Brw4WellSize = 64;
 
-        private readonly object _lock = new object();
+        /// <summary>HDF5 calls of every file go through one lock: see <see cref="Hdf5"/>.</summary>
+        private readonly object _lock = Hdf5.Sync;
         private long _fileId = -1;
         private long _rawId = -1;
         private RawLayout _layout;

@@ -29,6 +29,7 @@
     <ProjectReference Include="..\SpikeDetectorEmphasizer\SpikeDetectorEmphasizer.csproj" />
     <ProjectReference Include="..\SpikeDetectorFIR\SpikeDetectorFIR.csproj" />
     <ProjectReference Include="..\ControlsUI\ControlsUI.csproj" />
+    <ProjectReference Include="..\DeviceSimulator\DeviceSimulator.csproj" />
   </ItemGroup>
 
 </Project>
