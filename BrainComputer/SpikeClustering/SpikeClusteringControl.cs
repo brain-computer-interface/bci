@@ -86,6 +86,16 @@ namespace SpikeClustering
             Controls.Add(split);
             Size = new Size(1000, 700);
             split.SplitterDistance = 340;
+            // Pixel widths are scaled to the screen once shown: the fonts already are, and a
+            // fixed 340 px leaves the fields no room beside their captions on a high-DPI screen.
+            Load += (s, e) =>
+            {
+                lbInfo.MaximumSize = new Size(LogicalToDeviceUnits(360), 0);
+                left.PerformLayout();
+                int needed = left.GetColumnWidths()[0] + LogicalToDeviceUnits(180) + left.Padding.Horizontal
+                    + SystemInformation.VerticalScrollBarWidth;
+                split.SplitterDistance = Math.Min(Math.Max(LogicalToDeviceUnits(380), needed), Math.Max(split.Panel1MinSize, split.Width / 2));
+            };
 
             cbFeatures.SelectedIndex = 0;
             cbScope.SelectedIndex = 0;
