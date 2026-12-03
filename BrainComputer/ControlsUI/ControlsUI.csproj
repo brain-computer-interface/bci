@@ -20,6 +20,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="..\logo.ico" LogicalName="ControlsUI.logo.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\NeuroInterfaces\NeuroInterfaces.csproj" />
     <ProjectReference Include="..\SignalFilters\SignalFilters.csproj" />
   </ItemGroup>

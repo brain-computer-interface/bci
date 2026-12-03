@@ -16,6 +16,7 @@ namespace BrainComputer
         public SpikeDetectionForm()
         {
             InitializeComponent();
+            Icon = ControlsUI.AppIcon.Icon;
             this.FormClosing += SpikeDetectionForm_FormClosing;
         }
 

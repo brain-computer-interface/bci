@@ -398,6 +398,7 @@ namespace SpikeClustering
                 using var form = new Form
                 {
                     Text = "Classification compared with " + Path.GetFileName(ofd.FileName),
+                    Icon = ControlsUI.AppIcon.Icon,
                     Size = new Size(720, 420),
                     StartPosition = FormStartPosition.CenterParent,
                 };

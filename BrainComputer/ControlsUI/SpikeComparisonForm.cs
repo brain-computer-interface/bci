@@ -30,6 +30,7 @@ namespace ControlsUI
         public SpikeComparisonForm(string title, Func<long, SpikeComparison> compare, double samplingRate, int cols)
         {
             Text = title;
+            Icon = AppIcon.Icon;
             Size = new Size(820, 480);
             StartPosition = FormStartPosition.CenterParent;
 

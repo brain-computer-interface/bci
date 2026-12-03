@@ -1,5 +1,7 @@
 # bci
 
+<img src="BrainComputer/logo.png" alt="Brain-Computer Interface logo" width="200">
+
 Desktop tool for viewing and analysing high-density microelectrode array (HD-MEA)
 recordings of neuronal cultures, in 3Brain BRW (HDF5) format.
 

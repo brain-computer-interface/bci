@@ -33,6 +33,7 @@ namespace BrainComputer
         public BrainComputerForm()
         {
             InitializeComponent();
+            Icon = ControlsUI.AppIcon.Icon;
             LoadModules();
 
             brainRawImportBRW.OnProgress += BrainRawImportBRW_OnProgress;
@@ -387,7 +388,7 @@ namespace BrainComputer
                         clusterer.Detectors = _spikeDetectors.Cast<IDetectedSpikes>().ToList();
                         if (!_clustererForms.TryGetValue(clusterer, out Form? form) || form.IsDisposed)
                         {
-                            form = new Form { Text = clusterer.Name, Size = new Size(1200, 800), StartPosition = FormStartPosition.CenterScreen };
+                            form = new Form { Text = clusterer.Name, Icon = ControlsUI.AppIcon.Icon, Size = new Size(1200, 800), StartPosition = FormStartPosition.CenterScreen };
                             clusterer.Control.Dock = DockStyle.Fill;
                             form.Controls.Add(clusterer.Control);
                             // Hidden, not closed: the classification stays for the next opening.

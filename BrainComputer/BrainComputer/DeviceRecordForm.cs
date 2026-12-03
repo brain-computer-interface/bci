@@ -19,6 +19,7 @@ namespace BrainComputer
         {
             _device = device;
             Text = device.Name;
+            Icon = ControlsUI.AppIcon.Icon;
             AutoSize = true;
             AutoSizeMode = AutoSizeMode.GrowAndShrink;
             FormBorderStyle = FormBorderStyle.FixedDialog;
