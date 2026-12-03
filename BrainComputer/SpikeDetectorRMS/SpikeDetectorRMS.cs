@@ -59,10 +59,12 @@ namespace SpikeDetectorRMS
         public const double DefaultPrePostRatio = 0.5;
 
         /// <summary>
-        /// Default high-pass cutoff, Hz, as the other detectors. Without it a slow LFP raises the
-        /// block RMS: on simulated recordings an LFP of 40 µV halved the spikes found, 100 µV left 1%.
+        /// Default high-pass cutoff, Hz. Without a high-pass a slow LFP raises the block RMS: on
+        /// simulated recordings an LFP of 40 µV halved the spikes found, 100 µV left 1%. Lower than
+        /// the other detectors' 300 Hz, which cuts into the spike: there F1 was 82% at 300 Hz and
+        /// 90% at 100 Hz, with the peak within a sample of the true one.
         /// </summary>
-        public const double DefaultCutoffHz = 300;
+        public const double DefaultCutoffHz = 100;
 
         private RmsSettings? _applied;
 

@@ -321,12 +321,12 @@ namespace BrainComputer.Tests
         {
             var detector = new SpikeDetectorRMS.SpikeDetectorRMS { BrainRawData = new FakeRaw(1, 1, new[] { Noise(20000, 22) }) };
             Assert.True(detector.HighPassEnabled);
-            Assert.Equal(300, detector.CurrentSettings(detector.BrainRawData!).CutoffHz);
+            Assert.Equal(100, detector.CurrentSettings(detector.BrainRawData!).CutoffHz);
             Assert.Equal("", detector.FilterName);
 
             detector.Calculate();
 
-            Assert.Equal("high-pass 300 Hz", detector.FilterName);
+            Assert.Equal("high-pass 100 Hz", detector.FilterName);
             double[]? f = detector.GetFiltered(detector.BrainRawData!, 0, 1000, 500);
             Assert.NotNull(f);
             Assert.InRange(f!.Average(), -3, 3);
