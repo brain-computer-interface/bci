@@ -327,7 +327,7 @@ namespace BrainComputer.Tests
 
             detector.Calculate();
 
-            Assert.Equal("high-pass 100 Hz (Butterworth, order 2)", detector.FilterName);
+            Assert.Equal("high-pass 100 Hz (Butterworth, order 2, zero-phase)", detector.FilterName);
             double[]? f = detector.GetFiltered(detector.BrainRawData!, 0, 1000, 500);
             Assert.NotNull(f);
             Assert.InRange(f!.Average(), -3, 3);

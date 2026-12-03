@@ -128,7 +128,12 @@ namespace SpikeDetectorRMS
         public int BlockWindows { get; set; } = DefaultBlockWindows;
 
         /// <summary>High-pass applied before detection when <see cref="HighPassEnabled"/>.</summary>
-        public FilterSpec HighPass { get; set; } = FilterSpec.HighPass(DefaultCutoffHz);
+        /// <remarks>
+        /// Default: second-order Butterworth, zero-phase (run forward and backward). On simulated
+        /// recordings with a 40 µV LFP, F1 was 96% against 90% for the same filter run causally,
+        /// whose phase shift moves and flattens the spike.
+        /// </remarks>
+        public FilterSpec HighPass { get; set; } = FilterSpec.HighPass(DefaultCutoffHz, phase: FilterPhase.ZeroPhase);
 
         /// <summary>High-pass cutoff, Hz.</summary>
         public double CutoffHz

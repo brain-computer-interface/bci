@@ -450,18 +450,18 @@ namespace BrainComputer.Tests
             AddSpike(x, 5000, -120);
             AddOffsetAndLfp(x);
             var raw = new FakeRaw(1, 2, new double[]?[] { x, null });
-            // Defaults: at 100 Hz the causal filter's rebound after this monophasic spike ends
-            // 11 samples later, within the 1.5 ms refractory period, so it is not detected again.
+            // Defaults: 100 Hz zero-phase; the filter's rebounds on either side of this monophasic
+            // spike lie within the 1.5 ms refractory period, so they are not detected.
             var detector = new SpikeDetectorEmphasizer.SpikeDetectorEmphasizer { BrainRawData = raw };
             Assert.Equal("", detector.FilterName);
 
             detector.Calculate();
-            Assert.Equal("high-pass 100 Hz (Butterworth, order 2)", detector.FilterName);
+            Assert.Equal("high-pass 100 Hz (Butterworth, order 2, zero-phase)", detector.FilterName);
             Assert.Equal(new[] { 0 }, detector.Channels);
             AssertSpikesFound(detector.PeakTimes, new[] { 5000 }, maxFalse: 2);
 
             var full = new double[x.Length];
-            FilterSpec.HighPass(100).Design(Fs).Apply(x, full);
+            FilterSpec.HighPass(100, phase: FilterPhase.ZeroPhase).Design(Fs).Apply(x, full);
             double[] part = detector.GetFiltered(raw, 0, 12000, 500)!;
             for (int i = 0; i < part.Length; ++i) { Assert.Equal(full[12000 + i], part[i], 6); }
             Assert.Null(detector.GetFiltered(raw, 1, 12000, 500));
@@ -498,6 +498,7 @@ namespace BrainComputer.Tests
             Assert.Equal(12, detector.Multiplier);
             Assert.True(detector.HighPassEnabled);
             Assert.Equal(100, detector.CutoffHz);
+            Assert.Equal(FilterSpec.HighPass(100, phase: FilterPhase.ZeroPhase), detector.HighPass);
             Assert.Equal(1.5, detector.RefractoryMs);
         }
 
