@@ -26,9 +26,9 @@ namespace BrainComputer
             {
                 // Replace the previous detector's control instead of stacking controls.
                 this.Controls.Clear();
+                _spikeDetector.Control.Dock = DockStyle.Fill;
                 this.Controls.Add(_spikeDetector.Control);
                 this.Text = _spikeDetector.MethodName;
-                _spikeDetector.Control.Dock = DockStyle.Fill;
                 base.Show();
             }
         }

@@ -56,6 +56,12 @@ namespace ControlsUI
             parameters.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             pnParameters.Controls.Add(parameters);
 
+            // The parameters keep their width when the window is resized; the charts take the rest.
+            splcSD.FixedPanel = FixedPanel.Panel1;
+            // The parameters change height with the filter chosen: the window's minimum follows.
+            splcSD.Panel1.Layout += (s, e) => UpdateMinimumSize();
+            ParentChanged += (s, e) => UpdateMinimumSize();
+
             ntbBurstPercent.MinValue = 1;
             ntbBurstPercent.MaxValue = 100;
             ntbBurstPercent.Value = 10;
@@ -89,6 +95,20 @@ namespace ControlsUI
                 if (InvokeRequired) { BeginInvoke(ShowResult); } else { ShowResult(); }
             };
             ShowResult();
+        }
+
+        /// <summary>
+        /// Room for every parameter and button on the left, a few lines of the result list, and
+        /// the charts with the playback controls on the right.
+        /// </summary>
+        private void UpdateMinimumSize()
+        {
+            Padding pad = splcSD.Panel1.Padding;
+            int left = pad.Vertical + pnParameters.Height + btCalculate.Height + lbSummary.Height
+                + btSave.Height + btLoad.Height + btCompare.Height + LogicalToDeviceUnits(140);
+            int right = pnPlayback.Height + LogicalToDeviceUnits(240);
+            int width = splcSD.SplitterDistance + splcSD.SplitterWidth + LogicalToDeviceUnits(420);
+            WindowLimits.SetMinimumOfWindow(this, new Size(width, Math.Max(left, right)));
         }
 
         private IBrainRawData RequireRecording()

@@ -95,7 +95,20 @@ namespace SpikeClustering
                 int needed = left.GetColumnWidths()[0] + LogicalToDeviceUnits(180) + left.Padding.Horizontal
                     + SystemInformation.VerticalScrollBarWidth;
                 split.SplitterDistance = Math.Min(Math.Max(LogicalToDeviceUnits(380), needed), Math.Max(split.Panel1MinSize, split.Width / 2));
+                UpdateMinimumSize();
             };
+            // The info grows after a classification: the window's minimum follows.
+            left.Layout += (s, e) => UpdateMinimumSize();
+
+            // Every row of settings and a few lines of the list on the left, the plots on the right.
+            void UpdateMinimumSize()
+            {
+                if (!IsHandleCreated) { return; }
+                int[] rows = left.GetRowHeights();
+                int height = rows.Take(rows.Length - 1).Sum() + left.Padding.Vertical + LogicalToDeviceUnits(100);
+                int width = split.SplitterDistance + split.SplitterWidth + LogicalToDeviceUnits(360);
+                ControlsUI.WindowLimits.SetMinimumOfWindow(this, new Size(width, height));
+            }
 
             cbFeatures.SelectedIndex = 0;
             cbScope.SelectedIndex = 0;
@@ -399,7 +412,8 @@ namespace SpikeClustering
                 {
                     Text = "Classification compared with " + Path.GetFileName(ofd.FileName),
                     Icon = ControlsUI.AppIcon.Icon,
-                    Size = new Size(720, 420),
+                    Size = LogicalToDeviceUnits(new Size(720, 420)),
+                    MinimumSize = LogicalToDeviceUnits(new Size(320, 200)),
                     StartPosition = FormStartPosition.CenterParent,
                 };
                 var box = new TextBox

@@ -48,6 +48,12 @@ namespace ControlsUI
             }
             _tolerance.ValueChanged += (s, e) => Recompute();
             Recompute();
+            // The tolerance on one line, and a few lines of the report under it.
+            Load += (s, e) =>
+            {
+                Size row = top.GetPreferredSize(new Size(int.MaxValue, 0));
+                WindowLimits.SetMinimumClient(this, new Size(Math.Max(row.Width, LogicalToDeviceUnits(320)), row.Height + LogicalToDeviceUnits(120)));
+            };
             // Focus the tolerance: a focused report would show all its text selected.
             Shown += (s, e) => _tolerance.Focus();
         }

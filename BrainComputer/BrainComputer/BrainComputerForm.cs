@@ -34,6 +34,8 @@ namespace BrainComputer
         {
             InitializeComponent();
             Icon = ControlsUI.AppIcon.Icon;
+            Load += (s, e) => UpdateMinimumSize();
+            DpiChanged += (s, e) => BeginInvoke(UpdateMinimumSize);
             LoadModules();
 
             brainRawImportBRW.OnProgress += BrainRawImportBRW_OnProgress;
@@ -58,6 +60,18 @@ namespace BrainComputer
             var pixelSelectResponse = new ScottPlot.Interactivity.UserActionResponses.SingleClickResponse(pixelSelectButton, pixelSelectAction);
             fpHotMap.UserInputProcessor.UserActionResponses.Add(pixelSelectResponse);
             fpHotMap.MouseMove += FpHeatMap_MouseMove;
+        }
+
+        /// <summary>
+        /// The window keeps its left column (heat map, progress, two lines of info) above the
+        /// time line, and room for the charts beside it.
+        /// </summary>
+        private void UpdateMinimumSize()
+        {
+            int width = pnCharts.Left + LogicalToDeviceUnits(360);
+            int left = Math.Max(pbProgress.Bottom, lbInfo.Top + 2 * lbInfo.Font.Height);
+            int height = Math.Max(left, pnCharts.Top + LogicalToDeviceUnits(200)) + LogicalToDeviceUnits(8) + pnTimeLine.Height;
+            ControlsUI.WindowLimits.SetMinimumClient(this, new Size(width, height));
         }
 
         private void LoadModules()
