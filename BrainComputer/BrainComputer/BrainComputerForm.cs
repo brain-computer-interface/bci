@@ -67,6 +67,8 @@ namespace BrainComputer
             _spikeDetectors.Load(AppDomain.CurrentDomain.BaseDirectory, ref _tableIAdaptee);
             AddSpikeDetectorMenuItems(_spikeDetectors);
             // Spike Clustering
+            AddClustererMenuItems(PluginLoader.Load<ISpikeClusterer>(AppDomain.CurrentDomain.BaseDirectory)
+                .OrderBy(c => c.Name, StringComparer.Ordinal));
 
             // Morphology reconstruction
 
@@ -375,6 +377,43 @@ namespace BrainComputer
                 }
             }
         }
+
+        /// <summary>A menu item per classifier; each opens its window, given every detector's spikes.</summary>
+        private void AddClustererMenuItems(IEnumerable<ISpikeClusterer> clusterers)
+        {
+            foreach (ISpikeClusterer clusterer in clusterers)
+            {
+                var item = new ToolStripMenuItem { Text = clusterer.Name, Tag = clusterer };
+                item.Click += (s, e) =>
+                {
+                    try
+                    {
+                        clusterer.Detectors = _spikeDetectors.Cast<IDetectedSpikes>().ToList();
+                        if (!_clustererForms.TryGetValue(clusterer, out Form? form) || form.IsDisposed)
+                        {
+                            form = new Form { Text = clusterer.Name, Size = new Size(1200, 800), StartPosition = FormStartPosition.CenterScreen };
+                            clusterer.Control.Dock = DockStyle.Fill;
+                            form.Controls.Add(clusterer.Control);
+                            // Hidden, not closed: the classification stays for the next opening.
+                            form.FormClosing += (fs, fe) =>
+                            {
+                                if (fe.CloseReason == CloseReason.UserClosing) { fe.Cancel = true; ((Form)fs!).Hide(); }
+                            };
+                            _clustererForms[clusterer] = form;
+                        }
+                        form.Show();
+                        form.Activate();
+                    }
+                    catch (Exception ex)
+                    {
+                        ShowError(clusterer.Name, ex);
+                    }
+                };
+                spikesClusteringToolStripMenuItem.DropDownItems.Add(item);
+            }
+        }
+
+        private readonly Dictionary<ISpikeClusterer, Form> _clustererForms = new();
 
         private void SpikeDetectorToolStripMenuItem_Click(object? sender, EventArgs e)
         {

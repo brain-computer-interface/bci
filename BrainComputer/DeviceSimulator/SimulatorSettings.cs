@@ -23,6 +23,14 @@ namespace DeviceSimulator
         /// <summary>Neurons seen by each electrode.</summary>
         public int UnitsPerChannel { get; init; } = 2;
 
+        /// <summary>
+        /// Kinds of neuron, 1..<see cref="SpikeSimulator.TypeCount"/>: each neuron takes one at
+        /// random and the kind's waveform (narrow, broad, triphasic…) with small variations, so
+        /// a classifier's groups can be checked against them. 0: every neuron has its own random
+        /// waveform.
+        /// </summary>
+        public int NeuronTypes { get; init; }
+
         /// <summary>Mean firing rate of each neuron, Hz.</summary>
         public double FiringRateHz { get; init; } = 5;
 
@@ -62,6 +70,7 @@ namespace DeviceSimulator
             Check(Samples * Channels <= MaxTotalSamples,
                 $"Recording too large: channels × samples must not exceed {MaxTotalSamples:N0}.");
             Check(UnitsPerChannel is >= 0 and <= 10, "Neurons per electrode must be 0..10.");
+            Check(NeuronTypes >= 0 && NeuronTypes <= SpikeSimulator.TypeCount, $"Neuron kinds must be 0..{SpikeSimulator.TypeCount}.");
             Check(FiringRateHz is >= 0 and <= 200, "Firing rate must be 0..200 Hz.");
             Check(SpikeAmplitudeUv >= 0, "Spike amplitude must not be negative.");
             Check(NoiseRmsUv >= 0, "Noise must not be negative.");

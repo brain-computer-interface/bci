@@ -31,6 +31,7 @@
     <ProjectReference Include="..\ControlsUI\ControlsUI.csproj" />
     <ProjectReference Include="..\DeviceSimulator\DeviceSimulator.csproj" />
     <ProjectReference Include="..\SignalFilters\SignalFilters.csproj" />
+    <ProjectReference Include="..\SpikeClustering\SpikeClustering.csproj" />
   </ItemGroup>
 
 </Project>

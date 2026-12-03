@@ -14,6 +14,7 @@ namespace DeviceSimulator
         private readonly NumericUpDown _fs = Number(1000, 100000, 0, 20000);
         private readonly NumericUpDown _duration = Number(0.1m, 3600, 1, 10);
         private readonly NumericUpDown _units = Number(0, 10, 0, 2);
+        private readonly NumericUpDown _types = Number(0, SpikeSimulator.TypeCount, 0, 0);
         private readonly NumericUpDown _rate = Number(0, 200, 1, 5);
         private readonly NumericUpDown _amplitude = Number(0, 4000, 0, 120);
         private readonly NumericUpDown _noise = Number(0, 1000, 1, 10);
@@ -42,6 +43,7 @@ namespace DeviceSimulator
             Add(table, "Sampling rate, Hz", _fs);
             Add(table, "Duration, s", _duration);
             Add(table, "Neurons per electrode", _units);
+            Add(table, "Neuron kinds (0 = random)", _types);
             Add(table, "Firing rate, Hz", _rate);
             Add(table, "Spike amplitude, µV", _amplitude);
             Add(table, "Noise RMS, µV", _noise);
@@ -66,6 +68,7 @@ namespace DeviceSimulator
             SamplingRate = (double)_fs.Value,
             DurationS = (double)_duration.Value,
             UnitsPerChannel = (int)_units.Value,
+            NeuronTypes = (int)_types.Value,
             FiringRateHz = (double)_rate.Value,
             SpikeAmplitudeUv = (double)_amplitude.Value,
             NoiseRmsUv = (double)_noise.Value,
@@ -91,7 +94,7 @@ namespace DeviceSimulator
                 if (sfd.ShowDialog(this) != DialogResult.OK) { return; }
                 using var writer = new StreamWriter(sfd.FileName);
                 SpikeCsv.Write(writer, Comment(_recording.Settings), (int)_recording.C, _recording.SamplingRate,
-                    _recording.Truth.Channels, _recording.Truth.Peaks);
+                    _recording.Truth.Channels, _recording.Truth.Peaks, _recording.Truth.Units, _recording.Truth.Types);
             }
             catch (Exception ex)
             {
@@ -102,9 +105,10 @@ namespace DeviceSimulator
         /// <summary>Comment line of a ground-truth file.</summary>
         internal static string Comment(SimulatorSettings s) => string.Format(CultureInfo.InvariantCulture,
             "Simulator ground truth: {0}x{1} electrodes, {2} Hz, {3} s, {4} neurons/electrode at {5} Hz, " +
-            "amplitude {6} uV, noise {7} uV RMS, LFP {8} uV, seed {9}",
+            "amplitude {6} uV, noise {7} uV RMS, LFP {8} uV, seed {9}{10}",
             s.Rows, s.Cols, s.SamplingRate, s.DurationS, s.UnitsPerChannel, s.FiringRateHz,
-            s.SpikeAmplitudeUv, s.NoiseRmsUv, s.LfpAmplitudeUv, s.Seed);
+            s.SpikeAmplitudeUv, s.NoiseRmsUv, s.LfpAmplitudeUv, s.Seed,
+            s.NeuronTypes > 0 ? $", {s.NeuronTypes} neuron kinds" : "");
 
         private static NumericUpDown Number(decimal min, decimal max, int decimals, decimal value) => new()
         {

@@ -110,7 +110,8 @@ namespace DeviceSimulator
     /// <param name="Channels">channel of each spike</param>
     /// <param name="Peaks">peak sample of each spike</param>
     /// <param name="Units">neuron of each spike, 0 = the largest on its channel</param>
-    public sealed record GroundTruth(int[] Channels, long[] Peaks, int[] Units)
+    /// <param name="Types">kind of the neuron of each spike (<see cref="SpikeSimulator.TypeNames"/>); -1 without kinds</param>
+    public sealed record GroundTruth(int[] Channels, long[] Peaks, int[] Units, int[] Types)
     {
         /// <summary>Number of spikes.</summary>
         public int Count => Peaks.Length;
