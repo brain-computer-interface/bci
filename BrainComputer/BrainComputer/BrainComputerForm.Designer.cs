@@ -274,6 +274,5 @@
         private ToolStripMenuItem spikesDetectionToolStripMenuItem;
         private ToolStripMenuItem spikesClusteringToolStripMenuItem;
         private ToolStripMenuItem morphologyReconstructionToolStripMenuItem;
-        private ToolStripMenuItem filtersToolStripMenuItem;
     }
 }

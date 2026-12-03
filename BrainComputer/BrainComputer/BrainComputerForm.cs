@@ -342,10 +342,6 @@ namespace BrainComputer
 
         #region Analisys
 
-        private void filtersToolStripMenuItem_Click(object sender, EventArgs e)
-        {
-
-        }
 
         private void AddSpikeDetectorMenuItems(SpikeDetectorCollection spikeDetectors)
         {
