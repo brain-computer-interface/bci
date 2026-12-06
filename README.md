@@ -81,6 +81,43 @@ detector's panel: Butterworth or Bessel IIR (order 1–8), or windowed-sinc FIR 
 Blackman, Kaiser); low-, high- or band-pass; causal or zero-phase (forward and backward, so spike times and shapes are
 not shifted). RMS and Emphasizer use a zero-phase high-pass by default.
 
+### Morphology reconstruction
+
+*Analysis → Morphology Reconstruction* finds the soma and the axon of each neuron from the
+footprint of its spikes on the array, in electrode units (neighbouring electrodes are 1
+apart), so it needs no electrode pitch; with a pitch entered, lengths and velocities are also
+given in µm and m/s.
+
+- **Units.** The spikes a detector found on one electrode, split by their classification if
+  there is one. Each trigger is moved to its spike's trough, since a detector may mark either
+  phase.
+- **Footprint.** The zero-phase high-passed signal of every electrode averaged around the
+  unit's spikes (−2..5 ms). An electrode belongs to it where the average exceeds 5 times its
+  noise, the spread of the spikes there over √spikes, so other neurons' spikes falling in the
+  window by chance do not count.
+- **Soma.** The electrode with the largest average; its position between electrodes is the
+  centre of that electrode and its neighbours, weighted by the soma's share of each one's
+  signal.
+- **Axon.** On every electrode the soma's waveform, scaled to fit, is taken away; a spike left
+  later than the soma's is the axon's. In order of their delay, axon electrodes join the
+  nearest one reached before, which makes a tree; an electrode more than 3 electrodes from
+  all of them is taken for noise (on a coarse array, set the gap to 0). The conduction
+  velocity is the median slope of path length over delay, measured on axons that span at
+  least 3 electrodes. With no pitch given, the window shows what pitch the median velocity
+  would give at 0.3–0.5 m/s.
+- **Merging.** A neuron is detected near its soma and along its axon; units whose somata lie
+  on the same or neighbouring electrodes and whose spikes mostly come together at one delay
+  (the peak of their cross-correlogram) are one neuron.
+- **Separate wells.** When the array is divided into wells, each with its own culture, a block size (rows × columns) keeps every footprint
+  within its own block.
+
+The neurons can be saved to CSV.
+
+On the simulator (16×16 electrodes, 42 µm, 10 neurons, spikes found by the RMS detector),
+every neuron was found once; the soma was 0.2 electrodes from the true one (the nearest
+electrode alone is 0.45 off), 98 % of the axon electrodes lay on the true axon, and the
+velocity was within 4 % (it reads slightly high, as the path through the electrodes zigzags).
+
 ### Network activity
 
 - Raster plot of the detected spikes.
@@ -119,7 +156,9 @@ Tests generate small synthetic BRW files, so no real recordings are needed.
 | `ControlsUI` | Shared UI controls, incl. the spike detector window (`SpikeDetectionView`) that every detector plugin fills with its own parameters |
 | `SpikeDetectorRMS`, `SpikeDetectorEmphasizer`, `SpikeDetectorFIR` | Spike detector plugins |
 | `SignalFilters` | IIR / FIR filter design and filtering (`FilterSpec` → `SignalFilter`) |
-| `DeviceSimulator` | Device plugin that records synthetic spikes with known times, for testing detectors |
+| `SpikeClustering` | Spike classification plugin (PCA / wavelet features, k-means) |
+| `MorphologyReconstruction` | Morphology reconstruction plugin (soma and axon from spike-triggered footprints) |
+| `DeviceSimulator` | Device plugin that records synthetic spikes with known times, for testing detectors; either neurons of each electrode, or neurons placed over the array with a soma and an axon of known conduction velocity |
 | `BrainComputer.Tests` | Unit tests |
 
 ## Class diagrams

@@ -20,8 +20,27 @@ namespace DeviceSimulator
         /// <summary>Duration, s.</summary>
         public double DurationS { get; init; } = 10;
 
-        /// <summary>Neurons seen by each electrode.</summary>
+        /// <summary>Neurons seen by each electrode (when <see cref="Neurons"/> is 0).</summary>
         public int UnitsPerChannel { get; init; } = 2;
+
+        /// <summary>
+        /// Neurons placed over the array, each seen by the electrodes around its soma and along
+        /// its axon (<see cref="SpikeSimulator"/>); 0: each electrode sees its own
+        /// <see cref="UnitsPerChannel"/> neurons, which no other electrode sees.
+        /// </summary>
+        public int Neurons { get; init; }
+
+        /// <summary>Distance between neighbouring electrodes, µm (neurons over the array).</summary>
+        public double PitchUm { get; init; } = 42;
+
+        /// <summary>Axon length, µm (neurons over the array); it ends earlier where it leaves the array.</summary>
+        public double AxonLengthUm { get; init; } = 1000;
+
+        /// <summary>Axonal conduction velocity, m/s (neurons over the array).</summary>
+        public double VelocityMps { get; init; } = 0.4;
+
+        /// <summary>Trough amplitude of the axonal spike on an electrode right at the axon, µV (neurons over the array).</summary>
+        public double AxonAmplitudeUv { get; init; } = 20;
 
         /// <summary>
         /// Kinds of neuron, 1..<see cref="SpikeSimulator.TypeCount"/>: each neuron takes one at
@@ -34,7 +53,10 @@ namespace DeviceSimulator
         /// <summary>Mean firing rate of each neuron, Hz.</summary>
         public double FiringRateHz { get; init; } = 5;
 
-        /// <summary>Trough amplitude of the largest neuron, µV; the others are smaller, down to half.</summary>
+        /// <summary>
+        /// Trough amplitude of the largest neuron, µV; the others are smaller, down to half. Over
+        /// the array: on an electrode right at the soma.
+        /// </summary>
         public double SpikeAmplitudeUv { get; init; } = 120;
 
         /// <summary>RMS of the white noise, µV.</summary>
@@ -70,6 +92,11 @@ namespace DeviceSimulator
             Check(Samples * Channels <= MaxTotalSamples,
                 $"Recording too large: channels × samples must not exceed {MaxTotalSamples:N0}.");
             Check(UnitsPerChannel is >= 0 and <= 10, "Neurons per electrode must be 0..10.");
+            Check(Neurons is >= 0 and <= 500, "Neurons over the array must be 0..500.");
+            Check(PitchUm is >= 1 and <= 1000, "Electrode pitch must be 1..1000 µm.");
+            Check(AxonLengthUm is >= 0 and <= 20000, "Axon length must be 0..20000 µm.");
+            Check(VelocityMps is >= 0.01 and <= 100, "Conduction velocity must be 0.01..100 m/s.");
+            Check(AxonAmplitudeUv >= 0, "Axon amplitude must not be negative.");
             Check(NeuronTypes >= 0 && NeuronTypes <= SpikeSimulator.TypeCount, $"Neuron kinds must be 0..{SpikeSimulator.TypeCount}.");
             Check(FiringRateHz is >= 0 and <= 200, "Firing rate must be 0..200 Hz.");
             Check(SpikeAmplitudeUv >= 0, "Spike amplitude must not be negative.");

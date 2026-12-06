@@ -28,6 +28,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SignalFilters", "..\SignalF
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SpikeClustering", "..\SpikeClustering\SpikeClustering.csproj", "{A1C9E29A-BDA7-4FD1-993A-BD327C2E7F96}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MorphologyReconstruction", "..\MorphologyReconstruction\MorphologyReconstruction.csproj", "{B5C0536F-04BA-4680-A36F-DD415D2F88F1}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -158,6 +160,18 @@ Global
 		{A1C9E29A-BDA7-4FD1-993A-BD327C2E7F96}.Release|x64.Build.0 = Release|Any CPU
 		{A1C9E29A-BDA7-4FD1-993A-BD327C2E7F96}.Release|x86.ActiveCfg = Release|Any CPU
 		{A1C9E29A-BDA7-4FD1-993A-BD327C2E7F96}.Release|x86.Build.0 = Release|Any CPU
+		{B5C0536F-04BA-4680-A36F-DD415D2F88F1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B5C0536F-04BA-4680-A36F-DD415D2F88F1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B5C0536F-04BA-4680-A36F-DD415D2F88F1}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{B5C0536F-04BA-4680-A36F-DD415D2F88F1}.Debug|x64.Build.0 = Debug|Any CPU
+		{B5C0536F-04BA-4680-A36F-DD415D2F88F1}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{B5C0536F-04BA-4680-A36F-DD415D2F88F1}.Debug|x86.Build.0 = Debug|Any CPU
+		{B5C0536F-04BA-4680-A36F-DD415D2F88F1}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B5C0536F-04BA-4680-A36F-DD415D2F88F1}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B5C0536F-04BA-4680-A36F-DD415D2F88F1}.Release|x64.ActiveCfg = Release|Any CPU
+		{B5C0536F-04BA-4680-A36F-DD415D2F88F1}.Release|x64.Build.0 = Release|Any CPU
+		{B5C0536F-04BA-4680-A36F-DD415D2F88F1}.Release|x86.ActiveCfg = Release|Any CPU
+		{B5C0536F-04BA-4680-A36F-DD415D2F88F1}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

@@ -167,6 +167,80 @@ namespace BrainComputer.Tests
         }
 
         [Fact]
+        public void Spread_SomaSpikeOnItsElectrodeAndSmallerAround()
+        {
+            // One neuron, no noise: its spike at the electrode nearest the soma, falling with distance.
+            var s = Small with
+            {
+                Rows = 8, Cols = 8, Neurons = 1, NoiseRmsUv = 0, LfpAmplitudeUv = 0, FiringRateHz = 5, SpikeAmplitudeUv = 200, AxonAmplitudeUv = 0,
+            };
+            SimulatedRecording rec = SpikeSimulator.Record(s, null, CancellationToken.None);
+            SimulatedNeuron n = Assert.Single(rec.Neurons);
+            int home = n.SomaChannel(8);
+            Assert.NotEqual(0, rec.Truth.Count);
+            Assert.All(rec.Truth.Channels, ch => Assert.Equal(home, ch));
+            Assert.All(rec.Truth.Units, u => Assert.Equal(0, u));
+
+            int peak = (int)rec.Truth.Peaks[0];
+            double Trough(int ch) => rec.GetValue(ch, peak - 5, 11)!.Min();
+            double Expected(int ch)
+            {
+                double d = Math.Sqrt(Math.Pow(ch / 8 - n.SomaRow, 2) + Math.Pow(ch % 8 - n.SomaCol, 2)) * s.PitchUm;
+                return -n.AmplitudeUv / (1 + d * d / (SpikeSimulator.SomaFalloffUm * SpikeSimulator.SomaFalloffUm));
+            }
+            // Amplitude jitter ±10 %, ADC step 2 µV.
+            foreach (int ch in new[] { home, (home + 1) % 64, (home + 8) % 64 })
+            {
+                Assert.InRange(Trough(ch), Expected(ch) * 1.1 - 3, Expected(ch) * 0.9 + 3);
+            }
+        }
+
+        [Fact]
+        public void Spread_AxonSpikeArrivesLaterFartherAlong()
+        {
+            // A soma spike too small to hide it: on electrodes right at the axon, the axonal spike's
+            // trough comes path / velocity after the soma's.
+            var s = Small with
+            {
+                Rows = 16, Cols = 16, Neurons = 1, NoiseRmsUv = 0, LfpAmplitudeUv = 0, FiringRateHz = 2, SpikeAmplitudeUv = 1,
+                AxonAmplitudeUv = 50, AxonLengthUm = 2000,
+            };
+            SimulatedRecording rec = SpikeSimulator.Record(s, null, CancellationToken.None);
+            SimulatedNeuron n = Assert.Single(rec.Neurons);
+            Assert.Equal(s.VelocityMps * 1000 / s.PitchUm, n.VelocityElectrodesPerMs, 9);
+            Assert.True(n.AxonLength > 3, $"axon {n.AxonLength:0.0} electrodes");
+
+            var path = new double[n.AxonRows.Length];
+            for (int j = 1; j < path.Length; ++j)
+            {
+                path[j] = path[j - 1] + Math.Sqrt(Math.Pow(n.AxonRows[j] - n.AxonRows[j - 1], 2) + Math.Pow(n.AxonCols[j] - n.AxonCols[j - 1], 2));
+            }
+            int peak = (int)rec.Truth.Peaks[0];
+            int checkedElectrodes = 0;
+            for (int ch = 0; ch < 256; ++ch)
+            {
+                int near = Enumerable.Range(0, path.Length).MinBy(j => Math.Pow(n.AxonRows[j] - ch / 16, 2) + Math.Pow(n.AxonCols[j] - ch % 16, 2));
+                double d = Math.Sqrt(Math.Pow(n.AxonRows[near] - ch / 16, 2) + Math.Pow(n.AxonCols[near] - ch % 16, 2));
+                if (d > 0.1 || path[near] < 2) { continue; }
+                double expected = path[near] / n.VelocityElectrodesPerMs / 1000 * s.SamplingRate;
+                double[] x = rec.GetValue(ch, peak, (int)expected + 20)!;
+                int trough = Array.IndexOf(x, x.Min());
+                Assert.InRange(trough, expected - 1.5, expected + 1.5);
+                ++checkedElectrodes;
+            }
+            Assert.True(checkedElectrodes > 0);
+        }
+
+        [Fact]
+        public void Spread_ValidatesItsSettings()
+        {
+            Assert.Throws<ArgumentException>(() => (Small with { Neurons = -1 }).Validate());
+            Assert.Throws<ArgumentException>(() => (Small with { PitchUm = 0 }).Validate());
+            Assert.Throws<ArgumentException>(() => (Small with { VelocityMps = 0 }).Validate());
+            (Small with { Neurons = 5 }).Validate();
+        }
+
+        [Fact]
         public void PluginLoader_FindsTheSimulator()
         {
             // The test output holds the plugin DLLs, as the application's folder does.

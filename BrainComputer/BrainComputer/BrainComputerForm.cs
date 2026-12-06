@@ -104,6 +104,8 @@ namespace BrainComputer
                 .OrderBy(c => c.Name, StringComparer.Ordinal));
 
             // Morphology reconstruction
+            AddMorphologyMenuItems(PluginLoader.Load<IMorphologyReconstructor>(AppDomain.CurrentDomain.BaseDirectory)
+                .OrderBy(m => m.Name, StringComparer.Ordinal));
 
             // Network train
 
@@ -509,20 +511,7 @@ namespace BrainComputer
                     try
                     {
                         clusterer.Detectors = _spikeDetectors.Cast<IDetectedSpikes>().ToList();
-                        if (!_clustererForms.TryGetValue(clusterer, out Form? form) || form.IsDisposed)
-                        {
-                            form = new Form { Text = clusterer.Name, Icon = ControlsUI.AppIcon.Icon, Size = new Size(1200, 800), StartPosition = FormStartPosition.CenterScreen };
-                            clusterer.Control.Dock = DockStyle.Fill;
-                            form.Controls.Add(clusterer.Control);
-                            // Hidden, not closed: the classification stays for the next opening.
-                            form.FormClosing += (fs, fe) =>
-                            {
-                                if (fe.CloseReason == CloseReason.UserClosing) { fe.Cancel = true; ((Form)fs!).Hide(); }
-                            };
-                            _clustererForms[clusterer] = form;
-                        }
-                        form.Show();
-                        form.Activate();
+                        ShowPluginWindow(clusterer, clusterer.Name, () => clusterer.Control);
                     }
                     catch (Exception ex)
                     {
@@ -533,7 +522,51 @@ namespace BrainComputer
             }
         }
 
-        private readonly Dictionary<ISpikeClusterer, Form> _clustererForms = new();
+        /// <summary>A menu item per reconstruction plugin; each opens its window, given every detector's spikes.</summary>
+        private void AddMorphologyMenuItems(IEnumerable<IMorphologyReconstructor> reconstructors)
+        {
+            foreach (IMorphologyReconstructor reconstructor in reconstructors)
+            {
+                var item = new ToolStripMenuItem { Text = reconstructor.Name, Tag = reconstructor };
+                item.Click += (s, e) =>
+                {
+                    try
+                    {
+                        reconstructor.Detectors = _spikeDetectors.Cast<IDetectedSpikes>().ToList();
+                        ShowPluginWindow(reconstructor, reconstructor.Name, () => reconstructor.Control);
+                    }
+                    catch (Exception ex)
+                    {
+                        ShowError(reconstructor.Name, ex);
+                    }
+                };
+                morphologyReconstructionToolStripMenuItem.DropDownItems.Add(item);
+            }
+        }
+
+        /// <summary>
+        /// Show a plugin's window, made on first use. Closing hides it, so its result stays for
+        /// the next opening.
+        /// </summary>
+        private void ShowPluginWindow(object plugin, string title, Func<Control> control)
+        {
+            if (!_pluginForms.TryGetValue(plugin, out Form? form) || form.IsDisposed)
+            {
+                form = new Form { Text = title, Icon = ControlsUI.AppIcon.Icon, Size = new Size(1200, 800), StartPosition = FormStartPosition.CenterScreen };
+                Control content = control();
+                content.Dock = DockStyle.Fill;
+                form.Controls.Add(content);
+                form.FormClosing += (fs, fe) =>
+                {
+                    if (fe.CloseReason == CloseReason.UserClosing) { fe.Cancel = true; ((Form)fs!).Hide(); }
+                };
+                _pluginForms[plugin] = form;
+            }
+            form.Show();
+            form.Activate();
+        }
+
+        private readonly Dictionary<object, Form> _pluginForms = new();
 
         private void SpikeDetectorToolStripMenuItem_Click(object? sender, EventArgs e)
         {

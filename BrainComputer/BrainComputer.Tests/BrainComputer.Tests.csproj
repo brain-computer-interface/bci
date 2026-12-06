@@ -32,6 +32,7 @@
     <ProjectReference Include="..\DeviceSimulator\DeviceSimulator.csproj" />
     <ProjectReference Include="..\SignalFilters\SignalFilters.csproj" />
     <ProjectReference Include="..\SpikeClustering\SpikeClustering.csproj" />
+    <ProjectReference Include="..\MorphologyReconstruction\MorphologyReconstruction.csproj" />
   </ItemGroup>
 
 </Project>

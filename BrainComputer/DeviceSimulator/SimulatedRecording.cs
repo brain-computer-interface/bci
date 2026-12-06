@@ -11,11 +11,12 @@ namespace DeviceSimulator
         private readonly ushort[][] _raw;
         private readonly double _lsb;
 
-        internal SimulatedRecording(SimulatorSettings settings, ushort[][] raw, GroundTruth truth)
+        internal SimulatedRecording(SimulatorSettings settings, ushort[][] raw, GroundTruth truth, IReadOnlyList<SimulatedNeuron> neurons)
         {
             Settings = settings;
             _raw = raw;
             Truth = truth;
+            Neurons = neurons;
             R = (uint)settings.Rows;
             C = (uint)settings.Cols;
             SamplingRate = settings.SamplingRate;
@@ -33,6 +34,9 @@ namespace DeviceSimulator
 
         /// <summary>Spikes the recording contains.</summary>
         public GroundTruth Truth { get; }
+
+        /// <summary>Neurons placed over the array (<see cref="SimulatorSettings.Neurons"/>); empty otherwise.</summary>
+        public IReadOnlyList<SimulatedNeuron> Neurons { get; }
 
         /// <inheritdoc />
         public uint R { get; set; }
@@ -105,7 +109,42 @@ namespace DeviceSimulator
     }
 
     /// <summary>
-    /// Spikes of a simulated recording, ordered by peak and channel; the peak is the trough sample.
+    /// A neuron placed over the array, in electrode units: row and column, fractional between
+    /// electrodes (electrode r, c is at row r, column c).
+    /// </summary>
+    /// <param name="Index">its number, as <see cref="GroundTruth.Units"/> gives it</param>
+    /// <param name="Type">kind (<see cref="SpikeSimulator.TypeNames"/>); -1 without kinds</param>
+    /// <param name="SomaRow">soma row</param>
+    /// <param name="SomaCol">soma column</param>
+    /// <param name="AmplitudeUv">trough amplitude right at the soma, µV</param>
+    /// <param name="AxonRows">rows of the axon's points, from the soma</param>
+    /// <param name="AxonCols">columns of the axon's points</param>
+    /// <param name="VelocityElectrodesPerMs">conduction velocity, electrodes per ms</param>
+    public sealed record SimulatedNeuron(int Index, int Type, double SomaRow, double SomaCol, double AmplitudeUv,
+        double[] AxonRows, double[] AxonCols, double VelocityElectrodesPerMs)
+    {
+        /// <summary>Axon length, electrodes.</summary>
+        public double AxonLength
+        {
+            get
+            {
+                double sum = 0;
+                for (int i = 1; i < AxonRows.Length; ++i)
+                {
+                    sum += Math.Sqrt(Math.Pow(AxonRows[i] - AxonRows[i - 1], 2) + Math.Pow(AxonCols[i] - AxonCols[i - 1], 2));
+                }
+                return sum;
+            }
+        }
+
+        /// <summary>Electrode nearest to the soma, for an array of <paramref name="cols"/> columns.</summary>
+        public int SomaChannel(int cols) => (int)Math.Round(SomaRow) * cols + (int)Math.Round(SomaCol);
+    }
+
+    /// <summary>
+    /// Spikes of a simulated recording, ordered by peak and channel; the peak is the trough
+    /// sample. Neurons over the array: each spike once, at the electrode nearest its soma, and
+    /// <see cref="Units"/> is the neuron's <see cref="SimulatedNeuron.Index"/>.
     /// </summary>
     /// <param name="Channels">channel of each spike</param>
     /// <param name="Peaks">peak sample of each spike</param>

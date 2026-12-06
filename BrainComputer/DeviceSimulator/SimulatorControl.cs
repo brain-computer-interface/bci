@@ -20,6 +20,11 @@ namespace DeviceSimulator
         private readonly NumericUpDown _noise = Number(0, 1000, 1, 10);
         private readonly NumericUpDown _lfp = Number(0, 2000, 0, 40);
         private readonly NumericUpDown _seed = Number(0, int.MaxValue, 0, 1);
+        private readonly NumericUpDown _neurons = Number(0, 500, 0, 0);
+        private readonly NumericUpDown _pitch = Number(1, 1000, 1, 42);
+        private readonly NumericUpDown _axonLength = Number(0, 20000, 0, 1000);
+        private readonly NumericUpDown _velocity = Number(0.01m, 100, 2, 0.4m);
+        private readonly NumericUpDown _axonAmplitude = Number(0, 1000, 0, 20);
         private readonly Label _recorded = new() { AutoSize = true, Text = "Not recorded yet." };
         private readonly Button _save = new() { AutoSize = true, Text = "Save ground truth...", Enabled = false };
         private SimulatedRecording? _recording;
@@ -49,6 +54,13 @@ namespace DeviceSimulator
             Add(table, "Noise RMS, µV", _noise);
             Add(table, "LFP amplitude, µV", _lfp);
             Add(table, "Seed", _seed);
+            Add(table, "Neurons over the array (0 = per electrode)", _neurons);
+            Add(table, "Electrode pitch, µm", _pitch);
+            Add(table, "Axon length, µm", _axonLength);
+            Add(table, "Conduction velocity, m/s", _velocity);
+            Add(table, "Axon spike amplitude, µV", _axonAmplitude);
+            _neurons.ValueChanged += (s, e) => SpreadChanged();
+            SpreadChanged();
             table.Controls.Add(_recorded);
             table.SetColumnSpan(_recorded, 2);
             table.Controls.Add(_save);
@@ -74,7 +86,20 @@ namespace DeviceSimulator
             NoiseRmsUv = (double)_noise.Value,
             LfpAmplitudeUv = (double)_lfp.Value,
             Seed = (int)_seed.Value,
+            Neurons = (int)_neurons.Value,
+            PitchUm = (double)_pitch.Value,
+            AxonLengthUm = (double)_axonLength.Value,
+            VelocityMps = (double)_velocity.Value,
+            AxonAmplitudeUv = (double)_axonAmplitude.Value,
         };
+
+        /// <summary>Neurons per electrode, or the neurons over the array and their axons.</summary>
+        private void SpreadChanged()
+        {
+            bool spread = _neurons.Value > 0;
+            _units.Enabled = !spread;
+            foreach (NumericUpDown box in new[] { _pitch, _axonLength, _velocity, _axonAmplitude }) { box.Enabled = spread; }
+        }
 
         /// <summary>Show the recording the application has opened and offer its spikes for saving.</summary>
         public void ShowRecorded(SimulatedRecording recording)
@@ -104,10 +129,14 @@ namespace DeviceSimulator
 
         /// <summary>Comment line of a ground-truth file.</summary>
         internal static string Comment(SimulatorSettings s) => string.Format(CultureInfo.InvariantCulture,
-            "Simulator ground truth: {0}x{1} electrodes, {2} Hz, {3} s, {4} neurons/electrode at {5} Hz, " +
+            "Simulator ground truth: {0}x{1} electrodes, {2} Hz, {3} s, {4} at {5} Hz, " +
             "amplitude {6} uV, noise {7} uV RMS, LFP {8} uV, seed {9}{10}",
-            s.Rows, s.Cols, s.SamplingRate, s.DurationS, s.UnitsPerChannel, s.FiringRateHz,
-            s.SpikeAmplitudeUv, s.NoiseRmsUv, s.LfpAmplitudeUv, s.Seed,
+            s.Rows, s.Cols, s.SamplingRate, s.DurationS,
+            s.Neurons > 0
+                ? string.Format(CultureInfo.InvariantCulture, "{0} neurons over the array (pitch {1} um, axon {2} um at {3} m/s, {4} uV)",
+                    s.Neurons, s.PitchUm, s.AxonLengthUm, s.VelocityMps, s.AxonAmplitudeUv)
+                : $"{s.UnitsPerChannel} neurons/electrode",
+            s.FiringRateHz, s.SpikeAmplitudeUv, s.NoiseRmsUv, s.LfpAmplitudeUv, s.Seed,
             s.NeuronTypes > 0 ? $", {s.NeuronTypes} neuron kinds" : "");
 
         private static NumericUpDown Number(decimal min, decimal max, int decimals, decimal value) => new()
