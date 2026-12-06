@@ -255,7 +255,8 @@ namespace MorphologyReconstruction
                 path.Add(fromPath + length);
                 delay.Add(lat[ch] - t0);
             }
-            double velocity = Reconstructor.Velocity(path.ToArray(), delay.ToArray());
+            double velocity = Reconstructor.TreeVelocity(axon.Select(ch => (double)(ch / cols)).ToArray(), axon.Select(ch => (double)(ch % cols)).ToArray(),
+                parents.Select(p => axon.IndexOf(p)).ToArray(), path.ToArray(), delay.ToArray(), axon.Select(_ => true).ToArray());
 
             var footprint = new Footprint(amp, lat, (double[])noise.Clone(), kept, new double[]?[channels], new double[]?[channels], pre);
             return new NeuronMorphology(unit.Home, unit.Group, unit.Peaks.Length, soma, somaRow, somaCol, amp[soma], amp[soma] / noise[soma],

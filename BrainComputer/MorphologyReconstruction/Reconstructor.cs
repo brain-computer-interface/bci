@@ -71,8 +71,8 @@ namespace MorphologyReconstruction
         public int BlockCols { get; init; }
 
         /// <summary>
-        /// An axon electrode farther than this from the soma and every electrode the spike reached
-        /// before it is taken for noise, electrodes; 0: no limit. On a coarse array, where an
+        /// An axon electrode farther than this from the soma and from every other axon electrode
+        /// is taken for noise, electrodes; 0: no limit. On a coarse array, where an
         /// axon is seen only where it passes close to an electrode, it may need raising.
         /// </summary>
         public double MaxGapElectrodes { get; init; } = 3;
@@ -466,6 +466,22 @@ namespace MorphologyReconstruction
             return d == 0 ? i : i + Math.Clamp(0.5 * (a - c) / d, -0.5, 0.5);
         }
 
+        /// <summary>
+        /// The axon's spike left on an electrode must be at least this part of the soma's spike
+        /// there: near the soma, what is left of a mixture of soma, initial segment and dendrites
+        /// is not taken for axon.
+        /// </summary>
+        public const double SomaDominance = 0.25;
+
+        /// <summary>
+        /// Largest shift of the soma's spike its slope takes away, s: about the lead of the
+        /// initial segment; larger would take the axon's own spike near the soma away too.
+        /// </summary>
+        public const double MaxShiftS = 0.0001;
+
+        /// <summary>An axon electrode whose neighbour sees the same spike at the same time this many times larger is beside the axon.</summary>
+        public const double LateralRatio = 3;
+
         /// <summary>Soma and axon of a unit's footprint; null if no electrode stands out.</summary>
         private static NeuronMorphology? Describe(Unit unit, Footprint fp, SpikeInput input, ReconstructionSettings s, double fs)
         {
@@ -488,8 +504,14 @@ namespace MorphologyReconstruction
             double[] template = fp.Average[soma]!;
             int somaAt = (int)Math.Round(fp.PreSamples + t0 * fs / 1000);
             int tFrom = Math.Max(0, somaAt - (int)Math.Round(0.0005 * fs)), tTo = Math.Min(template.Length - 1, somaAt + (int)Math.Round(0.001 * fs));
-            double energy = 0;
-            for (int k = tFrom; k <= tTo; ++k) { energy += template[k] * template[k]; }
+            // The template's slope too: a soma's spike that reaches an electrode a little earlier or
+            // later (a mixture of soma, initial segment and dendrites seen from elsewhere) is
+            // template + shift × slope, and is taken away whole instead of leaving a tail.
+            var slope = new double[template.Length];
+            for (int k = 1; k < template.Length - 1; ++k) { slope[k] = (template[k + 1] - template[k - 1]) / 2; }
+            double tt = 0, td = 0, dd = 0;
+            for (int k = tFrom; k <= tTo; ++k) { tt += template[k] * template[k]; td += template[k] * slope[k]; dd += slope[k] * slope[k]; }
+            double det = tt * dd - td * td;
             int later = somaAt + (int)Math.Ceiling(tolerance * fs / 1000);
             // Every averaged electrode and every later sample is a chance for noise to pass the
             // threshold: on a large array some would. The axon's threshold rises with their number.
@@ -502,32 +524,57 @@ namespace MorphologyReconstruction
             // Whether the axon's spike is larger than the soma's on an electrode: where it is not,
             // the soma's, taken away imperfectly, shifts the axon's delay.
             var axonClear = new Dictionary<int, bool>();
+            var axonAmplitude = new Dictionary<int, double>();
             double templatePeak = template.Max(Math.Abs);
             for (int ch = 0; ch < channels; ++ch)
             {
                 if (!fp.Significant[ch] || ch == soma) { continue; }
                 double[] w = fp.Average[ch]!, e = fp.Error[ch]!;
-                double dot = 0;
-                for (int k = tFrom; k <= tTo; ++k) { dot += w[k] * template[k]; }
-                double alpha = energy > 0 ? dot / energy : 0;
+                double wt = 0, wd = 0;
+                for (int k = tFrom; k <= tTo; ++k) { wt += w[k] * template[k]; wd += w[k] * slope[k]; }
+                double alpha, beta = 0;
+                if (det > 1e-9 * tt * dd)
+                {
+                    alpha = (wt * dd - wd * td) / det;
+                    beta = (wd * tt - wt * td) / det;
+                    // No more than a small shift: beyond it, it is not the soma's spike arriving late.
+                    double most = MaxShiftS * fs * Math.Abs(alpha);
+                    if (Math.Abs(beta) > most)
+                    {
+                        beta = Math.Sign(beta) * most;
+                        alpha = (wt - beta * td) / tt;
+                    }
+                }
+                else { alpha = tt > 0 ? wt / tt : 0; }
                 somaShare[ch] = alpha;
                 var residual = new double[w.Length];
                 int best = -1;
                 double bestT = 0;
                 for (int j = 0; j < w.Length; ++j)
                 {
-                    residual[j] = w[j] - alpha * template[j];
+                    residual[j] = w[j] - alpha * template[j] - beta * slope[j];
                     double t = e[j] > 0 ? Math.Abs(residual[j]) / e[j] : 0;
                     if (j > later && t > bestT) { bestT = t; best = j; }
                 }
-                if (best >= 0 && bestT > axonThreshold)
+                if (best >= 0 && bestT > axonThreshold && Math.Abs(residual[best]) >= SomaDominance * Math.Abs(alpha) * templatePeak)
                 {
                     axon.Add(ch);
                     axonLatency[ch] = (Peak(residual, best) - fp.PreSamples) * 1000 / fs;
                     axonClear[ch] = Math.Abs(residual[best]) > Math.Abs(alpha) * templatePeak;
+                    axonAmplitude[ch] = Math.Abs(residual[best]);
                 }
                 else if (alpha > 0) { somaChannels.Add(ch); }
             }
+
+            // An electrode beside the axon sees its spike too, at the same time as the electrode
+            // on it but several times smaller: it is not the axon's own path, and following it
+            // would zigzag the path and overstate the velocity.
+            double same = Math.Max(2 * 1000 / fs, 0.1);
+            int[] found = axon.ToArray();
+            axon.RemoveAll(ch => found.Any(o => o != ch
+                && Math.Abs(o / cols - ch / cols) <= 1 && Math.Abs(o % cols - ch % cols) <= 1
+                && axonAmplitude[o] >= LateralRatio * axonAmplitude[ch]
+                && Math.Abs(axonLatency[o] - axonLatency[ch]) <= same));
 
             // Soma position: centre of the soma electrode and its neighbours, each weighted by the soma's share of its signal.
             double wsum = 0, rsum = 0, csum = 0;
@@ -539,8 +586,20 @@ namespace MorphologyReconstruction
             }
             double somaRow = rsum / wsum, somaCol = csum / wsum;
 
+            // An electrode farther than the largest gap from the soma and from every other axon
+            // electrode is noise: an axon runs on, it does not stand alone. A run of them is kept
+            // even where a hole separates it from the soma, so one electrode missed near the soma
+            // does not lose the rest of the axon.
+            if (s.MaxGapElectrodes > 0)
+            {
+                double gap2 = s.MaxGapElectrodes * s.MaxGapElectrodes;
+                double Dist2(double r1, double c1, double r2, double c2) => (r1 - r2) * (r1 - r2) + (c1 - c2) * (c1 - c2);
+                int[] candidates = axon.ToArray();
+                axon.RemoveAll(ch => Dist2(ch / cols, ch % cols, somaRow, somaCol) > gap2
+                    && !candidates.Any(o => o != ch && Dist2(ch / cols, ch % cols, o / cols, o % cols) <= gap2));
+            }
+
             // Axon tree: in order of latency, each electrode joins the nearest reached before (the soma for the first ones).
-            // One farther than the largest gap from all of them is not taken: an axon runs on, it does not jump.
             axon.Sort((a, b) => axonLatency[a].CompareTo(axonLatency[b]));
             var kept = new List<int>();
             var parents = new List<int>();
@@ -558,7 +617,6 @@ namespace MorphologyReconstruction
                     double d = Math.Sqrt((r - pr) * (r - pr) + (c - pc) * (c - pc));
                     if (d < best) { best = d; parent = kept[j]; from = path[j]; }
                 }
-                if (s.MaxGapElectrodes > 0 && best > s.MaxGapElectrodes) { continue; }
                 kept.Add(ch);
                 parents.Add(parent);
                 path.Add(from + best);
@@ -566,8 +624,8 @@ namespace MorphologyReconstruction
             }
 
             // Velocity from the electrodes where the axon's spike outweighs the soma's.
-            int[] clear = Enumerable.Range(0, kept.Count).Where(k => axonClear[kept[k]]).ToArray();
-            double velocity = Velocity(clear.Select(k => path[k]).ToArray(), clear.Select(k => delay[k]).ToArray());
+            double velocity = TreeVelocity(kept.Select(ch => (double)(ch / cols)).ToArray(), kept.Select(ch => (double)(ch % cols)).ToArray(),
+                parents.Select(p => kept.IndexOf(p)).ToArray(), path.ToArray(), delay.ToArray(), kept.Select(ch => axonClear[ch]).ToArray());
 
             return new NeuronMorphology(unit.Home, unit.Group, unit.Peaks.Length, soma, somaRow, somaCol, fp.Amplitude[soma],
                 fp.Amplitude[soma] / fp.Noise[soma], somaChannels.ToArray(), kept.ToArray(), parents.ToArray(), path.ToArray(), delay.ToArray(),
@@ -625,6 +683,43 @@ namespace MorphologyReconstruction
                 + z * ((5 * z2 + 16) * z2 + 3) / (96 * v * v)
                 + z * (((3 * z2 + 19) * z2 + 17) * z2 - 15) / (384 * v * v * v)
                 + z * ((((79 * z2 + 776) * z2 + 1482) * z2 - 1920) * z2 - 945) / (92160 * v * v * v * v);
+        }
+
+        /// <summary>Shortest straight distance between two axon electrodes whose delays give a slope, electrodes.</summary>
+        public const double MinPairDistance = 2;
+
+        /// <summary>
+        /// Electrodes per ms along an axon tree: the median, over pairs of electrodes one of which
+        /// the spike reaches through the other (an ancestor in the tree) and at least
+        /// <see cref="MinPairDistance"/> apart, of their straight distance over their delay
+        /// (Theil–Sen). The straight distance, unlike the path from electrode to electrode, does
+        /// not zigzag around the axon running between the electrodes. Only electrodes marked
+        /// <paramref name="use"/> count. NaN as <see cref="Velocity"/>.
+        /// </summary>
+        /// <param name="rows">row of each electrode</param>
+        /// <param name="cols">column of each electrode</param>
+        /// <param name="parents">index of each one's parent, -1 for the soma</param>
+        /// <param name="path">path from the soma, electrodes</param>
+        /// <param name="delayMs">delay after the soma, ms</param>
+        /// <param name="use">which electrodes count</param>
+        public static double TreeVelocity(double[] rows, double[] cols, int[] parents, double[] path, double[] delayMs, bool[] use)
+        {
+            int[] idx = Enumerable.Range(0, rows.Length).Where(i => use[i]).ToArray();
+            if (idx.Length < 3 || idx.Max(i => path[i]) - idx.Min(i => path[i]) < MinVelocitySpan) { return double.NaN; }
+            var slopes = new List<double>();
+            foreach (int j in idx)
+            {
+                for (int a = parents[j]; a >= 0; a = parents[a])
+                {
+                    if (!use[a]) { continue; }
+                    double d = Math.Sqrt((rows[j] - rows[a]) * (rows[j] - rows[a]) + (cols[j] - cols[a]) * (cols[j] - cols[a]));
+                    if (d >= MinPairDistance) { slopes.Add((delayMs[j] - delayMs[a]) / d); }
+                }
+            }
+            if (slopes.Count == 0) { return double.NaN; }
+            slopes.Sort();
+            double median = slopes.Count % 2 == 1 ? slopes[slopes.Count / 2] : (slopes[slopes.Count / 2 - 1] + slopes[slopes.Count / 2]) / 2;
+            return median > 0 ? 1 / median : double.NaN;
         }
 
         /// <summary>Shortest span of path lengths a velocity is measured over, electrodes.</summary>

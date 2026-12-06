@@ -91,7 +91,7 @@ namespace MorphologyReconstruction
             Field("Fewest spikes", "Units with fewer spikes are not reconstructed.", nudMinSpikes);
             Field("Most spikes averaged", "At most this many spikes of a unit are averaged, spread over the recording.", nudMaxSpikes);
             Field("Radius, electrodes", "Footprints are averaged within this many electrodes of the unit's own; 0: the whole array.", nudRadius);
-            Field("Axon gap, electrodes", "An axon electrode farther than this from all reached before is taken for noise; 0: any gap. On a coarse array set 0.", nudGap);
+            Field("Axon gap, electrodes", "An axon electrode farther than this from the soma and from every other axon electrode is taken for noise; 0: any gap. On a coarse array set 0.", nudGap);
             Field("Block rows", "Rows of a block of electrodes holding a culture of its own (separate wells): no neuron is followed into another block; 0: one culture.", nudBlockRows);
             Field("Block columns", "Columns of such a block; 0: one culture.", nudBlockCols);
             Field("Pitch, µm", "Distance between neighbouring electrodes, to show lengths in µm and velocities in m/s; 0: unknown, electrode units only.", nudPitch);

@@ -44,6 +44,54 @@ namespace BrainComputer.Tests
         }
 
         [Fact]
+        public void RichMorphology_AxonAndVelocity()
+        {
+            // Branched axons, dendrites, an initial segment, velocities that differ and network
+            // bursts; the spikes split by neuron, as a classification would.
+            var s = Spread with { BranchesPerMm = 2, Dendrites = 4, AisLengthUm = 40, VelocitySpread = 0.3, BurstRateHz = 1 };
+            SimulatedRecording rec = SpikeSimulator.Record(s, null, CancellationToken.None);
+            var r = new ReconstructionSettings();
+            SpikeInput input = MorphologyReconstructor.InputOf(rec, rec.Truth.Channels, rec.Truth.Peaks, rec.Truth.Units, r);
+            MorphologyScore score = MorphologyScore.Compare(rec.Morphology, Reconstructor.Reconstruct(input, r, null, CancellationToken.None).Neurons);
+            output.WriteLine(score.ToString());
+            Assert.Equal(s.Neurons, score.Matched);
+            Assert.Equal(0, score.Extra);
+            Assert.True(score.AxonPrecision > 0.9, $"axon precision {score.AxonPrecision:P0}");
+            Assert.True(score.AxonRecall > 0.9, $"axon recall {score.AxonRecall:P0}");
+            Assert.True(score.WithVelocity >= 3 && score.VelocityError < 0.05, $"velocity error {score.VelocityError:P0} on {score.WithVelocity}");
+        }
+
+        [Fact]
+        public void StrongAxon_VelocityNotOverstatedByElectrodesBesideIt()
+        {
+            // Electrodes beside a strong axon see it too; the path through them zigzags.
+            var (_, score) = Run(Spread with { AxonAmplitudeUv = 100 });
+            Assert.True(score.WithVelocity >= 5 && score.VelocityError < 0.05, $"velocity error {score.VelocityError:P0} on {score.WithVelocity}");
+            Assert.True(score.AxonPrecision > 0.75, $"axon precision {score.AxonPrecision:P0}");
+        }
+
+        [Fact]
+        public void TreeVelocity_StraightDistanceAlongTheTree()
+        {
+            // Electrodes zigzag around a straight axon along the row, 2 electrodes per ms: the
+            // path through them is longer, the straight distance is not.
+            double[] rows = { 0, 1, 0, 1, 0, 1 }, cols = { 1, 2, 3, 4, 5, 6 };
+            int[] parents = { -1, 0, 1, 2, 3, 4 };
+            double[] path = new double[6], delay = cols.Select(c => c / 2).ToArray();
+            for (int i = 1; i < 6; ++i) { path[i] = path[i - 1] + Math.Sqrt(2); }
+            double v = Reconstructor.TreeVelocity(rows, cols, parents, path, delay, Enumerable.Repeat(true, 6).ToArray());
+            Assert.InRange(v, 2, 2.2);
+            Assert.True(Reconstructor.Velocity(path, delay) > 2.7);
+            // Pairs on different branches do not count: two branches, each 2 el/ms.
+            double[] r2 = { 0, 0, 0, 1, 2, 3 }, c2 = { 1, 2, 3, 0, 0, 0 };
+            int[] p2 = { -1, 0, 1, -1, 3, 4 };
+            double[] d2 = { 0.5, 1, 1.5, 0.5, 1, 1.5 };
+            // The paths from the soma span the 3 electrodes a velocity needs.
+            Assert.Equal(2, Reconstructor.TreeVelocity(r2, c2, p2, new double[] { 1, 2, 4, 1, 2, 4 }, d2, Enumerable.Repeat(true, 6).ToArray()), 6);
+            Assert.True(double.IsNaN(Reconstructor.TreeVelocity(rows, cols, parents, path, delay, new bool[6])));
+        }
+
+        [Fact]
         public void Search_FollowsAnAxonLargeEnoughOnEachSpike()
         {
             // An axon spike of 100 µV is 10 noise levels: seen on single spikes.

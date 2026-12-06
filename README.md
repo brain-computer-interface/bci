@@ -98,16 +98,23 @@ given in µm and m/s.
 - **Soma.** The electrode with the largest average; its position between electrodes is the
   centre of that electrode and its neighbours, weighted by the soma's share of each one's
   signal.
-- **Axon.** On every electrode the soma's waveform, scaled to fit, is taken away; a spike left
-  later than the soma's is the axon's. The more electrodes and samples are searched, the
-  more noise would pass a fixed threshold by chance, so the axon's threshold rises with them
-  (Bonferroni, Student's t): about 0.05 chance electrodes per neuron on any array. In order
-  of their delay, axon electrodes join the nearest one reached before, which makes a tree;
-  an electrode more than 3 electrodes from all of them is taken for noise (on a coarse
-  array, set the gap to 0). The conduction velocity is the median slope of path length over
-  delay (Theil–Sen), from the electrodes where the axon's spike is larger than what remains
-  of the soma's, on axons that span at least 3 electrodes. With no pitch given, the window
-  shows what pitch the median velocity would give at 0.3–0.5 m/s.
+- **Axon.** On every electrode the soma's waveform and its slope, scaled to fit, are taken
+  away; the slope absorbs a soma spike that arrives up to 0.1 ms earlier or later, as one
+  mixed with the initial segment's or the dendrites' does. A spike left later than the
+  soma's, and at least a quarter of the soma's spike on that electrode, is the axon's. The
+  more electrodes and samples are searched, the more noise would pass a fixed threshold by
+  chance, so the axon's threshold rises with them (Bonferroni, Student's t): about 0.05
+  chance electrodes per neuron on any array. An electrode whose neighbour sees the same
+  spike at the same time three times larger lies beside the axon, not on it, and is left
+  out. An electrode more than 3 electrodes from the soma and from every other axon
+  electrode is taken for noise (on a coarse array, set the gap to 0). In order of their
+  delay, axon electrodes join the nearest one reached before, which makes a tree. The
+  conduction velocity is the median, over pairs of electrodes on one branch at least 2
+  electrodes apart, of their straight distance over their delay (Theil–Sen); the straight
+  distance does not zigzag through the electrodes around the axon as the path does. It
+  uses the electrodes where the axon's spike is larger than what remains of the soma's, on
+  axons that span at least 3 electrodes. With no pitch given, the window shows what pitch
+  the median velocity would give at 0.3–0.5 m/s.
 - **Large arrays.** Units are averaged in batches that fit in 512 MB, and a neuron keeps the
   averages of its electrodes above the threshold only.
 - **Merging.** A neuron is detected near its soma and along its axon; units whose somata lie
@@ -135,7 +142,9 @@ axons and dendrites in gray.
 On the simulator (16×16 electrodes, 42 µm, 10 neurons, spikes found by the RMS detector),
 every neuron was found once; the soma was 0.2 electrodes from the true one (the nearest
 electrode alone is 0.45 off), 98 % of the axon electrodes lay on the true axon, and the
-velocity was within 4 % (it reads slightly high, as the path through the electrodes zigzags).
+velocity was within 2 %. With branched axons, dendrites, an initial segment, velocities
+differing by ±30 % and network bursts (spikes split by neuron), 97 % of the axon electrodes
+were right, 97 % of the true ones were found, and the velocity was within 1 %.
 With 20 µV axon spikes against 10 µV of noise the search on each spike found no axon; with
 100 µV and a threshold of 3σ it found 73 % of the axon electrodes, 95 % of them right.
 
