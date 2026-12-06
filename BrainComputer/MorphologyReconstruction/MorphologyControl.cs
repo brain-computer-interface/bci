@@ -17,6 +17,11 @@ namespace MorphologyReconstruction
 
         private readonly ComboBox cbDetector = new() { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill };
         private readonly CheckBox cbGroups = new() { Text = "Split electrodes by the classification", AutoSize = true, Checked = true };
+        private readonly ComboBox cbMethod = new() { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill };
+        private readonly NumericUpDown nudChance = Number(0, 100, 2, 0.05m);
+        private readonly NumericUpDown nudStep = Number(0.05m, 10, 2, 0.5m);
+        private readonly NumericUpDown nudNeighbours = Number(1, 10, 0, 1);
+        private readonly NumericUpDown nudReach = Number(1, 100, 0, 50);
         private readonly NumericUpDown nudBefore = Number(0, 20, 1, 2);
         private readonly NumericUpDown nudAfter = Number(0.5m, 30, 1, 5);
         private readonly NumericUpDown nudHighPass = Number(0, 5000, 0, 300);
@@ -32,6 +37,7 @@ namespace MorphologyReconstruction
         private readonly Button btRun = new() { Text = "Reconstruct", AutoSize = true };
         private readonly Button btCancel = new() { Text = "Cancel", AutoSize = true, Enabled = false };
         private readonly Button btSave = new() { Text = "Save neurons...", AutoSize = true, Enabled = false };
+        private readonly Button btTruth = new() { Text = "Compare with truth...", AutoSize = true, Enabled = false };
         private readonly ProgressBar pbProgress = new() { Dock = DockStyle.Fill, Height = 16 };
         private readonly Label lbInfo = new() { AutoSize = true, MaximumSize = new Size(320, 0) };
         private readonly ListBox lbxNeurons = new() { Dock = DockStyle.Fill, IntegralHeight = false };
@@ -43,6 +49,8 @@ namespace MorphologyReconstruction
         private ReconstructionResult? _result;
         private IDetectedSpikes? _resultDetector;
         private ScottPlot.Panels.ColorBar? _colorBar;
+        private MorphologyTruth? _truth;
+        private MorphologyScore? _score;
 
         public MorphologyControl()
         {
@@ -69,10 +77,17 @@ namespace MorphologyReconstruction
             Row(Caption("Spikes of"));
             Row(cbDetector);
             Row(cbGroups);
+            Row(Caption("Method"));
+            Row(cbMethod);
             Field("Window before, ms", "Footprint window before the trigger spike: the soma may fire before an axon spike a detector caught.", nudBefore);
             Field("Window after, ms", "Footprint window after the trigger spike: how far along the axon the spike is followed.", nudAfter);
             Field("High-pass, Hz", "Zero-phase high-pass of the signal averaged; 0: none.", nudHighPass);
-            Field("Threshold, σ", "An electrode belongs to the footprint when its average exceeds this many noise levels of the average. The axon's threshold rises above it on large arrays.", nudThreshold);
+            Field("Threshold, σ", "Footprint: an electrode belongs to it when its average exceeds this many noise levels of the average; the axon's threshold rises above it on large arrays unless 'Chance axon electrodes' is 0.\n" +
+                "Search on each spike: a neighbour joins when its signal exceeds this many noise levels of that electrode.", nudThreshold);
+            Field("Chance axon electrodes", "Footprint: electrodes per neuron taken for axon by chance that are accepted, on average. The more electrodes searched, the higher the axon's threshold has to be for that, so on a large array it is well above 'Threshold'. 0: the threshold stays 'Threshold' however large the array, and more noise passes for axon.", nudChance);
+            Field("Step, ms", "Search on each spike: a neighbour joins when it exceeds the threshold within this time of the electrode it is reached from, either side.", nudStep);
+            Field("Neighbours, electrodes", "Search on each spike: electrodes within this many rows and columns are neighbours (1: the 8 around).", nudNeighbours);
+            Field("Reached on, % of spikes", "Search on each spike: an electrode belongs to the neuron when the search reaches it on at least this share of the unit's spikes. Low values let other neurons firing at the same time (network bursts) in.", nudReach);
             Field("Fewest spikes", "Units with fewer spikes are not reconstructed.", nudMinSpikes);
             Field("Most spikes averaged", "At most this many spikes of a unit are averaged, spread over the recording.", nudMaxSpikes);
             Field("Radius, electrodes", "Footprints are averaged within this many electrodes of the unit's own; 0: the whole array.", nudRadius);
@@ -83,6 +98,8 @@ namespace MorphologyReconstruction
             var buttons = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, WrapContents = false };
             buttons.Controls.AddRange(new Control[] { btRun, btCancel, btSave });
             Row(buttons);
+            Row(btTruth);
+            tips.SetToolTip(btTruth, "Load the true morphology the simulator saved ('Save morphology...'): how far the reconstruction is from it; the true somata and axons are drawn in gray.");
             Row(pbProgress);
             Row(lbInfo);
             Row(Caption("Map shows"));
@@ -123,16 +140,31 @@ namespace MorphologyReconstruction
                 ControlsUI.WindowLimits.SetMinimumOfWindow(this, new Size(width, height));
             }
 
-            cbMap.Items.AddRange(new object[] { "Amplitude (log)", "Latency" });
+            cbMap.Items.AddRange(new object[] { "Amplitude (log)", "Latency", "Reached, % of spikes" });
             cbMap.SelectedIndex = 0;
+            cbMethod.Items.AddRange(new object[] { "Spike-triggered footprint", "Search on each spike (breadth-first)" });
+            cbMethod.SelectedIndex = 0;
+            cbMethod.SelectedIndexChanged += (s, e) => MethodFields();
+            MethodFields();
             cbMap.SelectedIndexChanged += (s, e) => ShowNeuron();
             nudPitch.ValueChanged += (s, e) => { if (_result != null) { ShowResult(keepSelection: true); } };
             cbDetector.SelectedIndexChanged += (s, e) => GroupsAvailable();
             btRun.Click += async (s, e) => await RunAsync();
             btCancel.Click += (s, e) => _cts?.Cancel();
             btSave.Click += (s, e) => Save();
+            btTruth.Click += (s, e) => LoadTruth();
             lbxNeurons.SelectedIndexChanged += (s, e) => ShowNeuron();
             ShowNeuron();
+        }
+
+        private bool Propagation => cbMethod.SelectedIndex == 1;
+
+        /// <summary>Only the fields of the method chosen are open.</summary>
+        private void MethodFields()
+        {
+            nudChance.Increment = 0.05m;
+            nudChance.Enabled = nudGap.Enabled = !Propagation;
+            nudStep.Enabled = nudNeighbours.Enabled = nudReach.Enabled = Propagation;
         }
 
         /// <summary>Detectors to choose from.</summary>
@@ -188,7 +220,8 @@ namespace MorphologyReconstruction
                 _result = null;
                 _resultDetector = null;
                 lbxNeurons.Items.Clear();
-                btSave.Enabled = false;
+                btSave.Enabled = btTruth.Enabled = false;
+                _score = null;
                 lbInfo.Text = "The detector's spikes changed: reconstruct again.";
                 ShowNeuron();
             }
@@ -208,6 +241,11 @@ namespace MorphologyReconstruction
             BlockRows = (int)nudBlockRows.Value,
             BlockCols = (int)nudBlockCols.Value,
             UseGroups = cbGroups.Enabled && cbGroups.Checked,
+            FalseAxonElectrodes = (double)nudChance.Value,
+            Method = Propagation ? ReconstructionMethod.Propagation : ReconstructionMethod.Footprint,
+            StepMs = (double)nudStep.Value,
+            NeighbourElectrodes = (int)nudNeighbours.Value,
+            ReachShare = (double)nudReach.Value / 100,
         };
 
         private async Task RunAsync()
@@ -290,6 +328,13 @@ namespace MorphologyReconstruction
             int withAxon = r.Morphologies.Count(n => n.AxonChannels.Length > 0);
             int withVelocity = r.Morphologies.Count(n => double.IsFinite(n.VelocityElectrodesPerMs));
             info.AppendFormat(CultureInfo.CurrentCulture, " Axon seen in {0}, velocity measured in {1}.", withAxon, withVelocity);
+            double[] thresholds = r.Morphologies.Select(n => n.AxonThresholdSigma).Where(double.IsFinite).ToArray();
+            if (r.Settings.Method == ReconstructionMethod.Footprint && thresholds.Length > 0 && thresholds.Max() > r.Settings.ThresholdSigma + 0.05)
+            {
+                info.AppendFormat(CultureInfo.CurrentCulture,
+                    " The axon's threshold was {0:0.0}–{1:0.0}σ, raised above {2:0.#}σ for the electrodes searched ('Chance axon electrodes' 0 keeps it at {2:0.#}σ).",
+                    thresholds.Min(), thresholds.Max(), r.Settings.ThresholdSigma);
+            }
             double median = r.MedianVelocity;
             if (double.IsFinite(median))
             {
@@ -300,6 +345,9 @@ namespace MorphologyReconstruction
                         SlowMps, FastMps, ReconstructionResult.PitchFor(SlowMps, median), ReconstructionResult.PitchFor(FastMps, median));
                 }
             }
+            if (_truth != null && (_truth.Rows != r.Rows || _truth.Cols != r.Cols)) { _truth = null; }
+            _score = _truth == null ? null : MorphologyScore.Compare(_truth, r.Neurons);
+            if (_score != null) { info.Append(Environment.NewLine).Append("Against the truth: ").Append(_score.Summary); }
             lbInfo.Text = info.ToString();
 
             lbxNeurons.Items.Clear();
@@ -312,7 +360,59 @@ namespace MorphologyReconstruction
                     i + 1, n.SomaRow, n.SomaCol, n.AmplitudeUv, n.Spikes, LengthText(n.AxonLength), VelocityText(n.VelocityElectrodesPerMs))));
             }
             lbxNeurons.SelectedIndex = keepSelection && selected >= 0 && selected < lbxNeurons.Items.Count ? selected : 0;
-            btSave.Enabled = true;
+            btSave.Enabled = btTruth.Enabled = true;
+        }
+
+        /// <summary>Load a true morphology and compare the reconstruction with it.</summary>
+        private void LoadTruth()
+        {
+            if (_result is not { } r) { return; }
+            try
+            {
+                using var ofd = new OpenFileDialog { Filter = "Morphology (*.json)|*.json|All files (*.*)|*.*" };
+                if (ofd.ShowDialog(this) != DialogResult.OK) { return; }
+                MorphologyTruth truth;
+                using (FileStream stream = File.OpenRead(ofd.FileName)) { truth = MorphologyTruth.Load(stream); }
+                if (truth.Rows != r.Rows || truth.Cols != r.Cols)
+                {
+                    MessageBox.Show(this, $"The morphology is of a {truth.Rows}×{truth.Cols} array, the recording {r.Rows}×{r.Cols}.", "Compare with truth",
+                        MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
+                _truth = truth;
+                if (truth.PitchUm > 0 && nudPitch.Value == 0) { nudPitch.Value = Math.Min(nudPitch.Maximum, (decimal)truth.PitchUm); }
+                ShowResult(keepSelection: true);
+                MessageBox.Show(this, _score!.ToString(), "Compare with truth", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, "Compare with truth", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        /// <summary>A true neuron in gray: its axon and dendrites as lines, its soma as an open circle.</summary>
+        private static void DrawTrue(ScottPlot.Plot plot, TrueNeuron t)
+        {
+            void Tree(TreePoints tree, float width)
+            {
+                int i = 0;
+                while (i < tree.Count)
+                {
+                    // A chain: points each growing from the one before.
+                    var xs = new List<double>();
+                    var ys = new List<double>();
+                    int p = tree.Parents[i];
+                    if (p < 0) { xs.Add(t.SomaCol); ys.Add(t.SomaRow); } else { xs.Add(tree.Cols[p]); ys.Add(tree.Rows[p]); }
+                    do { xs.Add(tree.Cols[i]); ys.Add(tree.Rows[i]); ++i; } while (i < tree.Count && tree.Parents[i] == i - 1);
+                    var line = plot.Add.ScatterLine(xs.ToArray(), ys.ToArray());
+                    line.Color = ScottPlot.Colors.Gray.WithAlpha(0.8);
+                    line.LineWidth = width;
+                }
+            }
+            Tree(t.Axon, 1.5f);
+            Tree(t.Dendrites, 1);
+            var soma = plot.Add.Marker(t.SomaCol, t.SomaRow, ScottPlot.MarkerShape.OpenCircle, 14);
+            soma.Color = ScottPlot.Colors.Gray;
         }
 
         private sealed record NeuronItem(NeuronMorphology Neuron, string Text)
@@ -342,12 +442,15 @@ namespace MorphologyReconstruction
             {
                 Footprint fp = n.Footprint;
                 bool latency = cbMap.SelectedIndex == 1;
+                // Reach: every electrode the search reached at all, the neuron's and the rest.
+                bool reach = cbMap.SelectedIndex == 2 && n.Reached != null;
                 var values = new double[r.Rows, r.Cols];
                 bool any = false;
                 for (int ch = 0; ch < values.Length; ++ch)
                 {
                     double v = double.NaN;
-                    if (fp.Significant[ch]) { v = latency ? fp.LatencyMs[ch] - fp.LatencyMs[n.SomaChannel] : Math.Log10(fp.Amplitude[ch]); }
+                    if (reach) { if (n.Reached![ch] > 0) { v = 100 * n.Reached[ch]; } }
+                    else if (fp.Significant[ch]) { v = latency ? fp.LatencyMs[ch] - fp.LatencyMs[n.SomaChannel] : Math.Log10(fp.Amplitude[ch]); }
                     values[ch / r.Cols, ch % r.Cols] = v;
                     any |= double.IsFinite(v);
                 }
@@ -357,11 +460,22 @@ namespace MorphologyReconstruction
                     hm.FlipVertically = true;
                     hm.Colormap = new ScottPlot.Colormaps.Turbo();
                     _colorBar = map.Add.ColorBar(hm);
-                    _colorBar.Label = latency ? "Latency after the soma, ms" : "log₁₀ amplitude, µV";
+                    _colorBar.Label = reach ? "Reached, % of spikes" : latency ? "Latency after the soma, ms" : "log₁₀ amplitude, µV";
+                }
+                if (_truth != null)
+                {
+                    TrueNeuron? near = _truth.Neurons.MinBy(t => Math.Pow(t.SomaRow - n.SomaRow, 2) + Math.Pow(t.SomaCol - n.SomaCol, 2));
+                    if (near != null && Math.Sqrt(Math.Pow(near.SomaRow - n.SomaRow, 2) + Math.Pow(near.SomaCol - n.SomaCol, 2)) <= MorphologyScore.SomaMatch)
+                    {
+                        DrawTrue(map, near);
+                    }
                 }
                 DrawNeuron(map, r, n, ScottPlot.Colors.Black, 2);
-                map.Title(string.Format(CultureInfo.CurrentCulture, "Footprint: soma R {0:0.0} C {1:0.0}, electrodes above {2:0.#}σ",
-                    n.SomaRow, n.SomaCol, r.Settings.ThresholdSigma));
+                map.Title(r.Settings.Method == ReconstructionMethod.Propagation
+                    ? string.Format(CultureInfo.CurrentCulture, "Search: soma R {0:0.0} C {1:0.0}, electrodes above {2:0.#}σ on {3:P0} of spikes",
+                        n.SomaRow, n.SomaCol, r.Settings.ThresholdSigma, r.Settings.ReachShare)
+                    : string.Format(CultureInfo.CurrentCulture, "Footprint: soma R {0:0.0} C {1:0.0}, electrodes above {2:0.#}σ, axon above {3:0.#}σ",
+                        n.SomaRow, n.SomaCol, r.Settings.ThresholdSigma, n.AxonThresholdSigma));
 
                 if (n.AxonChannels.Length > 0)
                 {
@@ -390,6 +504,7 @@ namespace MorphologyReconstruction
             }
             else
             {
+                foreach (TrueNeuron t in _truth?.Neurons ?? Array.Empty<TrueNeuron>()) { DrawTrue(map, t); }
                 for (int i = 0; i < r.Morphologies.Count; ++i) { DrawNeuron(map, r, r.Morphologies[i], palette.GetColor(i % 10), 2); }
                 map.Title(string.Format(CultureInfo.CurrentCulture, "{0} neurons: somata and axons", r.Morphologies.Count));
                 double[] v = r.Morphologies.Select(m => m.VelocityElectrodesPerMs).Where(double.IsFinite).ToArray();

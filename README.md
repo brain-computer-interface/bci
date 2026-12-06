@@ -116,12 +116,28 @@ given in µm and m/s.
 - **Separate wells.** When the array is divided into wells, each with its own culture, a block size (rows × columns) keeps every footprint
   within its own block.
 
-The neurons can be saved to CSV.
+The window shows the axon's threshold each neuron was searched with; *Chance axon
+electrodes* = 0 keeps it at the threshold entered, however large the array.
+
+A second method, **search on each spike**, is a breadth-first search: from the unit's
+electrode at the spike's trough, every neighbour whose signal exceeds the threshold (in noise
+levels of that electrode) within ±0.5 ms of the electrode it is reached from joins, at the
+time of its extremum, and the search goes on from there. Electrodes reached on at least half
+of the unit's spikes make the neuron: the largest is the soma, those reached later the axon,
+each hanging from the electrode it was most often reached from. The map can show on what
+share of the spikes each electrode was reached. It needs an axon spike well above the noise
+of one spike; the footprint method finds weaker axons, since averaging lowers the noise.
+
+The neurons can be saved to CSV. *Compare with truth...* loads the true morphology the
+simulator saved, reports how far the reconstruction is from it, and draws the true somata,
+axons and dendrites in gray.
 
 On the simulator (16×16 electrodes, 42 µm, 10 neurons, spikes found by the RMS detector),
 every neuron was found once; the soma was 0.2 electrodes from the true one (the nearest
 electrode alone is 0.45 off), 98 % of the axon electrodes lay on the true axon, and the
 velocity was within 4 % (it reads slightly high, as the path through the electrodes zigzags).
+With 20 µV axon spikes against 10 µV of noise the search on each spike found no axon; with
+100 µV and a threshold of 3σ it found 73 % of the axon electrodes, 95 % of them right.
 
 ### Network activity
 
@@ -162,8 +178,8 @@ Tests generate small synthetic BRW files, so no real recordings are needed.
 | `SpikeDetectorRMS`, `SpikeDetectorEmphasizer`, `SpikeDetectorFIR` | Spike detector plugins |
 | `SignalFilters` | IIR / FIR filter design and filtering (`FilterSpec` → `SignalFilter`) |
 | `SpikeClustering` | Spike classification plugin (PCA / wavelet features, k-means) |
-| `MorphologyReconstruction` | Morphology reconstruction plugin (soma and axon from spike-triggered footprints) |
-| `DeviceSimulator` | Device plugin that records synthetic spikes with known times, for testing detectors; either neurons of each electrode, or neurons placed over the array with a soma and an axon of known conduction velocity |
+| `MorphologyReconstruction` | Morphology reconstruction plugin (soma and axon from spike-triggered footprints, or by a search on each spike), and its score against a true morphology |
+| `DeviceSimulator` | Device plugin that records synthetic spikes with known times, for testing detectors; either neurons of each electrode, or neurons placed over the array with a soma, an axon of known conduction velocity (optionally branched, with an initial segment), dendrites and network bursts; it saves their true morphology as JSON |
 | `BrainComputer.Tests` | Unit tests |
 
 ## Class diagrams

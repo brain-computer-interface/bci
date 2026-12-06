@@ -3,9 +3,35 @@ using NeuroInterfaces;
 
 namespace MorphologyReconstruction
 {
+    /// <summary>How the neurons are found.</summary>
+    public enum ReconstructionMethod
+    {
+        /// <summary>The average signal around a unit's spikes (<see cref="Reconstructor"/>).</summary>
+        Footprint,
+
+        /// <summary>Breadth-first search from electrode to electrode on each spike (<see cref="PropagationSearch"/>).</summary>
+        Propagation,
+    }
+
     /// <summary>Reconstruction parameters.</summary>
     public sealed record ReconstructionSettings
     {
+        /// <summary>How the neurons are found.</summary>
+        public ReconstructionMethod Method { get; init; } = ReconstructionMethod.Footprint;
+
+        /// <summary>
+        /// Search on each spike (<see cref="ReconstructionMethod.Propagation"/>): a neighbour
+        /// joins when it exceeds the threshold within this time of the electrode it is reached
+        /// from, either side, ms.
+        /// </summary>
+        public double StepMs { get; init; } = 0.5;
+
+        /// <summary>Search on each spike: neighbours are the electrodes within this many rows and columns.</summary>
+        public int NeighbourElectrodes { get; init; } = 1;
+
+        /// <summary>Search on each spike: an electrode belongs to the neuron when the search reaches it on at least this share of its spikes.</summary>
+        public double ReachShare { get; init; } = 0.5;
+
         /// <summary>Footprint window before the trigger spike, ms: the soma can fire before the axon spike a detector caught.</summary>
         public double BeforeMs { get; init; } = 2;
 
@@ -77,15 +103,21 @@ namespace MorphologyReconstruction
             if (!(MaxGapElectrodes >= 0)) { throw new ArgumentOutOfRangeException(nameof(MaxGapElectrodes), "Largest gap must not be negative."); }
             if (BlockRows < 0 || BlockCols < 0) { throw new ArgumentOutOfRangeException(nameof(BlockRows), "Block size must not be negative."); }
             if (!(SameNeuronShare > 0 && SameNeuronShare <= 1)) { throw new ArgumentOutOfRangeException(nameof(SameNeuronShare), "Share must be in (0, 1]."); }
+            if (!(StepMs > 0 && StepMs <= 10)) { throw new ArgumentOutOfRangeException(nameof(StepMs), "Step must be in (0, 10] ms."); }
+            if (NeighbourElectrodes is < 1 or > 10) { throw new ArgumentOutOfRangeException(nameof(NeighbourElectrodes), "Neighbours must be within 1..10 electrodes."); }
+            if (!(ReachShare > 0 && ReachShare <= 1)) { throw new ArgumentOutOfRangeException(nameof(ReachShare), "Share of spikes must be in (0, 1]."); }
         }
 
-        /// <summary>E.g. "footprint −2..5 ms, high-pass 300 Hz, threshold 5σ, 30..300 spikes".</summary>
+        /// <summary>E.g. "spike-triggered footprint −2..5 ms, high-pass 300 Hz, threshold 5σ, 30..300 spikes".</summary>
         public override string ToString() => string.Format(CultureInfo.InvariantCulture,
-            "spike-triggered footprint −{0:0.##}..{1:0.##} ms, {2}, threshold {3:0.##}σ, {4}..{5} spikes per unit{6}{7}{8}",
+            "{9} −{0:0.##}..{1:0.##} ms, {2}, threshold {3:0.##}σ, {4}..{5} spikes per unit{6}{7}{8}",
             BeforeMs, AfterMs, HighPassHz > 0 ? $"zero-phase high-pass {HighPassHz:0.#} Hz" : "no filter", ThresholdSigma, MinSpikes, MaxSpikes,
             RadiusElectrodes > 0 ? $", within {RadiusElectrodes} electrodes" : "",
             BlockRows > 0 && BlockCols > 0 ? $", cultures of {BlockRows}×{BlockCols} electrodes" : "",
-            UseGroups ? ", units by classification" : "");
+            UseGroups ? ", units by classification" : "",
+            Method == ReconstructionMethod.Propagation
+                ? $"search on each spike (step ±{StepMs:0.##} ms, neighbours within {NeighbourElectrodes}, reached on {ReachShare:P0} of spikes), window"
+                : "spike-triggered footprint");
     }
 
     /// <summary>Spikes to reconstruct from.</summary>
@@ -137,6 +169,15 @@ namespace MorphologyReconstruction
     {
         /// <summary>Path from the soma to the farthest axon electrode, electrodes.</summary>
         public double AxonLength => AxonPath.Length == 0 ? 0 : AxonPath.Max();
+
+        /// <summary>
+        /// Threshold the axon was found with, noise levels: raised above the settings' on a large
+        /// array (<see cref="Reconstructor.AxonThreshold"/>).
+        /// </summary>
+        public double AxonThresholdSigma { get; init; } = double.NaN;
+
+        /// <summary>Share of the unit's spikes on which each channel was reached (search on each spike); null otherwise.</summary>
+        public double[]? Reached { get; init; }
     }
 
     /// <summary>Result of a reconstruction.</summary>
@@ -202,12 +243,13 @@ namespace MorphologyReconstruction
         private const int Chunk = 1 << 20;
 
         /// <summary>A unit: the spikes of one electrode (and group).</summary>
-        private sealed record Unit(int Home, int Group, long[] Peaks, long[] Averaged);
+        internal sealed record Unit(int Home, int Group, long[] Peaks, long[] Averaged);
 
         /// <summary>Reconstruct.</summary>
         public static ReconstructionResult Reconstruct(SpikeInput input, ReconstructionSettings s, IProgress<int>? progress, CancellationToken cancel)
         {
             s.Validate();
+            if (s.Method == ReconstructionMethod.Propagation) { return PropagationSearch.Reconstruct(input, s, progress, cancel); }
             int channels = input.Rows * input.Cols;
             double fs = input.SamplingRate;
             int pre = (int)Math.Round(s.BeforeMs * fs / 1000), post = (int)Math.Round(s.AfterMs * fs / 1000);
@@ -280,7 +322,7 @@ namespace MorphologyReconstruction
         }
 
         /// <summary>Spikes grouped by electrode (and group), those with enough spikes; the spikes to average spread evenly over them.</summary>
-        private static Unit[] Units(SpikeInput input, ReconstructionSettings s)
+        internal static Unit[] Units(SpikeInput input, ReconstructionSettings s)
         {
             bool groups = s.UseGroups && input.Groups != null;
             return Enumerable.Range(0, input.Peaks.Length)
@@ -305,7 +347,7 @@ namespace MorphologyReconstruction
         /// <see cref="AlignS"/>: a detector may mark either phase of a spike, and averaging
         /// both would blur the footprint.
         /// </summary>
-        private static Unit AlignToTrough(Unit unit, SpikeInput input, double fs)
+        internal static Unit AlignToTrough(Unit unit, SpikeInput input, double fs)
         {
             int half = Math.Max(1, (int)Math.Round(AlignS * fs));
             var aligned = new long[unit.Averaged.Length];
@@ -325,7 +367,7 @@ namespace MorphologyReconstruction
         }
 
         /// <summary>Whether a unit of electrode <paramref name="home"/> is averaged on <paramref name="ch"/>.</summary>
-        private static bool Covered(SpikeInput input, ReconstructionSettings s, int home, int ch)
+        internal static bool Covered(SpikeInput input, ReconstructionSettings s, int home, int ch)
         {
             int hr = home / input.Cols, hc = home % input.Cols, r = ch / input.Cols, c = ch % input.Cols;
             if (!SameBlock(s, hr, hc, r, c)) { return false; }
@@ -416,7 +458,7 @@ namespace MorphologyReconstruction
         }
 
         /// <summary>Position of an extremum between samples, from the parabola through it and its neighbours.</summary>
-        private static double Peak(double[] w, int i)
+        internal static double Peak(double[] w, int i)
         {
             if (i <= 0 || i >= w.Length - 1) { return i; }
             double a = w[i - 1], b = w[i], c = w[i + 1];
@@ -529,7 +571,7 @@ namespace MorphologyReconstruction
 
             return new NeuronMorphology(unit.Home, unit.Group, unit.Peaks.Length, soma, somaRow, somaCol, fp.Amplitude[soma],
                 fp.Amplitude[soma] / fp.Noise[soma], somaChannels.ToArray(), kept.ToArray(), parents.ToArray(), path.ToArray(), delay.ToArray(),
-                velocity, Array.Empty<int>(), fp);
+                velocity, Array.Empty<int>(), fp) { AxonThresholdSigma = axonThreshold };
         }
 
         /// <summary>
@@ -618,7 +660,7 @@ namespace MorphologyReconstruction
         /// together, at the delay one's footprint shows on the other's electrode, are one neuron:
         /// it keeps the footprint with the best signal to noise.
         /// </summary>
-        private static List<NeuronMorphology> Merge(List<NeuronMorphology> found, Unit[] units, SpikeInput input, ReconstructionSettings s, double fs)
+        internal static List<NeuronMorphology> Merge(List<NeuronMorphology> found, Unit[] units, SpikeInput input, ReconstructionSettings s, double fs)
         {
             int n = found.Count, cols = input.Cols;
             var parent = Enumerable.Range(0, n).ToArray();

@@ -38,6 +38,9 @@ namespace DeviceSimulator
         /// <summary>Neurons placed over the array (<see cref="SimulatorSettings.Neurons"/>); empty otherwise.</summary>
         public IReadOnlyList<SimulatedNeuron> Neurons { get; }
 
+        /// <summary>The morphology of <see cref="Neurons"/>, to check a reconstruction against.</summary>
+        public MorphologyTruth Morphology => new(Settings.Rows, Settings.Cols, Settings.PitchUm, Neurons.Select(n => n.ToTruth()).ToArray());
+
         /// <inheritdoc />
         public uint R { get; set; }
 
@@ -117,28 +120,27 @@ namespace DeviceSimulator
     /// <param name="SomaRow">soma row</param>
     /// <param name="SomaCol">soma column</param>
     /// <param name="AmplitudeUv">trough amplitude right at the soma, µV</param>
-    /// <param name="AxonRows">rows of the axon's points, from the soma</param>
-    /// <param name="AxonCols">columns of the axon's points</param>
+    /// <param name="Axon">axon with its branches, from a point at the soma</param>
+    /// <param name="Dendrites">dendrites</param>
     /// <param name="VelocityElectrodesPerMs">conduction velocity, electrodes per ms</param>
+    /// <param name="AisLength">length of the axon initial segment, electrodes; 0 for none</param>
     public sealed record SimulatedNeuron(int Index, int Type, double SomaRow, double SomaCol, double AmplitudeUv,
-        double[] AxonRows, double[] AxonCols, double VelocityElectrodesPerMs)
+        TreePoints Axon, TreePoints Dendrites, double VelocityElectrodesPerMs, double AisLength)
     {
-        /// <summary>Axon length, electrodes.</summary>
-        public double AxonLength
-        {
-            get
-            {
-                double sum = 0;
-                for (int i = 1; i < AxonRows.Length; ++i)
-                {
-                    sum += Math.Sqrt(Math.Pow(AxonRows[i] - AxonRows[i - 1], 2) + Math.Pow(AxonCols[i] - AxonCols[i - 1], 2));
-                }
-                return sum;
-            }
-        }
+        /// <summary>Rows of the axon's points.</summary>
+        public double[] AxonRows => Axon.Rows;
+
+        /// <summary>Columns of the axon's points.</summary>
+        public double[] AxonCols => Axon.Cols;
+
+        /// <summary>Total length of the axon with its branches, electrodes.</summary>
+        public double AxonLength => Axon.TotalLength;
 
         /// <summary>Electrode nearest to the soma, for an array of <paramref name="cols"/> columns.</summary>
         public int SomaChannel(int cols) => (int)Math.Round(SomaRow) * cols + (int)Math.Round(SomaCol);
+
+        /// <summary>The neuron as a reconstruction is checked against.</summary>
+        public TrueNeuron ToTruth() => new(Index, Type, SomaRow, SomaCol, AmplitudeUv, VelocityElectrodesPerMs, Axon, Dendrites);
     }
 
     /// <summary>

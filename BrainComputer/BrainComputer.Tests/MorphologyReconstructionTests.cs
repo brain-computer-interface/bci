@@ -13,82 +13,15 @@ namespace BrainComputer.Tests
         };
 
         /// <summary>Reconstruction from the true spikes, and how far it is from the truth.</summary>
-        private (ReconstructionResult Result, Score Score) Run(SimulatorSettings s, ReconstructionSettings? r = null)
+        private (ReconstructionResult Result, MorphologyScore Score) Run(SimulatorSettings s, ReconstructionSettings? r = null)
         {
             SimulatedRecording rec = SpikeSimulator.Record(s, null, CancellationToken.None);
             r ??= new ReconstructionSettings();
             SpikeInput input = MorphologyReconstructor.InputOf(rec, rec.Truth.Channels, rec.Truth.Peaks, null, r);
             ReconstructionResult result = Reconstructor.Reconstruct(input, r, null, CancellationToken.None);
-            Score score = Compare(rec, result);
+            MorphologyScore score = MorphologyScore.Compare(rec.Morphology, result.Neurons);
             output.WriteLine(score.ToString());
             return (result, score);
-        }
-
-        private sealed record Score(int True, int Found, int Matched, double SomaError, double NearestError,
-            double VelocityError, int WithVelocity, double AxonPrecision, double AxonRecall, string Detail)
-        {
-            public override string ToString() =>
-                $"{Matched}/{True} matched, {Found} found; soma error {SomaError:0.00} el (nearest electrode {NearestError:0.00}); " +
-                $"velocity error {VelocityError:P0} on {WithVelocity}; axon electrodes precision {AxonPrecision:P0} recall {AxonRecall:P0}\n{Detail}";
-        }
-
-        /// <summary>
-        /// Pairs each true neuron with the reconstruction whose soma is nearest (within 1.5
-        /// electrodes). Axon electrodes: found ones within 0.75 electrodes of the true axon are
-        /// right; true ones are electrodes within 0.3 electrodes of it (beyond the soma's reach).
-        /// </summary>
-        private static Score Compare(SimulatedRecording rec, ReconstructionResult result)
-        {
-            int cols = (int)rec.C, rows = (int)rec.R;
-            var used = new HashSet<NeuronMorphology>();
-            var somaErr = new List<double>();
-            var nearErr = new List<double>();
-            var velErr = new List<double>();
-            int right = 0, foundAxon = 0, hit = 0, trueAxon = 0;
-            var detail = new System.Text.StringBuilder();
-            foreach (SimulatedNeuron t in rec.Neurons)
-            {
-                double Dist(double r, double c) => Math.Sqrt((r - t.SomaRow) * (r - t.SomaRow) + (c - t.SomaCol) * (c - t.SomaCol));
-                NeuronMorphology? n = result.Morphologies.Where(m => !used.Contains(m)).MinBy(m => Dist(m.SomaRow, m.SomaCol));
-                if (n == null || Dist(n.SomaRow, n.SomaCol) > 1.5)
-                {
-                    detail.AppendLine($"  true {t.Index} at ({t.SomaRow:0.0},{t.SomaCol:0.0}) amp {t.AmplitudeUv:0} not found");
-                    continue;
-                }
-                used.Add(n);
-                somaErr.Add(Dist(n.SomaRow, n.SomaCol));
-                nearErr.Add(Dist(n.SomaChannel / cols, n.SomaChannel % cols));
-                if (double.IsFinite(n.VelocityElectrodesPerMs))
-                {
-                    velErr.Add(Math.Abs(n.VelocityElectrodesPerMs / t.VelocityElectrodesPerMs - 1));
-                }
-                double ToAxon(int ch)
-                {
-                    double r = ch / cols, c = ch % cols, best = double.MaxValue;
-                    for (int j = 0; j < t.AxonRows.Length; ++j) { best = Math.Min(best, Math.Pow(t.AxonRows[j] - r, 2) + Math.Pow(t.AxonCols[j] - c, 2)); }
-                    return Math.Sqrt(best);
-                }
-                int ok = n.AxonChannels.Count(ch => ToAxon(ch) <= 0.75);
-                right += ok;
-                foundAxon += n.AxonChannels.Length;
-                var trueSet = Enumerable.Range(0, rows * cols).Where(ch => ToAxon(ch) <= 0.3
-                    && Math.Sqrt(Math.Pow(ch / cols - t.SomaRow, 2) + Math.Pow(ch % cols - t.SomaCol, 2)) > 1.5).ToArray();
-                trueAxon += trueSet.Length;
-                hit += trueSet.Count(ch => n.AxonChannels.Contains(ch));
-                detail.AppendLine($"  true {t.Index} at ({t.SomaRow:0.0},{t.SomaCol:0.0}) amp {t.AmplitudeUv:0} axon {t.AxonLength:0.0} el -> " +
-                    $"({n.SomaRow:0.0},{n.SomaCol:0.0}) amp {n.AmplitudeUv:0} snr {n.Snr:0} axon {n.AxonChannels.Length} el ({ok} right, " +
-                    $"{trueSet.Count(ch => n.AxonChannels.Contains(ch))}/{trueSet.Length} found) length {n.AxonLength:0.0} " +
-                    $"v {n.VelocityElectrodesPerMs:0.0} (true {t.VelocityElectrodesPerMs:0.0}) merged {n.MergedHomes.Length}");
-                foreach (int ch in n.AxonChannels.Where(ch => ToAxon(ch) > 0.75))
-                {
-                    detail.AppendLine($"     wrong axon el ({ch / cols},{ch % cols}) dist {ToAxon(ch):0.0} lat {n.Footprint.LatencyMs[ch]:0.00} amp {n.Footprint.Amplitude[ch]:0.0} se {n.Footprint.Noise[ch]:0.00}");
-                }
-            }
-            return new Score(rec.Neurons.Count, result.Morphologies.Count, somaErr.Count,
-                somaErr.DefaultIfEmpty(double.NaN).Average(), nearErr.DefaultIfEmpty(double.NaN).Average(),
-                velErr.DefaultIfEmpty(double.NaN).Average(), velErr.Count,
-                foundAxon == 0 ? double.NaN : (double)right / foundAxon, trueAxon == 0 ? double.NaN : (double)hit / trueAxon,
-                detail.ToString());
         }
 
         [Fact]
@@ -108,6 +41,62 @@ namespace BrainComputer.Tests
             Assert.True(score.AxonPrecision > 0.9, $"axon precision {score.AxonPrecision:P0}");
             Assert.True(score.AxonRecall > 0.9, $"axon recall {score.AxonRecall:P0}");
             Assert.True(score.WithVelocity >= 5 && score.VelocityError < 0.1, $"velocity error {score.VelocityError:P0} on {score.WithVelocity}");
+        }
+
+        [Fact]
+        public void Search_FollowsAnAxonLargeEnoughOnEachSpike()
+        {
+            // An axon spike of 100 µV is 10 noise levels: seen on single spikes.
+            var r = new ReconstructionSettings { Method = ReconstructionMethod.Propagation, ThresholdSigma = 3 };
+            var (result, score) = Run(Spread with { AxonAmplitudeUv = 100 }, r);
+            Assert.Equal(Spread.Neurons, score.Matched);
+            Assert.Equal(0, score.Extra);
+            Assert.True(score.SomaError < score.NearestError);
+            Assert.True(score.AxonPrecision > 0.9, $"axon precision {score.AxonPrecision:P0}");
+            Assert.True(score.AxonRecall > 0.5, $"axon recall {score.AxonRecall:P0}");
+            Assert.All(result.Morphologies, n => Assert.Equal(1, n.Reached![n.HomeChannel]));
+        }
+
+        [Fact]
+        public void Search_MissesAnAxonBelowTheNoiseOfOneSpike()
+        {
+            // 20 µV against 10 µV of noise: only the average brings it out.
+            var search = new ReconstructionSettings { Method = ReconstructionMethod.Propagation };
+            var (_, score) = Run(Spread, search);
+            Assert.Equal(Spread.Neurons, score.Matched);
+            Assert.True(score.AxonRecall < 0.1, $"axon recall {score.AxonRecall:P0}");
+        }
+
+        [Fact]
+        public void Footprint_ReportsTheAxonThresholdItUsed()
+        {
+            var (result, _) = Run(Spread);
+            Assert.All(result.Morphologies, n => Assert.True(n.AxonThresholdSigma >= result.Settings.ThresholdSigma));
+            Assert.All(result.Morphologies, n => Assert.Null(n.Reached));
+        }
+
+        [Fact]
+        public void Score_TruthAgainstItself()
+        {
+            SimulatedRecording rec = SpikeSimulator.Record(Spread with { DurationS = 1 }, null, CancellationToken.None);
+            var truth = rec.Morphology;
+            var perfect = truth.Neurons.Select(t =>
+            {
+                int[] axon = Enumerable.Range(0, truth.Rows * truth.Cols)
+                    .Where(ch => t.Axon.DistanceTo(ch / truth.Cols, ch % truth.Cols) <= MorphologyScore.AxonOn
+                        && Math.Sqrt(Math.Pow(ch / truth.Cols - t.SomaRow, 2) + Math.Pow(ch % truth.Cols - t.SomaCol, 2)) > MorphologyScore.SomaReach).ToArray();
+                int soma = (int)Math.Round(t.SomaRow) * truth.Cols + (int)Math.Round(t.SomaCol);
+                return new NeuroInterfaces.ReconstructedNeuron(soma, t.SomaRow, t.SomaCol, t.AmplitudeUv, 1, axon, axon.Select(_ => soma).ToArray(),
+                    t.VelocityElectrodesPerMs, t.Axon.Reach);
+            }).ToList();
+            MorphologyScore score = MorphologyScore.Compare(truth, perfect);
+            Assert.Equal(truth.Neurons.Length, score.Matched);
+            Assert.Equal(0, score.Extra);
+            Assert.Equal(0, score.SomaError, 9);
+            Assert.Equal(1, score.AxonPrecision);
+            Assert.Equal(1, score.AxonRecall);
+            Assert.Equal(0, score.VelocityError, 9);
+            Assert.Equal(0, MorphologyScore.Compare(truth, Array.Empty<NeuroInterfaces.ReconstructedNeuron>()).Matched);
         }
 
         [Fact]
@@ -206,7 +195,7 @@ namespace BrainComputer.Tests
             var r = new ReconstructionSettings();
             SpikeInput input = MorphologyReconstructor.InputOf(rec, found.ChannelIdx, found.PeakTimes, null, r);
             ReconstructionResult result = Reconstructor.Reconstruct(input, r, null, CancellationToken.None);
-            Score score = Compare(rec, result);
+            MorphologyScore score = MorphologyScore.Compare(rec.Morphology, result.Neurons);
             output.WriteLine($"{found.PeakTimes.Length} spikes detected on {found.ChannelIdx.Distinct().Count()} electrodes; {result.Units} units, {result.Silent} silent");
             output.WriteLine(score.ToString());
             foreach (NeuronMorphology n in result.Morphologies)

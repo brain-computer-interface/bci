@@ -43,6 +43,41 @@ namespace DeviceSimulator
         public double AxonAmplitudeUv { get; init; } = 20;
 
         /// <summary>
+        /// Branch points of an axon per mm of its path, on average (neurons over the array); a
+        /// branch grows to the side for part of the length left, and branches again, two
+        /// levels deep at most. 0: unbranched.
+        /// </summary>
+        public double BranchesPerMm { get; init; }
+
+        /// <summary>Dendrites of each neuron (neurons over the array): their return current, the soma's spike upside down and smaller.</summary>
+        public int Dendrites { get; init; }
+
+        /// <summary>Longest dendrite, µm; each is 0.5..1 of it.</summary>
+        public double DendriteLengthUm { get; init; } = 150;
+
+        /// <summary>
+        /// Length of the axon initial segment, µm (neurons over the array): the spike starts
+        /// there, before the soma's, and is larger there than along the rest of the axon. 0: none.
+        /// </summary>
+        public double AisLengthUm { get; init; }
+
+        /// <summary>Conduction velocity of each neuron varies by up to this part around <see cref="VelocityMps"/>.</summary>
+        public double VelocitySpread { get; init; }
+
+        /// <summary>
+        /// Network bursts per second (neurons over the array): the whole culture fires together
+        /// for <see cref="BurstMs"/>, each neuron <see cref="BurstSpikes"/> spikes on average
+        /// on top of its own. 0: none.
+        /// </summary>
+        public double BurstRateHz { get; init; }
+
+        /// <summary>Length of a network burst, ms.</summary>
+        public double BurstMs { get; init; } = 100;
+
+        /// <summary>Spikes of each neuron in a network burst, on average.</summary>
+        public double BurstSpikes { get; init; } = 3;
+
+        /// <summary>
         /// Kinds of neuron, 1..<see cref="SpikeSimulator.TypeCount"/>: each neuron takes one at
         /// random and the kind's waveform (narrow, broad, triphasic…) with small variations, so
         /// a classifier's groups can be checked against them. 0: every neuron has its own random
@@ -97,6 +132,14 @@ namespace DeviceSimulator
             Check(AxonLengthUm is >= 0 and <= 20000, "Axon length must be 0..20000 µm.");
             Check(VelocityMps is >= 0.01 and <= 100, "Conduction velocity must be 0.01..100 m/s.");
             Check(AxonAmplitudeUv >= 0, "Axon amplitude must not be negative.");
+            Check(BranchesPerMm is >= 0 and <= 100, "Axon branch points must be 0..100 per mm.");
+            Check(Dendrites is >= 0 and <= 20, "Dendrites must be 0..20.");
+            Check(DendriteLengthUm is >= 0 and <= 5000, "Dendrite length must be 0..5000 µm.");
+            Check(AisLengthUm is >= 0 and <= 200, "Axon initial segment must be 0..200 µm.");
+            Check(VelocitySpread is >= 0 and < 1, "Velocity spread must be 0..1 (exclusive).");
+            Check(BurstRateHz is >= 0 and <= 10, "Network bursts must be 0..10 per second.");
+            Check(BurstMs is >= 1 and <= 2000, "Network burst length must be 1..2000 ms.");
+            Check(BurstSpikes is >= 0 and <= 50, "Spikes per neuron in a burst must be 0..50.");
             Check(NeuronTypes >= 0 && NeuronTypes <= SpikeSimulator.TypeCount, $"Neuron kinds must be 0..{SpikeSimulator.TypeCount}.");
             Check(FiringRateHz is >= 0 and <= 200, "Firing rate must be 0..200 Hz.");
             Check(SpikeAmplitudeUv >= 0, "Spike amplitude must not be negative.");

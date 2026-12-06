@@ -68,8 +68,17 @@ namespace DeviceSimulator
         /// </summary>
         public const double SomaFalloffUm = 30;
 
-        /// <summary>Distance from the axon at which the axonal spike falls to half, µm.</summary>
+        /// <summary>Distance from the axon (or a dendrite) at which its signal falls to half, µm.</summary>
         public const double AxonFalloffUm = 10;
+
+        /// <summary>Spike of the axon initial segment, part of the soma's amplitude.</summary>
+        public const double AisAmplitudeRatio = 0.5;
+
+        /// <summary>The spike starts in the axon initial segment this long before the soma's trough, s.</summary>
+        public const double AisLeadS = 0.0001;
+
+        /// <summary>Return current of a dendrite, part of the soma's amplitude (its waveform upside down).</summary>
+        public const double DendriteAmplitudeRatio = 0.15;
 
         /// <summary>Electrodes get no part of a spike smaller than this, µV.</summary>
         private const double SmallestUv = 0.2;
@@ -155,10 +164,18 @@ namespace DeviceSimulator
 
         /// <summary>
         /// Neurons over the array: each has a soma at a random place and an axon that leaves it
-        /// in a random direction, bending slowly. An electrode gets the soma's spike, falling with
-        /// distance (<see cref="SomaFalloffUm"/>), and the axonal spike of the nearest point of the
-        /// axon, falling with distance from it (<see cref="AxonFalloffUm"/>), delayed by the path
-        /// along the axon over the conduction velocity.
+        /// in a random direction, bending slowly, and may branch; it may have dendrites and an
+        /// axon initial segment. An electrode gets
+        /// <list type="bullet">
+        /// <item>the soma's spike, falling with distance (<see cref="SomaFalloffUm"/>);</item>
+        /// <item>from each branch of the axon, the axonal spike of its nearest point, falling with
+        /// distance from it (<see cref="AxonFalloffUm"/>), delayed by the path along the axon over
+        /// the conduction velocity; along the initial segment it is larger
+        /// (<see cref="AisAmplitudeRatio"/> of the soma's) and the spike starts there,
+        /// <see cref="AisLeadS"/> before the soma's;</item>
+        /// <item>from each dendrite, the return current of the soma's spike: its waveform upside
+        /// down, <see cref="DendriteAmplitudeRatio"/> of its size, at the same time.</item>
+        /// </list>
         /// </summary>
         /// <param name="s">settings</param>
         /// <param name="truth">filled: each spike at the electrode nearest to its soma</param>
@@ -172,20 +189,35 @@ namespace DeviceSimulator
             for (int ch = 0; ch < channels; ++ch) { truth[ch] = new(); }
             var events = Enumerable.Range(0, channels).Select(_ => new List<Event>()).ToArray();
             var neurons = new SimulatedNeuron[s.Neurons];
-            double perMs = s.VelocityMps * 1000 / p;   // electrodes per ms
+            double step = Math.Min(0.1, 5 / p);   // electrodes
+            double aisLength = s.AisLengthUm / p;
+            double lead = s.AisLengthUm > 0 ? AisLeadS : 0;
 
             int axBefore = (int)Math.Ceiling(AxonBeforeS * fs), axAfter = (int)Math.Ceiling(AxonAfterS * fs);
+            long[] bursts = BurstStarts(s);
             for (int i = 0; i < s.Neurons; ++i)
             {
                 Unit unit = MakeUnit(rnd, fs, s.SpikeAmplitudeUv * (0.5 + 0.5 * rnd.NextDouble()), s.NeuronTypes);
-                // Soma and axon in electrode units: column x, row y.
+                // Soma and trees in electrode units: column x, row y.
                 double x0 = rnd.NextDouble() * (cols - 1), y0 = rnd.NextDouble() * (rows - 1);
-                (double[] ax, double[] ay, double[] path) = Axon(rnd, x0, y0, s.AxonLengthUm / p, rows, cols, Math.Min(0.1, 5 / p), p);
-                neurons[i] = new SimulatedNeuron(i, unit.Type, y0, x0, unit.Amplitude, ay, ax, perMs);
+                double perMs = s.VelocityMps * 1000 / p;   // electrodes per ms
+                if (s.VelocitySpread > 0) { perMs *= 1 + s.VelocitySpread * (2 * rnd.NextDouble() - 1); }
+                var axon = new Tree();
+                axon.Grow(rnd, -1, x0, y0, 2 * Math.PI * rnd.NextDouble(), s.AxonLengthUm / p, rows, cols, step, p,
+                    s.BranchesPerMm * step * p / 1000, depth: 0, withSoma: true);
+                var dendrites = new Tree();
+                for (int d = 0; d < s.Dendrites; ++d)
+                {
+                    dendrites.Grow(rnd, -1, x0, y0, 2 * Math.PI * rnd.NextDouble(), s.DendriteLengthUm / p * (0.5 + 0.5 * rnd.NextDouble()),
+                        rows, cols, step, p, 0, depth: 0, withSoma: false);
+                }
+                neurons[i] = new SimulatedNeuron(i, unit.Type, y0, x0, unit.Amplitude, axon.Points(), dendrites.Points(), perMs, s.AisLengthUm / p);
 
                 List<Spike> spikes = FiringTimes(rnd, s, new[] { unit }, s.Samples);
+                if (bursts.Length > 0) { spikes = WithBursts(s, i, unit, spikes, bursts); }
                 int home = (int)Math.Round(y0) * cols + (int)Math.Round(x0);
                 truth[home].AddRange(spikes.Select(sp => (home, sp.Start + unit.Trough, i, unit.Type)));
+                double[] inverted = unit.Waveform.Select(v => -v).ToArray();
 
                 for (int ch = 0; ch < channels; ++ch)
                 {
@@ -196,56 +228,164 @@ namespace DeviceSimulator
                         double a = soma / unit.Amplitude;
                         events[ch].AddRange(spikes.Select(sp => new Event(sp.Start, unit.Waveform, sp.Amplitude * a)));
                     }
-                    if (ax.Length < 2 || s.AxonAmplitudeUv <= 0) { continue; }
-                    int near = 0;
-                    double best = double.MaxValue;
-                    for (int j = 0; j < ax.Length; ++j)
+                    // Within the soma's own reach its spike stands for the dendrites' return current too.
+                    foreach ((int near, double distance) in dendrites.Nearest(ex, ey, SomaFalloffUm / p))
                     {
-                        double d = (ex - ax[j]) * (ex - ax[j]) + (ey - ay[j]) * (ey - ay[j]);
-                        if (d < best) { best = d; near = j; }
+                        double a = DendriteAmplitudeRatio * Falloff(distance * p, AxonFalloffUm);
+                        if (a * unit.Amplitude < SmallestUv) { continue; }
+                        events[ch].AddRange(spikes.Select(sp => new Event(sp.Start, inverted, sp.Amplitude * a)));
                     }
-                    double axon = s.AxonAmplitudeUv * Falloff(Math.Sqrt(best) * p, AxonFalloffUm);
-                    if (axon < SmallestUv) { continue; }
-                    // Delay in samples from the soma's trough; its fraction goes into the waveform.
-                    double delay = path[near] / perMs / 1000 * fs;
-                    int whole = (int)Math.Floor(delay);
-                    double[] w = AxonWaveform(axBefore, axAfter, delay - whole, fs);
-                    double a2 = axon / unit.Amplitude;
-                    events[ch].AddRange(spikes.Select(sp => new Event(sp.Start + unit.Trough + whole - axBefore, w, sp.Amplitude * a2)));
+                    if (s.AxonAmplitudeUv <= 0 && aisLength <= 0) { continue; }
+                    foreach ((int near, double distance) in axon.Nearest(ex, ey))
+                    {
+                        double path = axon.Path[near];
+                        double peak = path < aisLength ? AisAmplitudeRatio * unit.Amplitude : s.AxonAmplitudeUv;
+                        double amplitude = peak * Falloff(distance * p, AxonFalloffUm);
+                        if (amplitude < SmallestUv) { continue; }
+                        // Delay in samples from the soma's trough; its fraction goes into the waveform.
+                        double delay = (path / perMs / 1000 - lead) * fs;
+                        int whole = (int)Math.Floor(delay);
+                        double[] w = AxonWaveform(axBefore, axAfter, delay - whole, fs);
+                        double a = amplitude / unit.Amplitude;
+                        events[ch].AddRange(spikes.Select(sp => new Event(sp.Start + unit.Trough + whole - axBefore, w, sp.Amplitude * a)));
+                    }
                 }
             }
             foreach (List<Event> list in events) { list.Sort((a, b) => a.Start.CompareTo(b.Start)); }
             return (neurons, events);
         }
 
+        /// <summary>Starts of the network bursts, samples; a generator of their own, so other draws stay as they were.</summary>
+        private static long[] BurstStarts(SimulatorSettings s)
+        {
+            if (s.BurstRateHz <= 0 || s.BurstSpikes <= 0) { return Array.Empty<long>(); }
+            var rnd = new Random(unchecked(s.Seed * 4_256_249 + 303));
+            var starts = new List<long>();
+            double t = -Math.Log(1 - rnd.NextDouble()) / s.BurstRateHz;
+            while (t * s.SamplingRate < s.Samples)
+            {
+                starts.Add((long)Math.Round(t * s.SamplingRate));
+                t += s.BurstMs / 1000 - Math.Log(1 - rnd.NextDouble()) / s.BurstRateHz;
+            }
+            return starts.ToArray();
+        }
+
+        /// <summary>
+        /// A neuron's spikes with those of the network bursts added: a Poisson number with mean
+        /// <see cref="SimulatorSettings.BurstSpikes"/> in each, at random within it; spikes
+        /// closer than the refractory period to an earlier one are dropped.
+        /// </summary>
+        private static List<Spike> WithBursts(SimulatorSettings s, int neuron, Unit unit, List<Spike> own, long[] bursts)
+        {
+            var rnd = new Random(unchecked(s.Seed * 2_654_435 + neuron * 40_503 + 7));
+            double fs = s.SamplingRate;
+            long last = s.Samples - unit.Waveform.Length, span = Math.Max(1, (long)Math.Round(s.BurstMs / 1000 * fs));
+            var all = new List<Spike>(own);
+            double limit = Math.Exp(-s.BurstSpikes);
+            foreach (long b in bursts)
+            {
+                // Knuth's Poisson draw.
+                double prod = rnd.NextDouble();
+                for (int k = 0; prod > limit; ++k, prod *= rnd.NextDouble())
+                {
+                    long start = b + (long)(rnd.NextDouble() * span);
+                    double jitter = 1 + AmplitudeJitter * (2 * rnd.NextDouble() - 1);
+                    if (start <= last) { all.Add(new Spike(start, 0, unit.Amplitude * jitter)); }
+                }
+            }
+            all.Sort((a, b) => a.Start.CompareTo(b.Start));
+            long refractory = (long)Math.Ceiling(RefractoryS * fs);
+            var kept = new List<Spike>(all.Count);
+            foreach (Spike sp in all)
+            {
+                if (kept.Count == 0 || sp.Start - kept[^1].Start >= refractory) { kept.Add(sp); }
+            }
+            return kept;
+        }
+
         private static double Falloff(double distanceUm, double halfUm) => 1 / (1 + distanceUm * distanceUm / (halfUm * halfUm));
 
         /// <summary>
-        /// An axon from (x0, y0), electrode units: steps of <paramref name="step"/> in a direction
-        /// that turns a little at random each step, until its length or the array's edge (half an
-        /// electrode beyond the outer ones).
+        /// A tree of points in electrode units (column x, row y), grown chain by chain: an axon
+        /// with its branches, or the dendrites of a soma.
         /// </summary>
-        /// <returns>points, and the path length from the soma to each</returns>
-        private static (double[] X, double[] Y, double[] Path) Axon(Random rnd, double x0, double y0, double length, int rows, int cols, double step, double pitchUm)
+        private sealed class Tree
         {
-            var xs = new List<double> { x0 };
-            var ys = new List<double> { y0 };
-            var path = new List<double> { 0 };
-            double angle = 2 * Math.PI * rnd.NextDouble();
-            // Random turning of 0.3 rad per √(100 µm) of path: the axon bends, but runs mostly straight.
-            double turn = 0.3 * Math.Sqrt(step * pitchUm / 100);
-            for (double s = step; s <= length; s += step)
+            private readonly List<double> _x = new(), _y = new(), _path = new();
+            private readonly List<int> _parent = new();
+            private readonly List<(int From, int To)> _chains = new();
+
+            /// <summary>Path of each point from the soma, electrodes.</summary>
+            public List<double> Path => _path;
+
+            /// <summary>
+            /// A chain from point <paramref name="from"/> (-1: from the soma at x0, y0) in a
+            /// direction that turns a little at random each step, until its length or the
+            /// array's edge (half an electrode beyond the outer ones). With a branching
+            /// probability per step, side branches grow from it, at 0.4..0.9 rad to either side,
+            /// 0.3..0.8 of the length it had left; they branch again, two levels deep at most.
+            /// </summary>
+            /// <param name="withSoma">a chain from the soma starts with a point at the soma (an axon's does)</param>
+            public void Grow(Random rnd, int from, double x0, double y0, double angle, double length, int rows, int cols,
+                double step, double pitchUm, double branching, int depth, bool withSoma)
             {
-                angle += turn * Gaussian(rnd);
-                double x = xs[^1] + step * Math.Cos(angle), y = ys[^1] + step * Math.Sin(angle);
-                if (x < -0.5 || y < -0.5 || x > cols - 0.5 || y > rows - 0.5) { break; }
-                xs.Add(x);
-                ys.Add(y);
-                path.Add(s);
+                // Random turning of 0.3 rad per √(100 µm) of path: it bends, but runs mostly straight.
+                double turn = 0.3 * Math.Sqrt(step * pitchUm / 100);
+                double x = x0, y = y0, start = from < 0 ? 0 : _path[from];
+                int first = _x.Count, parent = from;
+                if (from < 0 && withSoma)
+                {
+                    _x.Add(x0); _y.Add(y0); _path.Add(0); _parent.Add(-1);
+                    parent = _x.Count - 1;
+                }
+                var branches = new List<(int At, double Angle, double Left)>();
+                for (double s = step; s <= length; s += step)
+                {
+                    angle += turn * Gaussian(rnd);
+                    x += step * Math.Cos(angle);
+                    y += step * Math.Sin(angle);
+                    if (x < -0.5 || y < -0.5 || x > cols - 0.5 || y > rows - 0.5) { break; }
+                    _x.Add(x); _y.Add(y); _path.Add(start + s); _parent.Add(parent);
+                    parent = _x.Count - 1;
+                    if (branching > 0 && depth < 2 && rnd.NextDouble() < branching)
+                    {
+                        double side = (0.4 + 0.5 * rnd.NextDouble()) * (rnd.NextDouble() < 0.5 ? -1 : 1);
+                        branches.Add((parent, angle + side, (length - s) * (0.3 + 0.5 * rnd.NextDouble())));
+                    }
+                }
+                // A chain of the soma alone (no length) gives no signal of its own.
+                if (_x.Count - first > (from < 0 && withSoma ? 1 : 0)) { _chains.Add((first, _x.Count)); }
+                foreach ((int at, double a, double left) in branches)
+                {
+                    Grow(rnd, at, _x[at], _y[at], a, left, rows, cols, step, pitchUm, branching, depth + 1, withSoma: false);
+                }
             }
-            return (xs.ToArray(), ys.ToArray(), path.ToArray());
+
+            /// <summary>
+            /// For each chain, its point nearest to (x, y), among those at least
+            /// <paramref name="minPath"/> from the soma along the tree, and the distance to it, electrodes.
+            /// </summary>
+            public IEnumerable<(int Point, double Distance)> Nearest(double x, double y, double minPath = 0)
+            {
+                foreach ((int from, int to) in _chains)
+                {
+                    int near = -1;
+                    double best = double.MaxValue;
+                    for (int j = from; j < to; ++j)
+                    {
+                        if (_path[j] < minPath) { continue; }
+                        double d = (x - _x[j]) * (x - _x[j]) + (y - _y[j]) * (y - _y[j]);
+                        if (d < best) { best = d; near = j; }
+                    }
+                    if (near >= 0) { yield return (near, Math.Sqrt(best)); }
+                }
+            }
+
+            /// <summary>The tree's points, rows and columns.</summary>
+            public NeuroInterfaces.TreePoints Points() => new(_y.ToArray(), _x.ToArray(), _parent.ToArray(), _path.ToArray());
         }
 
+        /// <summary>
         /// <summary>
         /// Axonal spike, trough = -1 at sample <paramref name="before"/> + <paramref name="frac"/>:
         /// a narrow trough between two small positive peaks.

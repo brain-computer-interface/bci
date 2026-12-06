@@ -238,6 +238,87 @@ namespace BrainComputer.Tests
             Assert.Throws<ArgumentException>(() => (Small with { PitchUm = 0 }).Validate());
             Assert.Throws<ArgumentException>(() => (Small with { VelocityMps = 0 }).Validate());
             (Small with { Neurons = 5 }).Validate();
+            Assert.Throws<ArgumentException>(() => (Small with { BranchesPerMm = -1 }).Validate());
+            Assert.Throws<ArgumentException>(() => (Small with { VelocitySpread = 1 }).Validate());
+            Assert.Throws<ArgumentException>(() => (Small with { BurstRateHz = -1 }).Validate());
+            Assert.Throws<ArgumentException>(() => (Small with { BurstMs = 0 }).Validate());
+        }
+
+        private static readonly SimulatorSettings Morphology = new()
+        {
+            Rows = 16, Cols = 16, SamplingRate = 20000, DurationS = 2, Neurons = 8, FiringRateHz = 5, LfpAmplitudeUv = 0,
+        };
+
+        [Fact]
+        public void Morphology_BranchesAndDendritesWhenAskedFor()
+        {
+            SimulatedRecording plain = SpikeSimulator.Record(Morphology, null, CancellationToken.None);
+            Assert.All(plain.Neurons, n => Assert.Equal(0, n.Axon.BranchPoints));
+            Assert.All(plain.Neurons, n => Assert.Equal(0, n.Dendrites.Count));
+
+            var rich = Morphology with { BranchesPerMm = 4, Dendrites = 3, AisLengthUm = 30, VelocitySpread = 0.3 };
+            SimulatedRecording rec = SpikeSimulator.Record(rich, null, CancellationToken.None);
+            Assert.Contains(rec.Neurons, n => n.Axon.BranchPoints > 0);
+            Assert.All(rec.Neurons, n => Assert.True(n.Dendrites.Count > 0));
+            Assert.All(rec.Neurons, n => Assert.True(n.Dendrites.Reach <= rich.DendriteLengthUm / rich.PitchUm + 0.2));
+            // Every point's path is its parent's plus the step between them.
+            Assert.All(rec.Neurons, n =>
+            {
+                TreePoints a = n.Axon;
+                for (int i = 0; i < a.Count; ++i)
+                {
+                    if (a.Parents[i] < 0) { continue; }
+                    double step = Math.Sqrt(Math.Pow(a.Rows[i] - a.Rows[a.Parents[i]], 2) + Math.Pow(a.Cols[i] - a.Cols[a.Parents[i]], 2));
+                    Assert.Equal(a.Path[a.Parents[i]] + step, a.Path[i], 6);
+                }
+            });
+            double v0 = Morphology.VelocityMps * 1000 / Morphology.PitchUm;
+            Assert.All(rec.Neurons, n => Assert.InRange(n.VelocityElectrodesPerMs, v0 * 0.7 - 1e-9, v0 * 1.3 + 1e-9));
+            Assert.True(rec.Neurons.Select(n => n.VelocityElectrodesPerMs).Distinct().Count() > 1);
+        }
+
+        [Fact]
+        public void Bursts_TheNetworkFiresTogether()
+        {
+            SimulatedRecording quiet = SpikeSimulator.Record(Morphology, null, CancellationToken.None);
+            var s = Morphology with { BurstRateHz = 2, BurstMs = 50, BurstSpikes = 3 };
+            SimulatedRecording rec = SpikeSimulator.Record(s, null, CancellationToken.None);
+            // The neurons are where they were; their own spikes are kept, burst spikes come on top.
+            Assert.Equal(quiet.Neurons.Select(n => (n.SomaRow, n.SomaCol)), rec.Neurons.Select(n => (n.SomaRow, n.SomaCol)));
+            Assert.True(rec.Truth.Count > quiet.Truth.Count + s.Neurons);
+            // In a burst many neurons fire within its 50 ms: the busiest 50 ms holds far more spikes than the mean.
+            long window = (long)(0.05 * s.SamplingRate);
+            int busiest = 0;
+            for (int i = 0, j = 0; j < rec.Truth.Count; ++j)
+            {
+                while (rec.Truth.Peaks[j] - rec.Truth.Peaks[i] > window) { ++i; }
+                busiest = Math.Max(busiest, j - i + 1);
+            }
+            double mean = s.Neurons * s.FiringRateHz * 0.05;
+            Assert.True(busiest > 5 * mean, $"busiest 50 ms {busiest} spikes, mean {mean}");
+        }
+
+        [Fact]
+        public void Morphology_SavedAndLoaded()
+        {
+            SimulatedRecording rec = SpikeSimulator.Record(Morphology with { BranchesPerMm = 4, Dendrites = 2 }, null, CancellationToken.None);
+            MorphologyTruth truth = rec.Morphology;
+            using var stream = new MemoryStream();
+            truth.Save(stream);
+            stream.Position = 0;
+            MorphologyTruth loaded = MorphologyTruth.Load(stream);
+            Assert.Equal(truth.Rows, loaded.Rows);
+            Assert.Equal(truth.PitchUm, loaded.PitchUm);
+            Assert.Equal(truth.Neurons.Length, loaded.Neurons.Length);
+            for (int i = 0; i < truth.Neurons.Length; ++i)
+            {
+                Assert.Equal(truth.Neurons[i].SomaRow, loaded.Neurons[i].SomaRow);
+                Assert.Equal(truth.Neurons[i].Axon.Rows, loaded.Neurons[i].Axon.Rows);
+                Assert.Equal(truth.Neurons[i].Axon.Parents, loaded.Neurons[i].Axon.Parents);
+                Assert.Equal(truth.Neurons[i].Dendrites.Cols, loaded.Neurons[i].Dendrites.Cols);
+            }
+            Assert.Throws<InvalidDataException>(() => MorphologyTruth.Load(new MemoryStream("not json"u8.ToArray())));
+            Assert.Throws<InvalidDataException>(() => MorphologyTruth.Load(new MemoryStream("{}"u8.ToArray())));
         }
 
         [Fact]

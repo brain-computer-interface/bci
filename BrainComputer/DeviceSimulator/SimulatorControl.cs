@@ -25,6 +25,15 @@ namespace DeviceSimulator
         private readonly NumericUpDown _axonLength = Number(0, 20000, 0, 1000);
         private readonly NumericUpDown _velocity = Number(0.01m, 100, 2, 0.4m);
         private readonly NumericUpDown _axonAmplitude = Number(0, 1000, 0, 20);
+        private readonly NumericUpDown _branches = Number(0, 100, 1, 0);
+        private readonly NumericUpDown _dendrites = Number(0, 20, 0, 0);
+        private readonly NumericUpDown _dendriteLength = Number(0, 5000, 0, 150);
+        private readonly NumericUpDown _ais = Number(0, 200, 0, 0);
+        private readonly NumericUpDown _velocitySpread = Number(0, 99, 0, 0);
+        private readonly NumericUpDown _burstRate = Number(0, 10, 2, 0);
+        private readonly NumericUpDown _burstMs = Number(1, 2000, 0, 100);
+        private readonly NumericUpDown _burstSpikes = Number(0, 50, 1, 3);
+        private readonly Button _saveMorphology = new() { AutoSize = true, Text = "Save morphology...", Enabled = false };
         private readonly Label _recorded = new() { AutoSize = true, Text = "Not recorded yet." };
         private readonly Button _save = new() { AutoSize = true, Text = "Save ground truth...", Enabled = false };
         private SimulatedRecording? _recording;
@@ -59,6 +68,14 @@ namespace DeviceSimulator
             Add(table, "Axon length, µm", _axonLength);
             Add(table, "Conduction velocity, m/s", _velocity);
             Add(table, "Axon spike amplitude, µV", _axonAmplitude);
+            Add(table, "Axon branch points per mm", _branches);
+            Add(table, "Dendrites per neuron", _dendrites);
+            Add(table, "Dendrite length, µm", _dendriteLength);
+            Add(table, "Axon initial segment, µm", _ais);
+            Add(table, "Velocity spread, %", _velocitySpread);
+            Add(table, "Network bursts per s", _burstRate);
+            Add(table, "Burst length, ms", _burstMs);
+            Add(table, "Spikes per neuron in a burst", _burstSpikes);
             _neurons.ValueChanged += (s, e) => SpreadChanged();
             SpreadChanged();
             table.Controls.Add(_recorded);
@@ -66,6 +83,9 @@ namespace DeviceSimulator
             table.Controls.Add(_save);
             table.SetColumnSpan(_save, 2);
             _save.Click += Save_Click;
+            table.Controls.Add(_saveMorphology);
+            table.SetColumnSpan(_saveMorphology, 2);
+            _saveMorphology.Click += SaveMorphology_Click;
 
             Controls.Add(table);
             AutoSize = true;
@@ -91,6 +111,14 @@ namespace DeviceSimulator
             AxonLengthUm = (double)_axonLength.Value,
             VelocityMps = (double)_velocity.Value,
             AxonAmplitudeUv = (double)_axonAmplitude.Value,
+            BranchesPerMm = (double)_branches.Value,
+            Dendrites = (int)_dendrites.Value,
+            DendriteLengthUm = (double)_dendriteLength.Value,
+            AisLengthUm = (double)_ais.Value,
+            VelocitySpread = (double)_velocitySpread.Value / 100,
+            BurstRateHz = (double)_burstRate.Value,
+            BurstMs = (double)_burstMs.Value,
+            BurstSpikes = (double)_burstSpikes.Value,
         };
 
         /// <summary>Neurons per electrode, or the neurons over the array and their axons.</summary>
@@ -98,7 +126,7 @@ namespace DeviceSimulator
         {
             bool spread = _neurons.Value > 0;
             _units.Enabled = !spread;
-            foreach (NumericUpDown box in new[] { _pitch, _axonLength, _velocity, _axonAmplitude }) { box.Enabled = spread; }
+            foreach (NumericUpDown box in new[] { _pitch, _axonLength, _velocity, _axonAmplitude, _branches, _dendrites, _dendriteLength, _ais, _velocitySpread, _burstRate, _burstMs, _burstSpikes }) { box.Enabled = spread; }
         }
 
         /// <summary>Show the recording the application has opened and offer its spikes for saving.</summary>
@@ -108,6 +136,24 @@ namespace DeviceSimulator
             _recorded.Text = string.Format(CultureInfo.CurrentCulture, "Recorded: {0:N0} spikes on {1} electrodes, {2:0.###} s.",
                 recording.Truth.Count, recording.Settings.Channels, recording.Settings.DurationS);
             _save.Enabled = true;
+            _saveMorphology.Enabled = recording.Neurons.Count > 0;
+        }
+
+        /// <summary>The true somata, axons and dendrites, for the reconstruction window to compare with.</summary>
+        private void SaveMorphology_Click(object? sender, EventArgs e)
+        {
+            if (_recording == null) { return; }
+            try
+            {
+                using var sfd = new SaveFileDialog { Filter = "Morphology (*.json)|*.json", FileName = "morphology.json" };
+                if (sfd.ShowDialog(this) != DialogResult.OK) { return; }
+                using var stream = File.Create(sfd.FileName);
+                _recording.Morphology.Save(stream);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, "Simulator", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         private void Save_Click(object? sender, EventArgs e)
@@ -133,8 +179,13 @@ namespace DeviceSimulator
             "amplitude {6} uV, noise {7} uV RMS, LFP {8} uV, seed {9}{10}",
             s.Rows, s.Cols, s.SamplingRate, s.DurationS,
             s.Neurons > 0
-                ? string.Format(CultureInfo.InvariantCulture, "{0} neurons over the array (pitch {1} um, axon {2} um at {3} m/s, {4} uV)",
-                    s.Neurons, s.PitchUm, s.AxonLengthUm, s.VelocityMps, s.AxonAmplitudeUv)
+                ? string.Format(CultureInfo.InvariantCulture, "{0} neurons over the array (pitch {1} um, axon {2} um at {3} m/s, {4} uV{5}{6}{7}{8}{9})",
+                    s.Neurons, s.PitchUm, s.AxonLengthUm, s.VelocityMps, s.AxonAmplitudeUv,
+                    s.BranchesPerMm > 0 ? string.Format(CultureInfo.InvariantCulture, ", {0} branch points/mm", s.BranchesPerMm) : "",
+                    s.Dendrites > 0 ? string.Format(CultureInfo.InvariantCulture, ", {0} dendrites of {1} um", s.Dendrites, s.DendriteLengthUm) : "",
+                    s.AisLengthUm > 0 ? string.Format(CultureInfo.InvariantCulture, ", initial segment {0} um", s.AisLengthUm) : "",
+                    s.VelocitySpread > 0 ? string.Format(CultureInfo.InvariantCulture, ", velocity ±{0:0.##}", s.VelocitySpread) : "",
+                    s.BurstRateHz > 0 ? string.Format(CultureInfo.InvariantCulture, ", network bursts {0}/s of {1} ms, {2} spikes each", s.BurstRateHz, s.BurstMs, s.BurstSpikes) : "")
                 : $"{s.UnitsPerChannel} neurons/electrode",
             s.FiringRateHz, s.SpikeAmplitudeUv, s.NoiseRmsUv, s.LfpAmplitudeUv, s.Seed,
             s.NeuronTypes > 0 ? $", {s.NeuronTypes} neuron kinds" : "");
