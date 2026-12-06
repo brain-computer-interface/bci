@@ -121,7 +121,7 @@ namespace BrainComputer.Tests
             {
                 int side = n.SomaChannel % 16 / 8;
                 Assert.All(n.AxonChannels.Concat(n.SomaChannels), ch => Assert.Equal(side, ch % 16 / 8));
-                Assert.All(Enumerable.Range(0, 256).Where(ch => ch % 16 / 8 != side), ch => Assert.Null(n.Footprint.Average[ch]));
+                Assert.All(Enumerable.Range(0, 256).Where(ch => ch % 16 / 8 != side), ch => Assert.True(double.IsNaN(n.Footprint.Amplitude[ch])));
             }
         }
 
@@ -135,6 +135,28 @@ namespace BrainComputer.Tests
             // Too short a span, or too few electrodes.
             Assert.True(double.IsNaN(Reconstructor.Velocity(new double[] { 1, 2, 3 }, new double[] { 0.5, 1, 1.5 })));
             Assert.True(double.IsNaN(Reconstructor.Velocity(new double[] { 1, 5 }, new double[] { 0.5, 2.5 })));
+        }
+
+        [Fact]
+        public void Quantiles_MatchTheTables()
+        {
+            Assert.Equal(1.959964, Reconstructor.NormalQuantile(0.975), 5);
+            Assert.Equal(-2.326348, Reconstructor.NormalQuantile(0.01), 5);
+            Assert.Equal(5.199338, Reconstructor.NormalQuantile(1 - 1e-7), 4);
+            Assert.Equal(2.228139, Reconstructor.StudentQuantile(0.975, 10), 2);
+            Assert.Equal(2.749996, Reconstructor.StudentQuantile(0.995, 30), 3);
+            Assert.Equal(3.850, Reconstructor.StudentQuantile(0.9995, 20), 2);
+        }
+
+        [Fact]
+        public void AxonThreshold_RisesWithTheElectrodesSearched()
+        {
+            var s = new ReconstructionSettings();
+            double small = Reconstructor.AxonThreshold(s, 4 * 50, 100);
+            double large = Reconstructor.AxonThreshold(s, 4096 * 50, 60);
+            Assert.Equal(s.ThresholdSigma, small);
+            Assert.InRange(large, 5.5, 7);
+            Assert.Equal(s.ThresholdSigma, Reconstructor.AxonThreshold(s with { FalseAxonElectrodes = 0 }, 4096 * 50, 60));
         }
 
         [Fact]

@@ -18,6 +18,14 @@ namespace MorphologyReconstruction
         /// <summary>An electrode belongs to the footprint when its average exceeds this many noise levels of the average.</summary>
         public double ThresholdSigma { get; init; } = 5;
 
+        /// <summary>
+        /// Electrodes per neuron taken for axon by chance that are accepted, on average: the
+        /// axon's threshold rises above <see cref="ThresholdSigma"/> with the number of
+        /// electrodes and samples searched (<see cref="Reconstructor.AxonThreshold"/>). 0: the
+        /// threshold stays <see cref="ThresholdSigma"/>, however large the array.
+        /// </summary>
+        public double FalseAxonElectrodes { get; init; } = 0.05;
+
         /// <summary>Units with fewer spikes are not reconstructed.</summary>
         public int MinSpikes { get; init; } = 30;
 
@@ -62,6 +70,7 @@ namespace MorphologyReconstruction
             if (!(BeforeMs >= 0) || !(AfterMs > 0) || BeforeMs + AfterMs > 50) { throw new ArgumentOutOfRangeException(nameof(AfterMs), "The window must be positive and at most 50 ms."); }
             if (!(HighPassHz >= 0)) { throw new ArgumentOutOfRangeException(nameof(HighPassHz), "High-pass cutoff must not be negative."); }
             if (!(ThresholdSigma > 0)) { throw new ArgumentOutOfRangeException(nameof(ThresholdSigma), "Threshold must be positive."); }
+            if (!(FalseAxonElectrodes >= 0)) { throw new ArgumentOutOfRangeException(nameof(FalseAxonElectrodes), "Chance axon electrodes must not be negative."); }
             if (MinSpikes < 1) { throw new ArgumentOutOfRangeException(nameof(MinSpikes), "At least one spike."); }
             if (MaxSpikes < MinSpikes) { throw new ArgumentOutOfRangeException(nameof(MaxSpikes), "Spikes averaged must not be fewer than the least."); }
             if (RadiusElectrodes < 0) { throw new ArgumentOutOfRangeException(nameof(RadiusElectrodes), "Radius must not be negative."); }
@@ -99,8 +108,8 @@ namespace MorphologyReconstruction
     /// <param name="LatencyMs">time of the largest |average| from the trigger spike, ms</param>
     /// <param name="Noise">noise level of the average (σ / √spikes), µV</param>
     /// <param name="Significant">amplitude above the threshold</param>
-    /// <param name="Average">average waveform from −before to +after</param>
-    /// <param name="Error">noise of the average at each of its samples (spread of the spikes over √spikes)</param>
+    /// <param name="Average">average waveform from −before to +after; in a reconstructed neuron, kept for the electrodes above the threshold only</param>
+    /// <param name="Error">noise of the average at each of its samples (spread of the spikes over √spikes); not kept in a reconstructed neuron</param>
     /// <param name="PreSamples">samples of the window before the trigger</param>
     public sealed record Footprint(double[] Amplitude, double[] LatencyMs, double[] Noise, bool[] Significant, double[]?[] Average,
         double[]?[] Error, int PreSamples);
@@ -208,29 +217,43 @@ namespace MorphologyReconstruction
             {
                 Parallel.For(0, units.Length, new ParallelOptions { CancellationToken = cancel }, u => units[u] = AlignToTrough(units[u], input, fs));
             }
-            // Channels each unit's footprint covers, and units each channel serves.
+            // Channels each unit's footprint covers.
             bool[][] covers = units.Select(u => Enumerable.Range(0, channels).Select(ch => Covered(input, s, u.Home, ch)).ToArray()).ToArray();
-            int[][] unitsOf = Enumerable.Range(0, channels)
-                .Select(ch => Enumerable.Range(0, units.Length).Where(u => covers[u][ch]).ToArray()).ToArray();
+
+            // Units in batches whose sums fit in MaxWorkingBytes: on a large array every unit's
+            // sums on every electrode would not. Each batch reads the recording once more.
+            long perChannel = (long)(pre + post + 1) * 2 * sizeof(double);
+            var batches = new List<List<int>>();
+            long used = 0;
+            for (int u = 0; u < units.Length; ++u)
+            {
+                long bytes = covers[u].Count(c => c) * perChannel;
+                if (batches.Count == 0 || used + bytes > MaxWorkingBytes) { batches.Add(new List<int>()); used = 0; }
+                batches[^1].Add(u);
+                used += bytes;
+            }
 
             var sums = units.Select(u => new double[]?[channels]).ToArray();
             var squares = units.Select(u => new double[]?[channels]).ToArray();
             var counts = units.Select(u => new int[channels]).ToArray();
-            int done = 0;
-            Parallel.For(0, channels, new ParallelOptions { CancellationToken = cancel }, ch =>
-            {
-                Accumulate(input, ch, unitsOf[ch], units, pre, post, sums, squares, counts, cancel);
-                int d = Interlocked.Increment(ref done);
-                progress?.Report(90 * d / channels);
-            });
-
             var found = new List<NeuronMorphology>();
-            int silent = 0;
-            for (int u = 0; u < units.Length; ++u)
+            int silent = 0, done = 0, steps = Math.Max(1, batches.Count * channels);
+            foreach (List<int> batch in batches)
             {
-                Footprint fp = Average(sums[u], squares[u], counts[u], pre, fs, s.ThresholdSigma);
-                NeuronMorphology? n = Describe(units[u], fp, input, s, fs);
-                if (n == null) { ++silent; } else { found.Add(n); }
+                int[][] unitsOf = Enumerable.Range(0, channels).Select(ch => batch.Where(u => covers[u][ch]).ToArray()).ToArray();
+                Parallel.For(0, channels, new ParallelOptions { CancellationToken = cancel }, ch =>
+                {
+                    Accumulate(input, ch, unitsOf[ch], units, pre, post, sums, squares, counts, cancel);
+                    int d = Interlocked.Increment(ref done);
+                    progress?.Report((int)(90L * d / steps));
+                });
+                foreach (int u in batch)
+                {
+                    Footprint fp = Average(sums[u], squares[u], counts[u], pre, fs, s.ThresholdSigma);
+                    sums[u] = squares[u] = Array.Empty<double[]?>();
+                    NeuronMorphology? n = Describe(units[u], fp, input, s, fs);
+                    if (n == null) { ++silent; } else { found.Add(n with { Footprint = Pruned(n.Footprint) }); }
+                }
             }
             progress?.Report(95);
             List<NeuronMorphology> neurons = Merge(found, units, input, s, fs);
@@ -240,6 +263,20 @@ namespace MorphologyReconstruction
                 Settings = s, Rows = input.Rows, Cols = input.Cols, SamplingRate = fs,
                 Morphologies = neurons.OrderByDescending(n => n.AmplitudeUv).ToList(), Units = units.Length, Silent = silent,
             };
+        }
+
+        /// <summary>Most memory the sums of one batch of units take, bytes.</summary>
+        public const long MaxWorkingBytes = 512L * 1024 * 1024;
+
+        /// <summary>
+        /// A footprint keeping the averages of the electrodes above the threshold only, and no
+        /// noise of the averages: what is shown once a neuron has been described.
+        /// </summary>
+        private static Footprint Pruned(Footprint fp)
+        {
+            var average = new double[]?[fp.Average.Length];
+            for (int ch = 0; ch < average.Length; ++ch) { if (fp.Significant[ch]) { average[ch] = fp.Average[ch]; } }
+            return fp with { Average = average, Error = new double[]?[fp.Error.Length] };
         }
 
         /// <summary>Spikes grouped by electrode (and group), those with enough spikes; the spikes to average spread evenly over them.</summary>
@@ -412,10 +449,18 @@ namespace MorphologyReconstruction
             double energy = 0;
             for (int k = tFrom; k <= tTo; ++k) { energy += template[k] * template[k]; }
             int later = somaAt + (int)Math.Ceiling(tolerance * fs / 1000);
+            // Every averaged electrode and every later sample is a chance for noise to pass the
+            // threshold: on a large array some would. The axon's threshold rises with their number.
+            int searched = fp.Average.Count(a => a != null) * Math.Max(1, template.Length - 1 - later);
+            double axonThreshold = AxonThreshold(s, searched, unit.Averaged.Length);
             var somaChannels = new List<int> { soma };
             var axon = new List<int>();
             var axonLatency = new Dictionary<int, double>();
             var somaShare = new Dictionary<int, double> { [soma] = 1 };
+            // Whether the axon's spike is larger than the soma's on an electrode: where it is not,
+            // the soma's, taken away imperfectly, shifts the axon's delay.
+            var axonClear = new Dictionary<int, bool>();
+            double templatePeak = template.Max(Math.Abs);
             for (int ch = 0; ch < channels; ++ch)
             {
                 if (!fp.Significant[ch] || ch == soma) { continue; }
@@ -433,10 +478,11 @@ namespace MorphologyReconstruction
                     double t = e[j] > 0 ? Math.Abs(residual[j]) / e[j] : 0;
                     if (j > later && t > bestT) { bestT = t; best = j; }
                 }
-                if (best >= 0 && bestT > s.ThresholdSigma)
+                if (best >= 0 && bestT > axonThreshold)
                 {
                     axon.Add(ch);
                     axonLatency[ch] = (Peak(residual, best) - fp.PreSamples) * 1000 / fs;
+                    axonClear[ch] = Math.Abs(residual[best]) > Math.Abs(alpha) * templatePeak;
                 }
                 else if (alpha > 0) { somaChannels.Add(ch); }
             }
@@ -477,9 +523,66 @@ namespace MorphologyReconstruction
                 delay.Add(axonLatency[ch] - t0);
             }
 
+            // Velocity from the electrodes where the axon's spike outweighs the soma's.
+            int[] clear = Enumerable.Range(0, kept.Count).Where(k => axonClear[kept[k]]).ToArray();
+            double velocity = Velocity(clear.Select(k => path[k]).ToArray(), clear.Select(k => delay[k]).ToArray());
+
             return new NeuronMorphology(unit.Home, unit.Group, unit.Peaks.Length, soma, somaRow, somaCol, fp.Amplitude[soma],
                 fp.Amplitude[soma] / fp.Noise[soma], somaChannels.ToArray(), kept.ToArray(), parents.ToArray(), path.ToArray(), delay.ToArray(),
-                Velocity(path.ToArray(), delay.ToArray()), Array.Empty<int>(), fp);
+                velocity, Array.Empty<int>(), fp);
+        }
+
+        /// <summary>
+        /// Threshold of the axon's spike, noise levels of the average: <see cref="ReconstructionSettings.ThresholdSigma"/>,
+        /// or higher, so that among <paramref name="tests"/> samples of noise averaged over
+        /// <paramref name="spikes"/> spikes the expected number passing it is
+        /// <see cref="ReconstructionSettings.FalseAxonElectrodes"/> (Student's t with spikes − 1
+        /// degrees of freedom, two-sided, Bonferroni).
+        /// </summary>
+        public static double AxonThreshold(ReconstructionSettings s, int tests, int spikes)
+        {
+            if (!(s.FalseAxonElectrodes > 0) || tests < 1 || spikes < 3) { return s.ThresholdSigma; }
+            double p = Math.Min(0.5, s.FalseAxonElectrodes / tests / 2);
+            return Math.Max(s.ThresholdSigma, StudentQuantile(1 - p, spikes - 1));
+        }
+
+        /// <summary>Quantile of the standard normal distribution (Acklam's rational approximation, relative error below 1.2e-9).</summary>
+        public static double NormalQuantile(double p)
+        {
+            if (p <= 0) { return double.NegativeInfinity; }
+            if (p >= 1) { return double.PositiveInfinity; }
+            double[] a = { -3.969683028665376e+01, 2.209460984245205e+02, -2.759285104469687e+02, 1.383577518672690e+02, -3.066479806614716e+01, 2.506628277459239e+00 };
+            double[] b = { -5.447609879822406e+01, 1.615858368580409e+02, -1.556989798598866e+02, 6.680131188771972e+01, -1.328068155288572e+01 };
+            double[] c = { -7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e+00, -2.549732539343734e+00, 4.374664141464968e+00, 2.938163982698783e+00 };
+            double[] d = { 7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e+00, 3.754408661907416e+00 };
+            const double low = 0.02425;
+            if (p < low)
+            {
+                double q = Math.Sqrt(-2 * Math.Log(p));
+                return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
+            }
+            if (p > 1 - low)
+            {
+                double q = Math.Sqrt(-2 * Math.Log(1 - p));
+                return -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
+            }
+            double r = p - 0.5, s2 = r * r;
+            return (((((a[0] * s2 + a[1]) * s2 + a[2]) * s2 + a[3]) * s2 + a[4]) * s2 + a[5]) * r / (((((b[0] * s2 + b[1]) * s2 + b[2]) * s2 + b[3]) * s2 + b[4]) * s2 + 1);
+        }
+
+        /// <summary>
+        /// Quantile of Student's t distribution with <paramref name="df"/> degrees of freedom,
+        /// from the normal one by the Cornish–Fisher expansion (Abramowitz &amp; Stegun 26.7.5);
+        /// within about 1 % in the far tail for 10 or more degrees of freedom.
+        /// </summary>
+        public static double StudentQuantile(double p, int df)
+        {
+            double z = NormalQuantile(p), z2 = z * z, v = df;
+            return z
+                + z * (z2 + 1) / (4 * v)
+                + z * ((5 * z2 + 16) * z2 + 3) / (96 * v * v)
+                + z * (((3 * z2 + 19) * z2 + 17) * z2 - 15) / (384 * v * v * v)
+                + z * ((((79 * z2 + 776) * z2 + 1482) * z2 - 1920) * z2 - 945) / (92160 * v * v * v * v);
         }
 
         /// <summary>Shortest span of path lengths a velocity is measured over, electrodes.</summary>

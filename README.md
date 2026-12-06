@@ -99,12 +99,17 @@ given in µm and m/s.
   centre of that electrode and its neighbours, weighted by the soma's share of each one's
   signal.
 - **Axon.** On every electrode the soma's waveform, scaled to fit, is taken away; a spike left
-  later than the soma's is the axon's. In order of their delay, axon electrodes join the
-  nearest one reached before, which makes a tree; an electrode more than 3 electrodes from
-  all of them is taken for noise (on a coarse array, set the gap to 0). The conduction
-  velocity is the median slope of path length over delay, measured on axons that span at
-  least 3 electrodes. With no pitch given, the window shows what pitch the median velocity
-  would give at 0.3–0.5 m/s.
+  later than the soma's is the axon's. The more electrodes and samples are searched, the
+  more noise would pass a fixed threshold by chance, so the axon's threshold rises with them
+  (Bonferroni, Student's t): about 0.05 chance electrodes per neuron on any array. In order
+  of their delay, axon electrodes join the nearest one reached before, which makes a tree;
+  an electrode more than 3 electrodes from all of them is taken for noise (on a coarse
+  array, set the gap to 0). The conduction velocity is the median slope of path length over
+  delay (Theil–Sen), from the electrodes where the axon's spike is larger than what remains
+  of the soma's, on axons that span at least 3 electrodes. With no pitch given, the window
+  shows what pitch the median velocity would give at 0.3–0.5 m/s.
+- **Large arrays.** Units are averaged in batches that fit in 512 MB, and a neuron keeps the
+  averages of its electrodes above the threshold only.
 - **Merging.** A neuron is detected near its soma and along its axon; units whose somata lie
   on the same or neighbouring electrodes and whose spikes mostly come together at one delay
   (the peak of their cross-correlogram) are one neuron.
