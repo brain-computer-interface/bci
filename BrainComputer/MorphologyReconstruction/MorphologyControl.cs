@@ -47,37 +47,46 @@ namespace MorphologyReconstruction
         public MorphologyControl()
         {
             var left = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, Padding = new Padding(4), AutoScroll = true };
-            left.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            // Captions take what the numbers leave; the numbers get a column of their own width,
+            // so long captions can no longer squeeze them out of sight.
             left.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            left.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 90));
             void Row(Control a, Control? b = null)
             {
                 left.RowStyles.Add(new RowStyle(SizeType.AutoSize));
                 left.Controls.Add(a);
                 if (b == null) { left.SetColumnSpan(a, 2); } else { left.Controls.Add(b); }
             }
-            var block = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, WrapContents = false, Margin = Padding.Empty };
-            nudBlockRows.Dock = nudBlockCols.Dock = DockStyle.None;
-            nudBlockRows.Width = nudBlockCols.Width = 60;
-            block.Controls.AddRange(new Control[] { nudBlockRows, new Label { Text = "×", AutoSize = true, Anchor = AnchorStyles.Left }, nudBlockCols });
+            var tips = new ToolTip { AutoPopDelay = 20000 };
+            void Field(string caption, string tip, Control box)
+            {
+                Label label = Caption(caption);
+                tips.SetToolTip(label, tip);
+                tips.SetToolTip(box, tip);
+                Row(label, box);
+            }
 
-            Row(Caption("Spikes of"), cbDetector);
+            Row(Caption("Spikes of"));
+            Row(cbDetector);
             Row(cbGroups);
-            Row(Caption("Window before spike, ms"), nudBefore);
-            Row(Caption("Window after spike, ms"), nudAfter);
-            Row(Caption("High-pass, Hz (0 = none)"), nudHighPass);
-            Row(Caption("Threshold, noise levels"), nudThreshold);
-            Row(Caption("Fewest spikes of a unit"), nudMinSpikes);
-            Row(Caption("Most spikes averaged"), nudMaxSpikes);
-            Row(Caption("Radius, electrodes (0 = all)"), nudRadius);
-            Row(Caption("Largest axon gap, electrodes (0 = any)"), nudGap);
-            Row(Caption("Culture block, rows × columns (0 = whole array)"), block);
-            Row(Caption("Electrode pitch, µm (0 = unknown)"), nudPitch);
+            Field("Window before, ms", "Footprint window before the trigger spike: the soma may fire before an axon spike a detector caught.", nudBefore);
+            Field("Window after, ms", "Footprint window after the trigger spike: how far along the axon the spike is followed.", nudAfter);
+            Field("High-pass, Hz", "Zero-phase high-pass of the signal averaged; 0: none.", nudHighPass);
+            Field("Threshold, σ", "An electrode belongs to the footprint when its average exceeds this many noise levels of the average. The axon's threshold rises above it on large arrays.", nudThreshold);
+            Field("Fewest spikes", "Units with fewer spikes are not reconstructed.", nudMinSpikes);
+            Field("Most spikes averaged", "At most this many spikes of a unit are averaged, spread over the recording.", nudMaxSpikes);
+            Field("Radius, electrodes", "Footprints are averaged within this many electrodes of the unit's own; 0: the whole array.", nudRadius);
+            Field("Axon gap, electrodes", "An axon electrode farther than this from all reached before is taken for noise; 0: any gap. On a coarse array set 0.", nudGap);
+            Field("Block rows", "Rows of a block of electrodes holding a culture of its own (separate wells): no neuron is followed into another block; 0: one culture.", nudBlockRows);
+            Field("Block columns", "Columns of such a block; 0: one culture.", nudBlockCols);
+            Field("Pitch, µm", "Distance between neighbouring electrodes, to show lengths in µm and velocities in m/s; 0: unknown, electrode units only.", nudPitch);
             var buttons = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, WrapContents = false };
             buttons.Controls.AddRange(new Control[] { btRun, btCancel, btSave });
             Row(buttons);
             Row(pbProgress);
             Row(lbInfo);
-            Row(Caption("Map shows"), cbMap);
+            Row(Caption("Map shows"));
+            Row(cbMap);
             left.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             left.Controls.Add(lbxNeurons);
             left.SetColumnSpan(lbxNeurons, 2);
@@ -97,11 +106,11 @@ namespace MorphologyReconstruction
             // Widths scaled to the screen once shown, as in the classifier's window.
             Load += (s, e) =>
             {
-                lbInfo.MaximumSize = new Size(LogicalToDeviceUnits(380), 0);
-                left.PerformLayout();
-                int needed = left.GetColumnWidths()[0] + LogicalToDeviceUnits(140) + left.Padding.Horizontal
-                    + SystemInformation.VerticalScrollBarWidth;
-                split.SplitterDistance = Math.Min(Math.Max(LogicalToDeviceUnits(400), needed), Math.Max(split.Panel1MinSize, split.Width / 2));
+                left.ColumnStyles[1].Width = LogicalToDeviceUnits(90);
+                int captions = left.Controls.OfType<Label>().Where(l => left.GetColumnSpan(l) == 1).Max(l => l.PreferredWidth + l.Margin.Horizontal);
+                int needed = captions + LogicalToDeviceUnits(90) + left.Padding.Horizontal + SystemInformation.VerticalScrollBarWidth;
+                split.SplitterDistance = Math.Min(Math.Max(LogicalToDeviceUnits(340), needed), Math.Max(split.Panel1MinSize, split.Width * 3 / 5));
+                lbInfo.MaximumSize = new Size(split.SplitterDistance - left.Padding.Horizontal - SystemInformation.VerticalScrollBarWidth, 0);
                 UpdateMinimumSize();
             };
             left.Layout += (s, e) => UpdateMinimumSize();
@@ -235,6 +244,8 @@ namespace MorphologyReconstruction
                 CancellationToken token = _cts.Token;
                 _result = await Task.Run(() => Reconstructor.Reconstruct(input, settings, progress, token), token);
                 _resultDetector = detector;
+                btRun.Enabled = true;
+                btCancel.Enabled = false;
                 ShowResult(keepSelection: false);
             }
             catch (OperationCanceledException)
@@ -389,7 +400,8 @@ namespace MorphologyReconstruction
                     if (!(size > 0)) { size = 1; }
                     var counts = new double[bins];
                     foreach (double x in v) { ++counts[Math.Clamp((int)((x - lo) / size), 0, bins - 1)]; }
-                    var bars = delay.Add.Bars(Enumerable.Range(0, bins).Select(i => lo + (i + 0.5) * size).ToArray(), counts);
+                    int[] full = Enumerable.Range(0, bins).Where(i => counts[i] > 0).ToArray();
+                    var bars = delay.Add.Bars(full.Select(i => lo + (i + 0.5) * size).ToArray(), full.Select(i => counts[i]).ToArray());
                     foreach (var bar in bars.Bars) { bar.Size = size * 0.9; }
                     delay.XLabel("Conduction velocity, electrodes per ms");
                     delay.YLabel("Neurons");
@@ -473,7 +485,7 @@ namespace MorphologyReconstruction
 
         private static NumericUpDown Number(decimal min, decimal max, int decimals, decimal value) => new()
         {
-            Minimum = min, Maximum = max, DecimalPlaces = decimals, Value = value, Dock = DockStyle.Fill, TextAlign = HorizontalAlignment.Right,
+            Minimum = min, Maximum = max, DecimalPlaces = decimals, Value = value, Anchor = AnchorStyles.Left | AnchorStyles.Right, TextAlign = HorizontalAlignment.Right,
             Increment = decimals > 0 ? 0.5m : 1,
         };
 
