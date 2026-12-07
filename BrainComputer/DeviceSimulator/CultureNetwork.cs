@@ -12,8 +12,21 @@ namespace DeviceSimulator
         /// <summary>Electrode columns.</summary>
         public int Cols { get; init; } = 16;
 
-        /// <summary>Neurons, spread evenly over the array.</summary>
+        /// <summary>Neurons, spread evenly over the array and its layers.</summary>
         public int Neurons { get; init; } = 1000;
+
+        /// <summary>
+        /// Layers of neurons stacked over the array, the lowest on it. Electrodes see and
+        /// stimulate the neurons near them, so mostly those of the lowest layer; the layers
+        /// above are hidden, as in a thick culture or an organoid.
+        /// </summary>
+        public int Layers { get; init; } = 1;
+
+        /// <summary>Height between layers, electrodes.</summary>
+        public double LayerSpacingElectrodes { get; init; } = 1;
+
+        /// <summary>A neuron's targets lie this far above or below it (Gaussian σ), electrodes; with one layer unused.</summary>
+        public double VerticalSpreadElectrodes { get; init; } = 1;
 
         /// <summary>Share of excitatory neurons; the rest inhibit.</summary>
         public double ExcitatoryShare { get; init; } = 0.8;
@@ -95,6 +108,8 @@ namespace DeviceSimulator
         {
             Check(Rows is >= 1 and <= 64 && Cols is >= 1 and <= 64, "Rows and columns must be 1..64.");
             Check(Neurons is >= 2 and <= 20000, "Neurons must be 2..20000.");
+            Check(Layers is >= 1 and <= 10, "Layers must be 1..10.");
+            Check(LayerSpacingElectrodes > 0 && VerticalSpreadElectrodes > 0, "Layer spacing and vertical spread must be positive.");
             Check(ExcitatoryShare is > 0 and <= 1, "Excitatory share must be in (0, 1].");
             Check(SynapsesPerNeuron >= 1 && SynapsesPerNeuron < Neurons, "Synapses per neuron must be 1..neurons − 1.");
             Check(SpreadElectrodes > 0 && InhibitorySpreadElectrodes > 0, "Spreads must be positive.");
@@ -117,9 +132,9 @@ namespace DeviceSimulator
 
         /// <inheritdoc />
         public override string ToString() => string.Format(CultureInfo.InvariantCulture,
-            "{0} neurons ({1:P0} excitatory) over {2}×{3} electrodes, {4} synapses each, {5}",
+            "{0} neurons ({1:P0} excitatory) over {2}×{3} electrodes in {6} layer(s), {4} synapses each, {5}",
             Neurons, ExcitatoryShare, Rows, Cols, SynapsesPerNeuron,
-            Plasticity switch { PlasticityRule.Stdp => "STDP", PlasticityRule.RewardedStdp => "rewarded STDP", _ => "fixed weights" });
+            Plasticity switch { PlasticityRule.Stdp => "STDP", PlasticityRule.RewardedStdp => "rewarded STDP", _ => "fixed weights" }, Layers);
     }
 
     /// <summary>How the excitatory synapses of a simulated culture change.</summary>
@@ -183,12 +198,15 @@ namespace DeviceSimulator
             Cols = s.Cols;
 
             // Positions in electrode units: electrode r, c at row r, column c; neurons over the whole array.
+            // Height above the array: layer times spacing.
             Row = new double[_n];
             Col = new double[_n];
+            Height = new double[_n];
             for (int i = 0; i < _n; ++i)
             {
                 Row[i] = _rnd.NextDouble() * Rows - 0.5;
                 Col[i] = _rnd.NextDouble() * Cols - 0.5;
+                if (s.Layers > 1) { Height[i] = _rnd.Next(s.Layers) * s.LayerSpacingElectrodes; }
             }
 
             _v = new double[_n];
@@ -230,7 +248,7 @@ namespace DeviceSimulator
                     chosen.Add(j);
                     int syn = i * m + k;
                     _target[syn] = j;
-                    double dist = Math.Sqrt((Row[i] - Row[j]) * (Row[i] - Row[j]) + (Col[i] - Col[j]) * (Col[i] - Col[j]));
+                    double dist = Math.Sqrt(Distance2(i, Row[j], Col[j], Height[j]));
                     _delay[syn] = exc ? Math.Min(s.MaxDelayMs, 1 + (int)Math.Round(dist / s.VelocityElectrodesPerMs)) : 1;
                     _weight[syn] = exc ? s.InitialWeight : s.InhibitoryWeight;
                     incoming[j].Add(syn);
@@ -248,7 +266,7 @@ namespace DeviceSimulator
                 int r = (int)Math.Round(Row[i]), c = (int)Math.Round(Col[i]);
                 r = Math.Clamp(r, 0, Rows - 1);
                 c = Math.Clamp(c, 0, Cols - 1);
-                double dist = Math.Sqrt((Row[i] - r) * (Row[i] - r) + (Col[i] - c) * (Col[i] - c));
+                double dist = Math.Sqrt(Distance2(i, r, c, 0));
                 _channelOf[i] = dist <= s.DetectRadiusElectrodes ? r * Cols + c : -1;
             }
             double reach = 3 * s.StimulusRadiusElectrodes;
@@ -259,7 +277,7 @@ namespace DeviceSimulator
                 var list = new List<(int, double)>();
                 for (int i = 0; i < _n; ++i)
                 {
-                    double d2 = (Row[i] - r) * (Row[i] - r) + (Col[i] - c) * (Col[i] - c);
+                    double d2 = Distance2(i, r, c, 0);
                     if (d2 <= reach * reach)
                     {
                         list.Add((i, s.StimulusCurrent / (1 + d2 / (s.StimulusRadiusElectrodes * s.StimulusRadiusElectrodes))));
@@ -275,13 +293,14 @@ namespace DeviceSimulator
             for (int attempt = 0; attempt < 50; ++attempt)
             {
                 double r = Row[i] + sigma * Gaussian(), c = Col[i] + sigma * Gaussian();
+                double h = _s.Layers > 1 ? Height[i] + _s.VerticalSpreadElectrodes * Gaussian() : 0;
                 int best = -1;
                 double bestD = double.MaxValue;
                 // A few candidates at random; the nearest of them to the drawn place.
                 for (int k = 0; k < 16; ++k)
                 {
                     int j = _rnd.Next(pool);
-                    double d = (Row[j] - r) * (Row[j] - r) + (Col[j] - c) * (Col[j] - c);
+                    double d = Distance2(j, r, c, h);
                     if (d < bestD) { bestD = d; best = j; }
                 }
                 if (best != i && !chosen.Contains(best)) { return best; }
@@ -290,6 +309,10 @@ namespace DeviceSimulator
             do { any = _rnd.Next(pool); } while (any == i || chosen.Contains(any));
             return any;
         }
+
+        /// <summary>Squared distance of neuron <paramref name="i"/> from a place, electrodes².</summary>
+        private double Distance2(int i, double row, double col, double height) =>
+            (Row[i] - row) * (Row[i] - row) + (Col[i] - col) * (Col[i] - col) + (Height[i] - height) * (Height[i] - height);
 
         private double Gaussian()
         {
@@ -314,6 +337,12 @@ namespace DeviceSimulator
 
         /// <summary>Column of each neuron, electrodes.</summary>
         public double[] Col { get; }
+
+        /// <summary>Height of each neuron above the array, electrodes: 0 on the lowest layer.</summary>
+        public double[] Height { get; }
+
+        /// <summary>Layer of a neuron, 0 the lowest.</summary>
+        public int LayerOf(int neuron) => (int)Math.Round(Height[neuron] / _s.LayerSpacingElectrodes);
 
         /// <summary>Neurons; the first <see cref="Excitatory"/> excite.</summary>
         public int NeuronCount => _n;
@@ -478,8 +507,7 @@ namespace DeviceSimulator
                 bool near = false;
                 foreach (int ch in from)
                 {
-                    double dr = Row[i] - ch / Cols, dc = Col[i] - ch % Cols;
-                    if (dr * dr + dc * dc <= radius * radius) { near = true; break; }
+                    if (Distance2(i, ch / Cols, ch % Cols, 0) <= radius * radius) { near = true; break; }
                 }
                 if (!near) { continue; }
                 for (int syn = _from[i]; syn < _from[i + 1]; ++syn)

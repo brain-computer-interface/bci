@@ -133,11 +133,28 @@ namespace BrainComputer.Tests
         }
 
         [Fact]
+        public void Culture_Layers_OnlyTheLowestIsSeen()
+        {
+            var culture = new CultureNetwork(Small with { Neurons = 900, Layers = 3 });
+
+            int[] perLayer = Enumerable.Range(0, 3).Select(l => Enumerable.Range(0, culture.NeuronCount).Count(i => culture.LayerOf(i) == l)).ToArray();
+            int[] seen = Enumerable.Range(0, culture.NeuronCount).Where(i => culture.ChannelOf(i) >= 0).ToArray();
+
+            Assert.All(perLayer, n => Assert.InRange(n, 240, 360));
+            Assert.NotEmpty(seen);
+            Assert.All(seen, i => Assert.Equal(0, culture.LayerOf(i)));
+            Assert.Equal(2 * Small.LayerSpacingElectrodes, culture.Height.Max());
+            culture.Advance(3000);
+            Assert.True(culture.TotalSpikes > 0);
+        }
+
+        [Fact]
         public void CultureSettings_OutOfRange_Throws()
         {
             Assert.Throws<ArgumentException>(() => new CultureNetwork(Small with { DepressionUse = 1 }));
             Assert.Throws<ArgumentException>(() => new CultureNetwork(Small with { SynapsesPerNeuron = 300 }));
             Assert.Throws<ArgumentException>(() => new CultureNetwork(Small with { InhibitoryWeight = 1 }));
+            Assert.Throws<ArgumentException>(() => new CultureNetwork(Small with { Layers = 0 }));
         }
 
         [Fact]

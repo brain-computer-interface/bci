@@ -161,7 +161,12 @@ may pulse electrodes) and a simulated culture behind it (`CultureNetwork`): Izhi
 regular-spiking and fast-spiking neurons spread over the array, local synapses with delays
 that grow with distance, short-term depression (Tsodyks–Markram) and STDP (Izhikevich
 2006), or rewarded STDP as a culture that learns by construction. With the defaults it
-fires at about 1.5 Hz in network bursts and stays so under STDP.
+fires at about 1.5 Hz in network bursts and stays so under STDP. The neurons may lie in
+several layers over the array (`Layers`); electrodes see and stimulate only those near
+them, so the layers above the lowest are hidden, as in a thick culture or an organoid.
+With 3 layers of 1000 neurons each, a sixth of them is seen, the rate stays the same, and
+a planted pathway (+4) still shows in every culture, at about half the tracking (+0.04
+against +0.07 with one layer).
 
 Pong on it (`PongGame`, after Kagan et al. 2022): the ball's height picks one of 8 sensory
 electrodes in the middle row, its distance the pulse rate (1–4 Hz); the rows above move
