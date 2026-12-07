@@ -183,7 +183,7 @@ namespace DeviceSimulator
         private const double TauMs = 20;
 
         private readonly CultureSettings _s;
-        private readonly Random _rnd;
+        private Random _rnd;
         private readonly int _n, _excitatory;
         private readonly double[] _v, _u, _a, _d, _input;
         private readonly long[] _lastSpike;
@@ -583,6 +583,114 @@ namespace DeviceSimulator
                 double eligible = _change[syn] * Math.Exp(-(t - _changedAt[syn]) / _s.EligibilityMs);
                 _weight[syn] = Math.Clamp(_weight[syn] + _s.RewardGain * amount * eligible, 0, _s.MaxWeight);
             }
+        }
+
+        private const string FileMagic = "BCI-CULTURE";
+        private const int FileVersion = 1;
+
+        /// <summary>
+        /// Save the culture as it is now: its settings, which rebuild its structure, and all that
+        /// changes as it runs (weights, membranes, tired synapses, spikes on their way, time).
+        /// </summary>
+        public void Save(Stream stream)
+        {
+            using var w = new BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true);
+            w.Write(FileMagic);
+            w.Write(FileVersion);
+            w.Write(System.Text.Json.JsonSerializer.Serialize(_s));
+            w.Write(StructureHash());
+            w.Write(TimeMs);
+            w.Write(TotalSpikes);
+            w.Write(_blankUntil);
+            WriteArray(w, _v); WriteArray(w, _u); WriteArray(w, _resources); WriteArray(w, _lastSpike);
+            WriteArray(w, _weight); WriteArray(w, _change); WriteArray(w, _lastArrival); WriteArray(w, _changedAt);
+            w.Write(_arriving.Length);
+            foreach (List<(int Syn, float Part)> slot in _arriving)
+            {
+                w.Write(slot.Count);
+                foreach ((int syn, float part) in slot) { w.Write(syn); w.Write(part); }
+            }
+            w.Write(_pending.Count);
+            foreach (int ch in _pending) { w.Write(ch); }
+        }
+
+        /// <summary>Save to a file.</summary>
+        public void Save(string path)
+        {
+            using FileStream f = File.Create(path);
+            Save(f);
+        }
+
+        /// <summary>
+        /// A culture saved by <see cref="Save(Stream)"/>. Its structure is built again from its
+        /// settings and checked against the saved one; its random input goes on from a new seed,
+        /// so it continues as such a culture would, not spike for spike as if never saved.
+        /// </summary>
+        /// <exception cref="InvalidDataException">not such a file, or saved by a program that builds cultures otherwise</exception>
+        public static CultureNetwork Load(Stream stream)
+        {
+            using var r = new BinaryReader(stream, System.Text.Encoding.UTF8, leaveOpen: true);
+            if (r.ReadString() != FileMagic) { throw new InvalidDataException("Not a saved culture."); }
+            int version = r.ReadInt32();
+            if (version != FileVersion) { throw new InvalidDataException($"Saved culture of version {version}; this program reads {FileVersion}."); }
+            CultureSettings s = System.Text.Json.JsonSerializer.Deserialize<CultureSettings>(r.ReadString())
+                ?? throw new InvalidDataException("The culture's settings are missing.");
+            var net = new CultureNetwork(s);
+            if (r.ReadInt64() != net.StructureHash())
+            {
+                throw new InvalidDataException("This culture was built differently when saved (another version of the simulator).");
+            }
+            net.TimeMs = r.ReadInt64();
+            net.TotalSpikes = r.ReadInt64();
+            net._blankUntil = r.ReadInt64();
+            ReadArray(r, net._v); ReadArray(r, net._u); ReadArray(r, net._resources); ReadArray(r, net._lastSpike);
+            ReadArray(r, net._weight); ReadArray(r, net._change); ReadArray(r, net._lastArrival); ReadArray(r, net._changedAt);
+            if (r.ReadInt32() != net._arriving.Length) { throw new InvalidDataException("The saved spikes on their way do not fit."); }
+            foreach (List<(int Syn, float Part)> slot in net._arriving)
+            {
+                int count = r.ReadInt32();
+                for (int k = 0; k < count; ++k) { slot.Add((r.ReadInt32(), r.ReadSingle())); }
+            }
+            int pending = r.ReadInt32();
+            for (int k = 0; k < pending; ++k) { net._pending.Add(r.ReadInt32()); }
+            net._rnd = new Random(HashCode.Combine(s.Seed, net.TimeMs));
+            return net;
+        }
+
+        /// <summary>Load from a file.</summary>
+        public static CultureNetwork Load(string path)
+        {
+            using FileStream f = File.OpenRead(path);
+            return Load(f);
+        }
+
+        /// <summary>A fingerprint of the wiring and placing, to tell whether a saved culture is rebuilt the same.</summary>
+        private long StructureHash()
+        {
+            unchecked
+            {
+                long h = 1469598103934665603;
+                void Mix(long x) { h = (h ^ x) * 1099511628211; }
+                for (int syn = 0; syn < _target.Length; ++syn) { Mix(_target[syn]); Mix(_delay[syn]); }
+                for (int i = 0; i < _n; ++i) { Mix(BitConverter.DoubleToInt64Bits(Row[i])); Mix(BitConverter.DoubleToInt64Bits(Col[i])); Mix(_channelOf[i]); }
+                return h;
+            }
+        }
+
+        private static void WriteArray(BinaryWriter w, double[] a) { w.Write(a.Length); foreach (double x in a) { w.Write(x); } }
+
+        private static void WriteArray(BinaryWriter w, long[] a) { w.Write(a.Length); foreach (long x in a) { w.Write(x); } }
+
+        private static void ReadArray(BinaryReader r, double[] a)
+        {
+            if (r.ReadInt32() != a.Length) { throw new InvalidDataException("A saved array does not fit the culture."); }
+            for (int k = 0; k < a.Length; ++k) { a[k] = r.ReadDouble(); }
+        }
+
+        private static void ReadArray(BinaryReader r, long[] a)
+        {
+            if (r.ReadInt32() != a.Length) { throw new InvalidDataException("A saved array does not fit the culture."); }
+            for (int k = 0; k < a.Length; ++k) { a[k] = r.ReadInt64(); }
         }
 
         private int Poisson(double mean)

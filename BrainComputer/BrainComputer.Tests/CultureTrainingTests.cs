@@ -149,6 +149,39 @@ namespace BrainComputer.Tests
         }
 
         [Fact]
+        public void Culture_SavedAndLoaded_KeepsItsState()
+        {
+            var culture = new CultureNetwork(Small with { Plasticity = PlasticityRule.Stdp, Layers = 2, Neurons = 400 });
+            culture.Strengthen(new[] { 0, 1 }, new[] { 2, 3 }, 3, 12);
+            culture.Advance(3000);
+            using var stream = new MemoryStream();
+
+            culture.Save(stream);
+            stream.Position = 0;
+            CultureNetwork loaded = CultureNetwork.Load(stream);
+
+            Assert.Equal(culture.Settings, loaded.Settings);
+            Assert.Equal(culture.TimeMs, loaded.TimeMs);
+            Assert.Equal(culture.TotalSpikes, loaded.TotalSpikes);
+            Assert.Equal(culture.MeanExcitatoryWeight, loaded.MeanExcitatoryWeight);
+            Assert.Equal(culture.MeanWeight(i => true, j => j % 7 == 0), loaded.MeanWeight(i => true, j => j % 7 == 0));
+            // It goes on living, at about the same rate.
+            long a0 = culture.TotalSpikes, b0 = loaded.TotalSpikes;
+            culture.Advance(5000);
+            loaded.Advance(5000);
+            double ra = culture.TotalSpikes - a0, rb = loaded.TotalSpikes - b0;
+            Assert.True(rb > 0.5 * ra && rb < 2 * ra, $"{ra} against {rb}");
+        }
+
+        [Fact]
+        public void Culture_Load_RefusesOtherFiles()
+        {
+            using var stream = new MemoryStream(new byte[] { 3, 65, 66, 67, 0, 0, 0, 0 });
+
+            Assert.Throws<InvalidDataException>(() => CultureNetwork.Load(stream));
+        }
+
+        [Fact]
         public void CultureSettings_OutOfRange_Throws()
         {
             Assert.Throws<ArgumentException>(() => new CultureNetwork(Small with { DepressionUse = 1 }));

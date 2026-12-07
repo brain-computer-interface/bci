@@ -75,6 +75,8 @@ namespace CultureTraining
         private readonly ComboBox _speed = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 70 };
         private readonly Button _start = new() { Text = "Start", AutoSize = true };
         private readonly Button _reset = new() { Text = "New culture", AutoSize = true };
+        private readonly Button _save = new() { Text = "Save culture…", AutoSize = true };
+        private readonly Button _load = new() { Text = "Load culture…", AutoSize = true };
         private readonly Canvas _field = new(), _array = new();
         private readonly Label _stats = new() { Dock = DockStyle.Fill, Font = new Font(FontFamily.GenericMonospace, 9), AutoSize = false };
         private readonly System.Windows.Forms.Timer _timer = new() { Interval = 33 };
@@ -147,6 +149,8 @@ namespace CultureTraining
             Add("Speed", _speed, "Simulated time against real time. Changes at once; the rest takes effect with a new culture.");
             top.Controls.Add(_start);
             top.Controls.Add(_reset);
+            top.Controls.Add(_save);
+            top.Controls.Add(_load);
 
             var split = new SplitContainer { Dock = DockStyle.Fill };
             split.SizeChanged += (_, _) => { if (split.Width > 100) { split.SplitterDistance = split.Width / 2; } };
@@ -166,6 +170,8 @@ namespace CultureTraining
             layout.Controls.Add(_stats, 0, 2);
             Controls.Add(layout);
 
+            _save.Click += (_, _) => SaveCulture();
+            _load.Click += (_, _) => LoadCulture();
             _start.Click += (_, _) => StartOrPause();
             _reset.Click += (_, _) => Restart(run: !_paused && _task != null);
             _timer.Tick += (_, _) => Refresh_();
@@ -192,6 +198,60 @@ namespace CultureTraining
 
         private double Speed => Volatile.Read(ref _speedFactor);
 
+        /// <summary>
+        /// Save the culture as trained so far (its synapses, not the game), to load it later and
+        /// watch it play or train it further.
+        /// </summary>
+        private void SaveCulture()
+        {
+            using var dialog = new SaveFileDialog { Filter = "Culture (*.culture)|*.culture", FileName = "culture.culture" };
+            bool wasPaused = _paused;
+            _paused = true;
+            try
+            {
+                if (dialog.ShowDialog(this) != DialogResult.OK) { return; }
+                lock (_lock)
+                {
+                    if (_net == null) { MessageBox.Show(this, "No culture yet.", "Save culture"); return; }
+                    _net.Save(dialog.FileName);
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                MessageBox.Show(this, ex.Message, "Save culture", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally { _paused = wasPaused; }
+        }
+
+        /// <summary>Load a saved culture: its settings fill the window, and it plays on from where it was.</summary>
+        private void LoadCulture()
+        {
+            using var dialog = new OpenFileDialog { Filter = "Culture (*.culture)|*.culture|All files (*.*)|*.*" };
+            if (dialog.ShowDialog(this) != DialogResult.OK) { return; }
+            CultureNetwork net;
+            try
+            {
+                net = CultureNetwork.Load(dialog.FileName);
+                if (net.Rows != Rows || net.Cols != Cols) { throw new InvalidDataException($"The culture is on {net.Rows}×{net.Cols} electrodes; the game needs {Rows}×{Cols}."); }
+            }
+            catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or System.Text.Json.JsonException or ArgumentException)
+            {
+                MessageBox.Show(this, ex.Message, "Load culture", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+            CultureSettings s = net.Settings;
+            _layers.Value = Math.Clamp(s.Layers, (int)_layers.Minimum, (int)_layers.Maximum);
+            _seed.Value = Math.Clamp(s.Seed, (int)_seed.Minimum, (int)_seed.Maximum);
+            _plasticity.SelectedIndex = s.Plasticity switch
+            {
+                PlasticityRule.None => 0,
+                PlasticityRule.RewardedStdp => 3,
+                _ => s.StdpAmplitude < 0.1 ? 2 : 1,
+            };
+            _planted.Value = 0;
+            Restart(run: true, loaded: net);
+        }
+
         private void StartOrPause()
         {
             if (_task == null) { Restart(run: true); return; }
@@ -206,7 +266,7 @@ namespace CultureTraining
             _task = null;
         }
 
-        private void Restart(bool run)
+        private void Restart(bool run, CultureNetwork? loaded = null)
         {
             Stop();
             CultureSettings culture = Culture();
@@ -227,18 +287,27 @@ namespace CultureTraining
             _start.Text = run ? "Pause" : "Continue";
             var cancel = new CancellationTokenSource();
             _cancel = cancel;
-            _task = Task.Run(() => Simulate(culture, condition, planted, wrong, seed, cancel.Token));
+            _task = Task.Run(() => Simulate(culture, loaded, condition, planted, wrong, seed, cancel.Token));
         }
 
-        private void Simulate(CultureSettings culture, PongCondition condition, double planted, bool wrong, int seed, CancellationToken cancel)
+        private void Simulate(CultureSettings culture, CultureNetwork? loaded, PongCondition condition, double planted, bool wrong, int seed, CancellationToken cancel)
         {
             try
             {
-                var net = new CultureNetwork(culture);
                 PongSettings settings = PongSettings.For(Rows, Cols) with { Seed = seed };
-                if (planted > 0) { PongExperiment.Plant(planted, wrong)(net, settings); }
-                lock (_lock) { _status = "Letting it settle…"; }
-                net.Advance(SettleMs);
+                CultureNetwork net;
+                if (loaded != null)
+                {
+                    // A saved culture goes on as it was: nothing planted, no settling.
+                    net = loaded;
+                }
+                else
+                {
+                    net = new CultureNetwork(culture);
+                    if (planted > 0) { PongExperiment.Plant(planted, wrong)(net, settings); }
+                    lock (_lock) { _status = "Letting it settle…"; }
+                    net.Advance(SettleMs);
+                }
                 var loop = new RecordingLoop(net);
                 var game = new PongGame(loop, settings, condition);
                 double sxy = 0, sxx = 0, syy = 0;
