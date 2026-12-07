@@ -1,0 +1,236 @@
+using CultureTraining;
+using DeviceSimulator;
+using NeuroInterfaces;
+
+namespace BrainComputer.Tests
+{
+    public class CultureTrainingTests
+    {
+        private static readonly CultureSettings Small = new() { Rows = 8, Cols = 8, Neurons = 300, SynapsesPerNeuron = 40 };
+
+        [Fact]
+        public void SignedRank_AllPairsOneWay_IsTheSmallestExactP()
+        {
+            double[] a = { 2, 3, 4, 5, 6, 7 }, b = { 1, 1, 1, 1, 1, 1 };
+
+            TestResult r = RankTests.SignedRank(a, b);
+
+            Assert.True(r.Exact);
+            Assert.Equal(1 / 64.0, r.Greater, 12);
+            Assert.Equal(2 / 64.0, r.TwoSided, 12);
+            Assert.Equal(1.0, RankTests.SignedRank(b, a).Greater, 12);
+        }
+
+        [Fact]
+        public void SignedRank_LeavesOutEqualPairs()
+        {
+            TestResult r = RankTests.SignedRank(new double[] { 1, 5, 6, 7 }, new double[] { 1, 1, 1, 1 });
+
+            Assert.Equal(1 / 8.0, r.Greater, 12);
+        }
+
+        [Fact]
+        public void SignedRank_ManyPairs_UsesTheNormalApproximation()
+        {
+            double[] a = Enumerable.Range(1, 30).Select(i => (double)i).ToArray(), b = new double[30];
+
+            TestResult r = RankTests.SignedRank(a, b);
+
+            Assert.False(r.Exact);
+            Assert.True(r.Greater < 1e-5);
+        }
+
+        [Fact]
+        public void RankSum_SeparatedSamples_IsOneOfTheArrangements()
+        {
+            TestResult r = RankTests.RankSum(new double[] { 4, 5, 6 }, new double[] { 1, 2, 3 });
+
+            Assert.True(r.Exact);
+            Assert.Equal(1 / 20.0, r.Greater, 12);
+            Assert.Equal(2 / 20.0, r.TwoSided, 12);
+        }
+
+        [Fact]
+        public void Ranks_TiesShareTheirMeanRank()
+        {
+            Assert.Equal(new[] { 1, 2.5, 2.5, 4 }, RankTests.Ranks(new double[] { 1, 2, 2, 3 }));
+        }
+
+        [Fact]
+        public void Culture_SameSeed_SameSpikes()
+        {
+            var a = new CultureNetwork(Small);
+            var b = new CultureNetwork(Small);
+            var c = new CultureNetwork(Small with { Seed = 2 });
+
+            IReadOnlyList<ElectrodeSpike> sa = a.Advance(2000), sb = b.Advance(2000), sc = c.Advance(2000);
+
+            Assert.NotEmpty(sa);
+            Assert.Equal(sa, sb);
+            Assert.NotEqual(sa, sc);
+        }
+
+        [Fact]
+        public void Culture_Defaults_FireAtAFewHertz()
+        {
+            var culture = new CultureNetwork(new CultureSettings());
+
+            culture.Advance(10000);
+
+            double rate = culture.TotalSpikes / 10.0 / culture.NeuronCount;
+            Assert.InRange(rate, 0.5, 5);
+        }
+
+        [Fact]
+        public void Culture_Pulse_IsFollowedByNothingSeenWhileBlanked_ThenByMoreSpikes()
+        {
+            var culture = new CultureNetwork(Small with { Plasticity = PlasticityRule.None });
+            culture.Advance(2000);
+            int quiet = 0, evoked = 0;
+            for (int k = 0; k < 50; ++k)
+            {
+                quiet += culture.Advance(30).Count;
+                culture.Advance(70);
+                culture.Stimulate(new[] { 3 * 8 + 3, 4 * 8 + 4 });
+                Assert.Empty(culture.Advance(Small.BlankMs));
+                evoked += culture.Advance(30 - Small.BlankMs).Count;
+                culture.Advance(70);
+            }
+
+            Assert.True(evoked > 2 * quiet, $"evoked {evoked}, quiet {quiet}");
+        }
+
+        [Fact]
+        public void Culture_Strengthen_RaisesThePathwayUpToTheCap()
+        {
+            var culture = new CultureNetwork(Small with { Plasticity = PlasticityRule.None });
+            int[] from = { 0, 1, 8, 9 }, to = { 2, 3, 10, 11 };
+            double before = culture.MeanWeight(new HashSet<int>(from), new HashSet<int>(to));
+
+            int changed = culture.Strengthen(from, to, 100, 12);
+
+            Assert.True(changed > 0);
+            Assert.True(culture.MeanWeight(new HashSet<int>(from), new HashSet<int>(to)) > before);
+            Assert.True(culture.MeanExcitatoryWeight <= Small.MaxWeight);
+            Assert.Equal(0, culture.Strengthen(from, Array.Empty<int>(), 1, 12));
+        }
+
+        [Fact]
+        public void Culture_Reward_ChangesWeightsOnlyWithRewardedStdp()
+        {
+            var plain = new CultureNetwork(Small with { Plasticity = PlasticityRule.None });
+            var rewarded = new CultureNetwork(Small with { Plasticity = PlasticityRule.RewardedStdp });
+            plain.Advance(2000);
+            rewarded.Advance(2000);
+            double p = plain.MeanExcitatoryWeight, r = rewarded.MeanExcitatoryWeight;
+
+            plain.Reward(1);
+            rewarded.Reward(1);
+
+            Assert.Equal(p, plain.MeanExcitatoryWeight);
+            Assert.Equal(Small.InitialWeight, r, 9);
+            Assert.NotEqual(r, rewarded.MeanExcitatoryWeight);
+        }
+
+        [Fact]
+        public void CultureSettings_OutOfRange_Throws()
+        {
+            Assert.Throws<ArgumentException>(() => new CultureNetwork(Small with { DepressionUse = 1 }));
+            Assert.Throws<ArgumentException>(() => new CultureNetwork(Small with { SynapsesPerNeuron = 300 }));
+            Assert.Throws<ArgumentException>(() => new CultureNetwork(Small with { InhibitoryWeight = 1 }));
+        }
+
+        [Fact]
+        public void PongSettings_For_PutsTheSensoryRowBetweenTheMotorRegions()
+        {
+            PongSettings s = PongSettings.For(16, 16);
+
+            Assert.Equal(8, s.SensoryChannels.Length);
+            Assert.All(s.SensoryChannels, ch => Assert.Equal(8, ch / 16));
+            Assert.All(s.UpChannels, ch => Assert.True(ch / 16 <= 6));
+            Assert.All(s.DownChannels, ch => Assert.True(ch / 16 >= 10));
+            Assert.Equal(s.UpChannels.Length, s.DownChannels.Length);
+            Assert.Throws<ArgumentException>(() => (s with { DownChannels = s.UpChannels }).Validate(256));
+            Assert.Throws<ArgumentException>(() => PongSettings.For(6, 16));
+        }
+
+        [Fact]
+        public void Pong_Silent_GivesNoPulses_NoFeedback_OnlyTheBall()
+        {
+            PongSettings s = PongSettings.For(8, 8);
+            var silent = new PongGame(new CultureNetwork(Small), s, PongCondition.Silent);
+            var told = new PongGame(new CultureNetwork(Small), s, PongCondition.NoFeedback);
+
+            silent.Play(20000);
+            told.Play(20000);
+
+            Assert.Equal(0, silent.Result.Pulses);
+            // The ball's electrode at 1..4 Hz, nothing else.
+            Assert.InRange(told.Result.Pulses, 15, 85);
+            Assert.True(silent.Result.HitTimes.Count + silent.Result.Rallies.Count > 0);
+        }
+
+        [Fact]
+        public void Pong_Feedback_PulsesAfterAMiss_AndWaits()
+        {
+            PongSettings s = PongSettings.For(8, 8) with { PaddleHeight = 0.05, MissMs = 3000 };
+            var game = new PongGame(new CultureNetwork(Small), s, PongCondition.Feedback);
+            bool waited = false;
+            game.Ticked += (_, _, _) => waited |= game.Waiting;
+
+            game.Play(20000);
+
+            Assert.True(game.Result.Rallies.Count > 0);
+            Assert.True(waited);
+        }
+
+        [Fact]
+        public void PongResult_SharesAndRallies()
+        {
+            var r = new PongResult
+            {
+                Condition = PongCondition.NoFeedback, DurationMs = 1000, HitTimes = new long[] { 100, 200, 700 },
+                Rallies = new[] { new Rally(300, 2), new Rally(500, 0), new Rally(900, 1) },
+                UpSpikes = 0, DownSpikes = 0, Pulses = 0,
+            };
+
+            Assert.Equal(0.5, r.HitShare(0, 1000));
+            Assert.Equal(1.0, r.MeanRally(0, 1000));
+            Assert.Equal(1 / 3.0, r.AceShare(0, 1000), 12);
+            Assert.True(double.IsNaN(r.HitShare(950, 1000)));
+        }
+
+        /// <summary>
+        /// The positive control: a pathway planted from the ball's sensory electrodes to the
+        /// region that moves the paddle towards it is seen, culture by culture, in how the
+        /// paddle tracks the ball; the same change the wrong way round is not.
+        /// </summary>
+        [Fact]
+        public void Experiment_PlantedPathway_IsDetected_ScrambledIsNot()
+        {
+            Func<int, CultureSettings> culture = seed => new CultureSettings { Seed = seed, Plasticity = PlasticityRule.None };
+            var experiment = new PongExperiment
+            {
+                Game = PongSettings.For(16, 16),
+                Arms = new[]
+                {
+                    new PongArm("none", PongCondition.NoFeedback, culture),
+                    new PongArm("planted", PongCondition.NoFeedback, culture, PongExperiment.Plant(8)),
+                    new PongArm("scrambled", PongCondition.NoFeedback, culture, PongExperiment.Plant(8, scrambled: true)),
+                },
+                Seeds = Enumerable.Range(1, 6).ToArray(),
+                PlayMs = 3 * 60000,
+            };
+
+            IReadOnlyList<PongSession> sessions = experiment.Run();
+
+            var planted = PongExperiment.Compare(sessions, "planted", "none", s => s.Tracking);
+            var scrambled = PongExperiment.Compare(sessions, "scrambled", "none", s => s.Tracking);
+            string summary = PongExperiment.Summary(sessions);
+            Assert.True(planted.Test.Greater < 0.05, summary);
+            Assert.True(planted.MedianDifference > 0, summary);
+            Assert.True(scrambled.Test.Greater > 0.5, summary);
+            Assert.All(sessions, s => Assert.Equal(3, s.Blocks.Count));
+        }
+    }
+}

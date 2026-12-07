@@ -33,6 +33,7 @@
     <ProjectReference Include="..\SignalFilters\SignalFilters.csproj" />
     <ProjectReference Include="..\SpikeClustering\SpikeClustering.csproj" />
     <ProjectReference Include="..\MorphologyReconstruction\MorphologyReconstruction.csproj" />
+    <ProjectReference Include="..\CultureTraining\CultureTraining.csproj" />
   </ItemGroup>
 
 </Project>

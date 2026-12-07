@@ -1,0 +1,536 @@
+using System.Globalization;
+using NeuroInterfaces;
+
+namespace DeviceSimulator
+{
+    /// <summary>What a simulated culture is made of. Distances in electrodes, times in ms.</summary>
+    public sealed record CultureSettings
+    {
+        /// <summary>Electrode rows.</summary>
+        public int Rows { get; init; } = 16;
+
+        /// <summary>Electrode columns.</summary>
+        public int Cols { get; init; } = 16;
+
+        /// <summary>Neurons, spread evenly over the array.</summary>
+        public int Neurons { get; init; } = 1000;
+
+        /// <summary>Share of excitatory neurons; the rest inhibit.</summary>
+        public double ExcitatoryShare { get; init; } = 0.8;
+
+        /// <summary>Synapses each neuron makes.</summary>
+        public int SynapsesPerNeuron { get; init; } = 100;
+
+        /// <summary>An excitatory neuron's targets lie around it, this far on average (Gaussian σ), electrodes.</summary>
+        public double SpreadElectrodes { get; init; } = 4;
+
+        /// <summary>An inhibitory neuron's targets, excitatory only, lie this far (σ), electrodes.</summary>
+        public double InhibitorySpreadElectrodes { get; init; } = 2;
+
+        /// <summary>Axonal conduction velocity, electrodes per ms: the delay of a synapse is 1 ms plus its distance over it.</summary>
+        public double VelocityElectrodesPerMs { get; init; } = 1;
+
+        /// <summary>Longest delay of a synapse, ms.</summary>
+        public int MaxDelayMs { get; init; } = 20;
+
+        /// <summary>Starting weight of an excitatory synapse (Izhikevich units).</summary>
+        public double InitialWeight { get; init; } = 8;
+
+        /// <summary>Largest weight of an excitatory synapse.</summary>
+        public double MaxWeight { get; init; } = 14;
+
+        /// <summary>Weight of an inhibitory synapse.</summary>
+        public double InhibitoryWeight { get; init; } = -5;
+
+        /// <summary>
+        /// Short-term depression (Tsodyks–Markram): each spike of a neuron uses this part of
+        /// its synapses' resources, and a spike passes on its weight times what is left. 0: none.
+        /// </summary>
+        public double DepressionUse { get; init; } = 0.6;
+
+        /// <summary>Short-term depression: the resources come back with this time constant, ms.</summary>
+        public double DepressionRecoveryMs { get; init; } = 2000;
+
+        /// <summary>How excitatory synapses change.</summary>
+        public PlasticityRule Plasticity { get; init; } = PlasticityRule.Stdp;
+
+        /// <summary>
+        /// STDP: depression over potentiation for spikes the same time apart. Izhikevich (2006)
+        /// uses 1.2 to keep his network from running away; here short-term depression does that,
+        /// and with 1.2 the weights sink until the culture falls silent. With 1 it keeps bursting.
+        /// </summary>
+        public double StdpDepressionRatio { get; init; } = 1;
+
+        /// <summary>
+        /// Rewarded STDP: how long a synapse stays eligible after its spikes' timing has marked it, ms.
+        /// </summary>
+        public double EligibilityMs { get; init; } = 1000;
+
+        /// <summary>Rewarded STDP: weight change for a reward of 1 on a synapse its timing has fully marked.</summary>
+        public double RewardGain { get; init; } = 5;
+
+        /// <summary>Random input: each neuron is kicked this often, Hz.</summary>
+        public double BackgroundHz { get; init; } = 1;
+
+        /// <summary>Current of a random kick.</summary>
+        public double BackgroundCurrent { get; init; } = 20;
+
+        /// <summary>Current a pulse gives a neuron right at its electrode; it falls off with distance.</summary>
+        public double StimulusCurrent { get; init; } = 30;
+
+        /// <summary>A pulse's current falls to half at this distance, electrodes.</summary>
+        public double StimulusRadiusElectrodes { get; init; } = 1;
+
+        /// <summary>An electrode sees the spikes of neurons within this distance, electrodes.</summary>
+        public double DetectRadiusElectrodes { get; init; } = 0.4;
+
+        /// <summary>After a pulse no electrode sees anything for this long (its artefact), ms.</summary>
+        public int BlankMs { get; init; } = 2;
+
+        /// <summary>Seed: equal settings give equal cultures.</summary>
+        public int Seed { get; init; } = 1;
+
+        /// <summary>Throw if a setting is out of range.</summary>
+        public void Validate()
+        {
+            Check(Rows is >= 1 and <= 64 && Cols is >= 1 and <= 64, "Rows and columns must be 1..64.");
+            Check(Neurons is >= 2 and <= 20000, "Neurons must be 2..20000.");
+            Check(ExcitatoryShare is > 0 and <= 1, "Excitatory share must be in (0, 1].");
+            Check(SynapsesPerNeuron >= 1 && SynapsesPerNeuron < Neurons, "Synapses per neuron must be 1..neurons − 1.");
+            Check(SpreadElectrodes > 0 && InhibitorySpreadElectrodes > 0, "Spreads must be positive.");
+            Check(VelocityElectrodesPerMs > 0, "Velocity must be positive.");
+            Check(MaxDelayMs is >= 1 and <= 100, "Longest delay must be 1..100 ms.");
+            Check(InitialWeight >= 0 && MaxWeight >= InitialWeight, "Weights: 0 ≤ initial ≤ largest.");
+            Check(InhibitoryWeight <= 0, "Inhibitory weight must not be positive.");
+            Check(BackgroundHz is >= 0 and <= 1000, "Background rate must be 0..1000 Hz.");
+            Check(StimulusRadiusElectrodes > 0 && DetectRadiusElectrodes > 0, "Radii must be positive.");
+            Check(BlankMs >= 0, "Blanking must not be negative.");
+            Check(EligibilityMs > 0 && RewardGain >= 0, "Eligibility and reward gain must be positive.");
+            Check(StdpDepressionRatio >= 0, "STDP depression ratio must not be negative.");
+            Check(DepressionUse is >= 0 and < 1 && DepressionRecoveryMs > 0, "Depression: use must be 0..1 (exclusive), recovery positive.");
+        }
+
+        private static void Check(bool ok, string message)
+        {
+            if (!ok) { throw new ArgumentException(message); }
+        }
+
+        /// <inheritdoc />
+        public override string ToString() => string.Format(CultureInfo.InvariantCulture,
+            "{0} neurons ({1:P0} excitatory) over {2}×{3} electrodes, {4} synapses each, {5}",
+            Neurons, ExcitatoryShare, Rows, Cols, SynapsesPerNeuron,
+            Plasticity switch { PlasticityRule.Stdp => "STDP", PlasticityRule.RewardedStdp => "rewarded STDP", _ => "fixed weights" });
+    }
+
+    /// <summary>How the excitatory synapses of a simulated culture change.</summary>
+    public enum PlasticityRule
+    {
+        /// <summary>They do not.</summary>
+        None,
+
+        /// <summary>By the timing of their spikes (STDP), as in Izhikevich (2006).</summary>
+        Stdp,
+
+        /// <summary>
+        /// STDP marks a synapse eligible, and only a reward changes it, by the reward times
+        /// how eligible it still is (Izhikevich 2007). A model of a culture that can learn by
+        /// construction, to check that the measures of learning see it: a living culture
+        /// cannot be given a reward, only pulses.
+        /// </summary>
+        RewardedStdp,
+    }
+
+    /// <summary>
+    /// A simulated culture over an electrode array, recorded and stimulated as it runs, in steps
+    /// of 1 ms. Neurons after Izhikevich (2003): regular spiking excitatory and fast spiking
+    /// inhibitory ones, connected locally with delays that grow with distance; excitatory
+    /// synapses learn by spike-timing-dependent plasticity as in Izhikevich (2006), each
+    /// change applied once a second. A random kick now and then keeps the culture active. An
+    /// electrode sees the spikes of the neurons close to it and stimulates those around it;
+    /// after a pulse nothing is seen for <see cref="CultureSettings.BlankMs"/>.
+    /// </summary>
+    public sealed class CultureNetwork : IClosedLoop
+    {
+        private const double TauMs = 20, Potentiation = 0.1;
+
+        private readonly CultureSettings _s;
+        private readonly Random _rnd;
+        private readonly int _n, _excitatory;
+        private readonly double[] _v, _u, _a, _d, _input;
+        private readonly long[] _lastSpike;
+        // Synapses grouped by their neuron: those of i are _from[i].._from[i + 1].
+        private readonly int[] _from, _target, _delay;
+        private readonly double[] _weight, _change;
+        private readonly long[] _lastArrival, _changedAt;
+        private readonly int[][] _incoming;
+        // Spikes on their way: synapse and the part of its weight the spike carries.
+        private readonly List<(int Syn, float Part)>[] _arriving;
+        private readonly double[] _resources;
+        private readonly int[] _channelOf;
+        private readonly (int Neuron, double Current)[][] _stimulated;
+        private readonly List<int> _pending = new();
+        private long _blankUntil = long.MinValue;
+
+        /// <summary>Make the culture.</summary>
+        public CultureNetwork(CultureSettings s)
+        {
+            s.Validate();
+            _s = s;
+            _rnd = new Random(s.Seed);
+            _n = s.Neurons;
+            _excitatory = Math.Max(1, (int)Math.Round(s.ExcitatoryShare * _n));
+            Rows = s.Rows;
+            Cols = s.Cols;
+
+            // Positions in electrode units: electrode r, c at row r, column c; neurons over the whole array.
+            Row = new double[_n];
+            Col = new double[_n];
+            for (int i = 0; i < _n; ++i)
+            {
+                Row[i] = _rnd.NextDouble() * Rows - 0.5;
+                Col[i] = _rnd.NextDouble() * Cols - 0.5;
+            }
+
+            _v = new double[_n];
+            _u = new double[_n];
+            _a = new double[_n];
+            _d = new double[_n];
+            _input = new double[_n];
+            _lastSpike = Enumerable.Repeat(long.MinValue / 2, _n).ToArray();
+            for (int i = 0; i < _n; ++i)
+            {
+                bool exc = i < _excitatory;
+                _a[i] = exc ? 0.02 : 0.1;
+                _d[i] = exc ? 8 : 2;
+                _v[i] = -65;
+                _u[i] = 0.2 * _v[i];
+            }
+
+            // Synapses: targets drawn near the neuron, no self, no repeats.
+            int m = s.SynapsesPerNeuron;
+            _from = new int[_n + 1];
+            _target = new int[_n * m];
+            _delay = new int[_n * m];
+            _weight = new double[_n * m];
+            _change = new double[_n * m];
+            _lastArrival = Enumerable.Repeat(long.MinValue / 2, _n * m).ToArray();
+            _changedAt = new long[_n * m];
+            var incoming = Enumerable.Range(0, _n).Select(_ => new List<int>()).ToArray();
+            var chosen = new HashSet<int>();
+            for (int i = 0; i < _n; ++i)
+            {
+                _from[i] = i * m;
+                bool exc = i < _excitatory;
+                double sigma = exc ? s.SpreadElectrodes : s.InhibitorySpreadElectrodes;
+                int pool = exc ? _n : _excitatory;
+                chosen.Clear();
+                for (int k = 0; k < m; ++k)
+                {
+                    int j = NearTarget(i, sigma, pool, chosen);
+                    chosen.Add(j);
+                    int syn = i * m + k;
+                    _target[syn] = j;
+                    double dist = Math.Sqrt((Row[i] - Row[j]) * (Row[i] - Row[j]) + (Col[i] - Col[j]) * (Col[i] - Col[j]));
+                    _delay[syn] = exc ? Math.Min(s.MaxDelayMs, 1 + (int)Math.Round(dist / s.VelocityElectrodesPerMs)) : 1;
+                    _weight[syn] = exc ? s.InitialWeight : s.InhibitoryWeight;
+                    incoming[j].Add(syn);
+                }
+            }
+            _from[_n] = _n * m;
+            _incoming = incoming.Select(l => l.ToArray()).ToArray();
+            _arriving = Enumerable.Range(0, s.MaxDelayMs + 1).Select(_ => new List<(int, float)>()).ToArray();
+            _resources = Enumerable.Repeat(1.0, _n).ToArray();
+
+            // Which electrode sees each neuron, and which neurons each electrode stimulates.
+            _channelOf = new int[_n];
+            for (int i = 0; i < _n; ++i)
+            {
+                int r = (int)Math.Round(Row[i]), c = (int)Math.Round(Col[i]);
+                r = Math.Clamp(r, 0, Rows - 1);
+                c = Math.Clamp(c, 0, Cols - 1);
+                double dist = Math.Sqrt((Row[i] - r) * (Row[i] - r) + (Col[i] - c) * (Col[i] - c));
+                _channelOf[i] = dist <= s.DetectRadiusElectrodes ? r * Cols + c : -1;
+            }
+            double reach = 3 * s.StimulusRadiusElectrodes;
+            _stimulated = new (int, double)[Rows * Cols][];
+            for (int ch = 0; ch < _stimulated.Length; ++ch)
+            {
+                int r = ch / Cols, c = ch % Cols;
+                var list = new List<(int, double)>();
+                for (int i = 0; i < _n; ++i)
+                {
+                    double d2 = (Row[i] - r) * (Row[i] - r) + (Col[i] - c) * (Col[i] - c);
+                    if (d2 <= reach * reach)
+                    {
+                        list.Add((i, s.StimulusCurrent / (1 + d2 / (s.StimulusRadiusElectrodes * s.StimulusRadiusElectrodes))));
+                    }
+                }
+                _stimulated[ch] = list.ToArray();
+            }
+        }
+
+        /// <summary>A target within reach of neuron <paramref name="i"/>: Gaussian offset, nearest neuron to it.</summary>
+        private int NearTarget(int i, double sigma, int pool, HashSet<int> chosen)
+        {
+            for (int attempt = 0; attempt < 50; ++attempt)
+            {
+                double r = Row[i] + sigma * Gaussian(), c = Col[i] + sigma * Gaussian();
+                int best = -1;
+                double bestD = double.MaxValue;
+                // A few candidates at random; the nearest of them to the drawn place.
+                for (int k = 0; k < 16; ++k)
+                {
+                    int j = _rnd.Next(pool);
+                    double d = (Row[j] - r) * (Row[j] - r) + (Col[j] - c) * (Col[j] - c);
+                    if (d < bestD) { bestD = d; best = j; }
+                }
+                if (best != i && !chosen.Contains(best)) { return best; }
+            }
+            int any;
+            do { any = _rnd.Next(pool); } while (any == i || chosen.Contains(any));
+            return any;
+        }
+
+        private double Gaussian()
+        {
+            double u1 = 1 - _rnd.NextDouble(), u2 = _rnd.NextDouble();
+            return Math.Sqrt(-2 * Math.Log(u1)) * Math.Cos(2 * Math.PI * u2);
+        }
+
+        /// <summary>Settings.</summary>
+        public CultureSettings Settings => _s;
+
+        /// <inheritdoc />
+        public int Rows { get; }
+
+        /// <inheritdoc />
+        public int Cols { get; }
+
+        /// <inheritdoc />
+        public long TimeMs { get; private set; }
+
+        /// <summary>Row of each neuron, electrodes.</summary>
+        public double[] Row { get; }
+
+        /// <summary>Column of each neuron, electrodes.</summary>
+        public double[] Col { get; }
+
+        /// <summary>Neurons; the first <see cref="Excitatory"/> excite.</summary>
+        public int NeuronCount => _n;
+
+        /// <summary>Excitatory neurons.</summary>
+        public int Excitatory => _excitatory;
+
+        /// <summary>Electrode that sees a neuron, -1 for none.</summary>
+        public int ChannelOf(int neuron) => _channelOf[neuron];
+
+        /// <summary>Spikes of every neuron so far (seen or not).</summary>
+        public long TotalSpikes { get; private set; }
+
+        /// <summary>
+        /// Mean weight of the excitatory synapses from neurons seen by <paramref name="from"/>
+        /// electrodes to neurons seen by <paramref name="to"/> electrodes, or near them: the
+        /// truth a learnt pathway is checked against; NaN without such synapses.
+        /// </summary>
+        public double MeanWeight(ISet<int> from, ISet<int> to)
+        {
+            double sum = 0;
+            int count = 0;
+            for (int i = 0; i < _excitatory; ++i)
+            {
+                if (_channelOf[i] < 0 || !from.Contains(_channelOf[i])) { continue; }
+                for (int syn = _from[i]; syn < _from[i + 1]; ++syn)
+                {
+                    int j = _target[syn];
+                    if (_channelOf[j] >= 0 && to.Contains(_channelOf[j])) { sum += _weight[syn]; ++count; }
+                }
+            }
+            return count == 0 ? double.NaN : sum / count;
+        }
+
+        /// <summary>Mean weight of all excitatory synapses.</summary>
+        public double MeanExcitatoryWeight => _weight.Take(_excitatory * _s.SynapsesPerNeuron).Average();
+
+        /// <inheritdoc />
+        public void Stimulate(IReadOnlyCollection<int> channels)
+        {
+            foreach (int ch in channels)
+            {
+                if (ch < 0 || ch >= Rows * Cols) { throw new ArgumentOutOfRangeException(nameof(channels), $"No electrode {ch}."); }
+                _pending.Add(ch);
+            }
+        }
+
+        /// <inheritdoc />
+        public IReadOnlyList<ElectrodeSpike> Advance(int ms)
+        {
+            var seen = new List<ElectrodeSpike>();
+            for (int k = 0; k < ms; ++k) { Step(seen); }
+            return seen;
+        }
+
+        private void Step(List<ElectrodeSpike> seen)
+        {
+            long t = TimeMs;
+            Array.Clear(_input);
+            double kick = _s.BackgroundHz / 1000;
+            if (kick > 0)
+            {
+                // About n·kick neurons, at random.
+                int count = Poisson(_n * kick);
+                for (int k = 0; k < count; ++k) { _input[_rnd.Next(_n)] += _s.BackgroundCurrent; }
+            }
+            if (_pending.Count > 0)
+            {
+                foreach (int ch in _pending)
+                {
+                    foreach ((int i, double current) in _stimulated[ch]) { _input[i] += current; }
+                }
+                _pending.Clear();
+                _blankUntil = t + _s.BlankMs;
+            }
+
+            // Spikes arriving now.
+            List<(int Syn, float Part)> now = _arriving[t % _arriving.Length];
+            foreach ((int syn, float part) in now)
+            {
+                int j = _target[syn];
+                _input[j] += _weight[syn] * part;
+                if (_s.Plasticity != PlasticityRule.None && syn < _excitatory * _s.SynapsesPerNeuron)
+                {
+                    // Arriving after the target fired: depression.
+                    Change(syn, -Potentiation * _s.StdpDepressionRatio * Math.Exp(-(t - _lastSpike[j]) / TauMs), t);
+                    _lastArrival[syn] = t;
+                }
+            }
+            now.Clear();
+
+            for (int i = 0; i < _n; ++i)
+            {
+                double v = _v[i], u = _u[i], input = _input[i];
+                // Two half steps for v, as Izhikevich does, for stability.
+                v += 0.5 * (0.04 * v * v + 5 * v + 140 - u + input);
+                v += 0.5 * (0.04 * v * v + 5 * v + 140 - u + input);
+                u += _a[i] * (0.2 * v - u);
+                if (v >= 30)
+                {
+                    v = -65;
+                    u += _d[i];
+                    Fired(i, t, seen);
+                }
+                _v[i] = v;
+                _u[i] = u;
+            }
+
+            ++TimeMs;
+            if (_s.Plasticity == PlasticityRule.Stdp && TimeMs % 1000 == 0)
+            {
+                int plastic = _excitatory * _s.SynapsesPerNeuron;
+                for (int syn = 0; syn < plastic; ++syn)
+                {
+                    _weight[syn] = Math.Clamp(_weight[syn] + 0.01 + _change[syn], 0, _s.MaxWeight);
+                    _change[syn] *= 0.9;
+                }
+            }
+        }
+
+        private void Fired(int i, long t, List<ElectrodeSpike> seen)
+        {
+            // What the synapses have left, recovered since the last spike; this spike uses part of it.
+            double part = 1;
+            if (_s.DepressionUse > 0)
+            {
+                part = 1 - (1 - _resources[i]) * Math.Exp(-(t - _lastSpike[i]) / _s.DepressionRecoveryMs);
+                _resources[i] = part * (1 - _s.DepressionUse);
+            }
+            _lastSpike[i] = t;
+            ++TotalSpikes;
+            if (_channelOf[i] >= 0 && t >= _blankUntil) { seen.Add(new ElectrodeSpike(_channelOf[i], t)); }
+            for (int syn = _from[i]; syn < _from[i + 1]; ++syn)
+            {
+                _arriving[(t + _delay[syn]) % _arriving.Length].Add((syn, (float)part));
+            }
+            if (_s.Plasticity != PlasticityRule.None)
+            {
+                // Spikes that arrived before this one: potentiation.
+                int plastic = _excitatory * _s.SynapsesPerNeuron;
+                foreach (int syn in _incoming[i])
+                {
+                    if (syn < plastic) { Change(syn, Potentiation * Math.Exp(-(t - _lastArrival[syn]) / TauMs), t); }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Learning planted by hand, for a positive control: the excitatory synapses from
+        /// neurons within <paramref name="radius"/> electrodes of a <paramref name="from"/>
+        /// electrode to neurons nearest to a <paramref name="to"/> electrode get
+        /// <paramref name="delta"/> stronger, up to <paramref name="cap"/>. Not part of
+        /// <see cref="IClosedLoop"/>: a living culture cannot be changed so.
+        /// </summary>
+        /// <returns>synapses changed</returns>
+        public int Strengthen(IReadOnlyCollection<int> from, IReadOnlyCollection<int> to, double delta, double cap, double radius = 1)
+        {
+            var targets = new HashSet<int>(to);
+            int changed = 0;
+            for (int i = 0; i < _excitatory; ++i)
+            {
+                bool near = false;
+                foreach (int ch in from)
+                {
+                    double dr = Row[i] - ch / Cols, dc = Col[i] - ch % Cols;
+                    if (dr * dr + dc * dc <= radius * radius) { near = true; break; }
+                }
+                if (!near) { continue; }
+                for (int syn = _from[i]; syn < _from[i + 1]; ++syn)
+                {
+                    int j = _target[syn];
+                    int ch = Math.Clamp((int)Math.Round(Row[j]), 0, Rows - 1) * Cols + Math.Clamp((int)Math.Round(Col[j]), 0, Cols - 1);
+                    if (!targets.Contains(ch)) { continue; }
+                    _weight[syn] = Math.Clamp(_weight[syn] + delta, 0, cap);
+                    ++changed;
+                }
+            }
+            return changed;
+        }
+
+        /// <summary>
+        /// A timing change of a synapse: added to its change of this second (STDP), or to its
+        /// eligibility, which fades (rewarded STDP).
+        /// </summary>
+        private void Change(int syn, double delta, long t)
+        {
+            if (_s.Plasticity == PlasticityRule.RewardedStdp)
+            {
+                _change[syn] = _change[syn] * Math.Exp(-(t - _changedAt[syn]) / _s.EligibilityMs) + delta;
+                _changedAt[syn] = t;
+            }
+            else { _change[syn] += delta; }
+        }
+
+        /// <summary>
+        /// Rewarded STDP only: every excitatory synapse changes by the reward times how eligible
+        /// it still is. Not part of <see cref="IClosedLoop"/>: a living culture cannot be given one.
+        /// </summary>
+        public void Reward(double amount)
+        {
+            if (_s.Plasticity != PlasticityRule.RewardedStdp) { return; }
+            long t = TimeMs;
+            int plastic = _excitatory * _s.SynapsesPerNeuron;
+            for (int syn = 0; syn < plastic; ++syn)
+            {
+                double eligible = _change[syn] * Math.Exp(-(t - _changedAt[syn]) / _s.EligibilityMs);
+                _weight[syn] = Math.Clamp(_weight[syn] + _s.RewardGain * amount * eligible, 0, _s.MaxWeight);
+            }
+        }
+
+        private int Poisson(double mean)
+        {
+            if (mean > 30) { return Math.Max(0, (int)Math.Round(mean + Math.Sqrt(mean) * Gaussian())); }
+            double limit = Math.Exp(-mean), p = _rnd.NextDouble();
+            int k = 0;
+            while (p > limit) { p *= _rnd.NextDouble(); ++k; }
+            return k;
+        }
+    }
+}

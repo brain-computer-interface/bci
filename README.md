@@ -154,6 +154,41 @@ With 20 µV axon spikes against 10 µV of noise the search on each spike found n
 - Network burst detection (share of electrodes spiking within 10 ms bins).
 - First-spike latency map for a burst.
 
+### Culture training (simulator, work in progress)
+
+A closed loop (`IClosedLoop`: time moves on in 1 ms steps, the program sees the spikes and
+may pulse electrodes) and a simulated culture behind it (`CultureNetwork`): Izhikevich
+regular-spiking and fast-spiking neurons spread over the array, local synapses with delays
+that grow with distance, short-term depression (Tsodyks–Markram) and STDP (Izhikevich
+2006), or rewarded STDP as a culture that learns by construction. With the defaults it
+fires at about 1.5 Hz in network bursts and stays so under STDP.
+
+Pong on it (`PongGame`, after Kagan et al. 2022): the ball's height picks one of 8 sensory
+electrodes in the middle row, its distance the pulse rate (1–4 Hz); the rows above move
+the paddle up, those below down, each against its usual rate, counting only spikes within
+40 ms of a sensory pulse. Faster pulses, as in the paper, fail here: with short-term
+depression the response to a 10 Hz train on one electrode fades within a second, and the
+culture's own bursts then steer the paddle. Conditions: feedback (a predictable pulse train
+after a hit, random pulses after a miss), no feedback, silent.
+
+`PongExperiment` plays arms × cultures in parallel, each seed the same culture in every
+arm, measured minute by minute: hit share, and *tracking*, the correlation of the motor
+signal with the ball's height. Arms compare culture by culture with an exact
+Wilcoxon signed-rank test (`RankTests`). Calibrated with a positive control, a pathway
+planted from the sensory electrodes to the right motor region (12 cultures, 10 min):
+
+| Planted | Tracking Δ | p, 6 cultures | Hit share Δ | p, 12 cultures |
+|---|---|---|---|---|
+| +2 | +0.04 | 0.016 | +0.025 | 0.002 |
+| +4 | +0.06 | 0.016 | +0.027 | 0.006 |
+| +8 | +0.06 | 0.016 | +0.037 | 0.026 |
+| +8 the wrong way | −0.09 | 1 | −0.057 | 0.998 |
+
+Tracking sees even the weakest pathway in every culture (0.016 is the smallest p six
+pairs allow); the hit share needs about twice as many cultures (with 6 it was p 0.03–0.16).
+Random halves of the unplanted cultures gave p < 0.05 in 5 % of splits. The cultures do not learn the game by
+themselves yet.
+
 Work in progress: BRW export.
 
 ## Requirements
@@ -189,6 +224,7 @@ Tests generate small synthetic BRW files, so no real recordings are needed.
 | `SpikeClustering` | Spike classification plugin (PCA / wavelet features, k-means) |
 | `MorphologyReconstruction` | Morphology reconstruction plugin (soma and axon from spike-triggered footprints, or by a search on each spike), and its score against a true morphology |
 | `DeviceSimulator` | Device plugin that records synthetic spikes with known times, for testing detectors; either neurons of each electrode, or neurons placed over the array with a soma, an axon of known conduction velocity (optionally branched, with an initial segment), dendrites and network bursts; it saves their true morphology as JSON |
+| `CultureTraining` | Closed-loop training on a culture: Pong, experiments of arms × cultures, rank tests |
 | `BrainComputer.Tests` | Unit tests |
 
 ## Class diagrams
@@ -213,6 +249,8 @@ A recording device is added the same way through `IBrainDevice`; see `DeviceSimu
 
 - Oprea L., Zhang Z., Constandinou T. G. (2022). doi 10.1101/2022.06.23.497414
 - Franke F. et al. (2010). *J. Comput. Neurosci.* doi 10.1007/s10827-009-0163-5
+- Kagan B. J. et al. (2022). *Neuron* 110, 3952. doi 10.1016/j.neuron.2022.09.001
+- Izhikevich E. M. (2003, 2006, 2007). *IEEE Trans. Neural Netw.* 14, 1569; *Neural Comput.* 18, 245; *Cereb. Cortex* 17, 2443
 
 ## License
 
