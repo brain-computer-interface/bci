@@ -190,6 +190,82 @@ namespace BrainComputer.Tests
             Assert.Null(nwb.GetRaw(0, 0, 10));
         }
 
+        [Fact]
+        public void Export_DetectionsAndUnits_ReadBackTheSame()
+        {
+            // Channels 10, 29 and 31 of a 4×8 grid: the electrodes table has 3 rows.
+            string source = NewPath(".brw");
+            SyntheticBrw.Write(source, 4, 8, 1001, chs: new (short, short)[] { (2, 3), (4, 6), (4, 8) });
+            using var original = new BrainRawImportBRW();
+            original.Open(source);
+            var plain = new NwbDetections("RMS", "RMS spike detection: threshold 5", new[] { 10, 31, 10 }, new long[] { 5, 7, 900 },
+                new[] { 10, 29, 31 });
+            var classified = new NwbDetections("FIR", "FIR", new[] { 29, 29, 29, 31, 29 }, new long[] { 100, 50, 300, 10, 20 },
+                new[] { 29, 31 }, new[] { 1, 0, 1, 0, -1 }, new[] { "Unit 1", "Unit 2" });
+            string path = NewPath();
+
+            NwbExport.Export(original, path, new NwbInfo(), null, CancellationToken.None, new[] { plain, classified });
+
+            using var nwb = NwbRecording.Open(path);
+            Assert.Equal(2, nwb.Detections.Count);
+            NwbDetections rms = nwb.Detections.Single(d => d.Method == "RMS");
+            Assert.Equal(plain.Channels, rms.Channels);
+            Assert.Equal(plain.Peaks, rms.Peaks);
+            Assert.Equal(plain.Processed, rms.Processed);
+            Assert.Equal(plain.Description, rms.Description);
+            Assert.Null(rms.Clusters);
+            NwbDetections fir = nwb.Detections.Single(d => d.Method == "FIR");
+            Assert.Equal(classified.Channels, fir.Channels);
+            Assert.Equal(classified.Peaks, fir.Peaks);
+            Assert.Equal(classified.Clusters, fir.Clusters);
+
+            // Units: cluster 0 and 1 on channel 29, cluster 0 on channel 31; the unclassified spike is left out.
+            Assert.Equal(3, nwb.Units.Count);
+            double rate = original.SamplingRate;
+            Assert.Equal(new NwbUnit("FIR", 0, "Unit 1", 29, new[] { 50 / rate }), nwb.Units[0], UnitComparer.Instance);
+            Assert.Equal(new NwbUnit("FIR", 1, "Unit 2", 29, new[] { 100 / rate, 300 / rate }), nwb.Units[1], UnitComparer.Instance);
+            Assert.Equal(new NwbUnit("FIR", 0, "Unit 1", 31, new[] { 10 / rate }), nwb.Units[2], UnitComparer.Instance);
+        }
+
+        [Fact]
+        public void Export_SpikeOnAChannelNotRecorded_Throws()
+        {
+            string source = NewPath(".brw");
+            SyntheticBrw.Write(source, 2, 2, 100, chs: new (short, short)[] { (1, 1) });
+            using var original = new BrainRawImportBRW();
+            original.Open(source);
+            string path = NewPath();
+
+            Assert.Throws<InvalidDataException>(() => NwbExport.Export(original, path, new NwbInfo(), null, CancellationToken.None,
+                new[] { new NwbDetections("RMS", "", new[] { 3 }, new long[] { 5 }, Array.Empty<int>()) }));
+            Assert.False(File.Exists(path));
+        }
+
+        [Fact]
+        public void Export_NoDetections_WritesNoProcessingOrUnits()
+        {
+            SimulatedRecording rec = SpikeSimulator.Record(new SimulatorSettings { Rows = 2, Cols = 2, DurationS = 0.1 }, null,
+                CancellationToken.None);
+            string path = NewPath();
+
+            NwbExport.Export(rec, path, new NwbInfo(), null, CancellationToken.None,
+                new[] { new NwbDetections("RMS", "", Array.Empty<int>(), Array.Empty<long>(), Array.Empty<int>()) });
+
+            using var nwb = NwbRecording.Open(path);
+            Assert.Empty(nwb.Detections);
+            Assert.Empty(nwb.Units);
+        }
+
+        private sealed class UnitComparer : IEqualityComparer<NwbUnit>
+        {
+            public static readonly UnitComparer Instance = new();
+
+            public bool Equals(NwbUnit? a, NwbUnit? b) => a != null && b != null && a.Detector == b.Detector && a.Cluster == b.Cluster
+                && a.ClusterName == b.ClusterName && a.Channel == b.Channel && a.SpikeTimes.SequenceEqual(b.SpikeTimes);
+
+            public int GetHashCode(NwbUnit u) => u.Channel;
+        }
+
         private sealed class SyncProgress(Action<int> report) : IProgress<int>
         {
             public void Report(int value) => report(value);

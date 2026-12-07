@@ -91,7 +91,8 @@ namespace BrainComputer.BrainRaw.Nwb
 
                     SamplingRate = Rate(series);
 
-                    (R, C, _columnOf) = Grid(series);
+                    int[] tableRow;
+                    (R, C, _columnOf, tableRow) = Grid(series);
 
                     double? min = H5io.NumberAttribute(_file, dataPath, "bci_digital_min");
                     double? max = H5io.NumberAttribute(_file, dataPath, "bci_digital_max");
@@ -102,6 +103,10 @@ namespace BrainComputer.BrainRaw.Nwb
                     MinAnalogValue = ToAnalog(MinDigitValue);
                     MaxAnalogValue = ToAnalog(MaxDigitValue);
                     GUIG = Identifier.Length > 0 ? Identifier : Guid.NewGuid().ToString();
+
+                    IReadOnlyList<int> channelOfRow = ChannelOfRow(tableRow);
+                    Detections = NwbSpikes.ReadDetections(_file, channelOfRow, SamplingRate);
+                    Units = NwbSpikes.ReadUnits(_file, channelOfRow);
                 }
                 catch
                 {
@@ -137,6 +142,12 @@ namespace BrainComputer.BrainRaw.Nwb
 
         /// <summary>Number of channels in the file.</summary>
         public int RecordedChannels => _width;
+
+        /// <summary>Spikes of detectors saved in the file.</summary>
+        public IReadOnlyList<NwbDetections> Detections { get; } = Array.Empty<NwbDetections>();
+
+        /// <summary>Units of the file (a cluster on an electrode).</summary>
+        public IReadOnlyList<NwbUnit> Units { get; } = Array.Empty<NwbUnit>();
 
         /// <summary>What was changed or left out on reading, for the user.</summary>
         public List<string> Notes { get; } = new();
@@ -284,8 +295,22 @@ namespace BrainComputer.BrainRaw.Nwb
             throw new InvalidDataException($"{series}: no sampling rate.");
         }
 
+        /// <summary>Grid channel of each row of the electrodes table; -1 for a row without data.</summary>
+        private int[] ChannelOfRow(int[] tableRow)
+        {
+            long rows = H5io.IntegerDataset(_file, NwbExport.ElectrodesPath + "/id")?.Length ?? 0;
+            rows = Math.Max(rows, tableRow.Length == 0 ? 0 : tableRow.Max() + 1);
+            var channelOf = Enumerable.Repeat(-1, (int)rows).ToArray();
+            for (int cell = 0; cell < _columnOf.Length; ++cell)
+            {
+                int j = _columnOf[cell];
+                if (j >= 0 && tableRow[j] >= 0) { channelOf[tableRow[j]] = cell; }
+            }
+            return channelOf;
+        }
+
         /// <summary>The grid and, for each cell, the column of data on it.</summary>
-        private (uint R, uint C, int[] ColumnOf) Grid(string series)
+        private (uint R, uint C, int[] ColumnOf, int[] TableRow) Grid(string series)
         {
             // Rows of the electrodes table of each column of data.
             double[]? region = H5io.NumberDataset(_file, series + "/electrodes");
@@ -310,7 +335,7 @@ namespace BrainComputer.BrainRaw.Nwb
                         if (columnOf[cell] >= 0) { unique = false; break; }
                         columnOf[cell] = j;
                     }
-                    if (unique) { return (nr, nc, columnOf); }
+                    if (unique) { return (nr, nc, columnOf, tableRow); }
                     Notes.Add("Several channels share a grid cell: the channels are laid out in order.");
                 }
             }
@@ -318,7 +343,7 @@ namespace BrainComputer.BrainRaw.Nwb
             uint gc = (uint)Math.Ceiling(Math.Sqrt(_width));
             uint gr = (uint)((_width + gc - 1) / gc);
             var order = Enumerable.Range(0, (int)(gr * gc)).Select(i => i < _width ? i : -1).ToArray();
-            return (gr, gc, order);
+            return (gr, gc, order, tableRow);
         }
     }
 }

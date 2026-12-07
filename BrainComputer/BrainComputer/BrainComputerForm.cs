@@ -390,6 +390,7 @@ namespace BrainComputer
                 NwbRecording nwb = await Task.Run(() => NwbRecording.Open(fileName));
                 _nwb = nwb;
                 OpenRecording(nwb, $"{Path.GetFileName(fileName)} ({nwb.Format}, {nwb.SeriesName})");
+                ApplyDetections(nwb);
                 Logging.Logging.Instance.LogInfo(
                     $"Opened {nwb.Format}: {nwb.RecordedChannels} channels, {nwb.SamplesCnt} samples @ {nwb.SamplingRate} Hz: {fileName}");
                 if (nwb.Notes.Count > 0)
@@ -406,6 +407,64 @@ namespace BrainComputer
             finally
             {
                 fileToolStripMenuItem.Enabled = true;
+            }
+        }
+
+        /// <summary>
+        /// The spikes of each detector that has some for <paramref name="data"/>, with its parameters
+        /// and, when classified, the cluster of each spike.
+        /// </summary>
+        private List<NwbDetections> CollectDetections(IBrainRawData data)
+        {
+            var result = new List<NwbDetections>();
+            foreach (IDetectedSpikes d in _spikeDetectors)
+            {
+                if (d.BrainRawData != data || d.PeakTimes.Length == 0 || d.ChannelIdx.Length != d.PeakTimes.Length) { continue; }
+                string description = d.MethodName;
+                try
+                {
+                    if (d.Control is ControlsUI.SpikeDetectionView view) { description = view.Panel.SaveComment(data); }
+                }
+                catch (Exception ex)
+                {
+                    Logging.Logging.Instance.LogWarning($"{d.MethodName}: {ex.Message}");
+                }
+                int[]? clusters = null;
+                string[]? names = null;
+                if (d.SpikesClustered is ISpikesClustered c && c.SpikesGroup.Length == d.PeakTimes.Length)
+                {
+                    clusters = c.SpikesGroup.Select(g => g == byte.MaxValue ? -1 : (int)g).ToArray();
+                    names = c.SpikesGroupsNames;
+                }
+                result.Add(new NwbDetections(d.MethodName, description, (int[])d.ChannelIdx.Clone(), (long[])d.PeakTimes.Clone(),
+                    (int[])d.Channels.Clone(), clusters, names));
+            }
+            return result;
+        }
+
+        /// <summary>Gives the spikes saved in an NWB file back to the detectors they came from.</summary>
+        private void ApplyDetections(NwbRecording nwb)
+        {
+            foreach (NwbDetections saved in nwb.Detections)
+            {
+                IDetectedSpikes? d = _spikeDetectors.Cast<IDetectedSpikes>().FirstOrDefault(x => x.MethodName == saved.Method);
+                if (d == null || d.BrainRawData != nwb)
+                {
+                    Logging.Logging.Instance.LogWarning($"NWB: no detector {saved.Method} for its {saved.Peaks.Length} spikes.");
+                    continue;
+                }
+                try
+                {
+                    if (d.Control is ControlsUI.SpikeDetectionView view)
+                    {
+                        view.Panel.ApplySpikeTimes(nwb, saved.Channels, saved.Peaks);
+                        Logging.Logging.Instance.LogInfo($"NWB: {saved.Peaks.Length} spikes given back to {saved.Method}.");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Logging.Logging.Instance.LogWarning($"NWB: {saved.Method}: {ex.Message}");
+                }
             }
         }
 
@@ -458,6 +517,8 @@ namespace BrainComputer
                 if (!NwbInfoDialog.Edit(this, nwbInfo)) { return; }
                 _nwbInfo = nwbInfo;
             }
+            // Spikes of the detectors and their clusters go into the NWB file with the recording.
+            IReadOnlyList<NwbDetections> detections = nwbInfo != null ? CollectDetections(data) : Array.Empty<NwbDetections>();
 
             using var cts = new CancellationTokenSource();
             _exportCts = cts;
@@ -470,8 +531,9 @@ namespace BrainComputer
             {
                 if (nwbInfo != null)
                 {
-                    await Task.Run(() => NwbExport.Export(data, fileName, nwbInfo, progress, cts.Token));
-                    Logging.Logging.Instance.LogInfo($"Saved NWB {NwbExport.NwbVersion}: {fileName}");
+                    await Task.Run(() => NwbExport.Export(data, fileName, nwbInfo, progress, cts.Token, detections));
+                    Logging.Logging.Instance.LogInfo($"Saved NWB {NwbExport.NwbVersion}: {fileName}"
+                        + string.Concat(detections.Select(d => $"; {d.Method}: {d.Peaks.Length} spikes{(d.Clusters != null ? ", classified" : "")}")));
                 }
                 else
                 {

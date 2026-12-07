@@ -13,6 +13,7 @@ namespace BrainComputer.BrainRaw.Nwb
     /// <item><c>/general/devices</c>, an electrode group and the electrodes table, with the row
     /// and column of each channel on the grid (and positions when the pitch is given).</item>
     /// <item>Session metadata: only what <see cref="NwbInfo"/> holds.</item>
+    /// <item>Spikes of detectors and units of their clusters, when given (<see cref="NwbSpikes"/>).</item>
     /// </list>
     /// </summary>
     internal static class NwbExport
@@ -32,7 +33,9 @@ namespace BrainComputer.BrainRaw.Nwb
         /// A file it has created is deleted if writing fails or is cancelled.
         /// </summary>
         /// <exception cref="InvalidDataException">the recording is empty or its samples cannot be read</exception>
-        public static void Export(IBrainRawData data, string fileName, NwbInfo info, IProgress<int>? progress, CancellationToken cancel)
+        /// <param name="detections">spikes of detectors, with their clusters; null or empty for none</param>
+        public static void Export(IBrainRawData data, string fileName, NwbInfo info, IProgress<int>? progress, CancellationToken cancel,
+            IReadOnlyList<NwbDetections>? detections = null)
         {
             if (data.R == 0 || data.C == 0 || data.SamplesCnt == 0)
             {
@@ -53,7 +56,7 @@ namespace BrainComputer.BrainRaw.Nwb
             bool created = false;
             try
             {
-                Write(data, channels, fileName, info, progress, cancel, ref created);
+                Write(data, channels, fileName, info, detections ?? Array.Empty<NwbDetections>(), progress, cancel, ref created);
             }
             catch when (created)
             {
@@ -72,14 +75,15 @@ namespace BrainComputer.BrainRaw.Nwb
         }
 
         /// <summary>Marks a group or dataset as an NWB (or hdmf-common) type.</summary>
-        private static void Typed(long obj, string type, string ns = "core")
+        internal static void Typed(long obj, string type, string ns = "core")
         {
             H5io.Attribute(obj, "namespace", ns);
             H5io.Attribute(obj, "neurodata_type", type);
             H5io.Attribute(obj, "object_id", Guid.NewGuid().ToString());
         }
 
-        private static void Write(IBrainRawData data, int[] channels, string fileName, NwbInfo info, IProgress<int>? progress,
+        private static void Write(IBrainRawData data, int[] channels, string fileName, NwbInfo info,
+            IReadOnlyList<NwbDetections> detections, IProgress<int>? progress,
             CancellationToken cancel, ref bool created)
         {
             int w = channels.Length;
@@ -101,6 +105,8 @@ namespace BrainComputer.BrainRaw.Nwb
                 try
                 {
                     WriteFile(file, data, channels, info);
+                    NwbSpikes.Write(file, detections, channels.Select((ch, row) => (ch, row)).ToDictionary(x => x.ch, x => x.row),
+                        data.SamplingRate);
                     raw = CreateSeries(file, data, w, frames, offset, lsb);
                 }
                 catch
@@ -236,21 +242,7 @@ namespace BrainComputer.BrainRaw.Nwb
                 H5io.Attribute(table, "description", "metadata about extracellular electrodes");
                 Typed(table, "DynamicTable", "hdmf-common");
 
-                long id = H5io.Numbers(table, "id", H5T.NATIVE_INT64, Enumerable.Range(0, w).Select(i => (long)i).ToArray(), keepOpen: true);
-                try { Typed(id, "ElementIdentifiers", "hdmf-common"); } finally { H5D.close(id); }
-
-                void Column(long dset, string description)
-                {
-                    try
-                    {
-                        H5io.Attribute(dset, "description", description);
-                        Typed(dset, "VectorData", "hdmf-common");
-                    }
-                    finally
-                    {
-                        H5D.close(dset);
-                    }
-                }
+                Ids(table, w);
                 Column(H5io.Text(table, "location", Enumerable.Repeat(location, w).ToArray(), true, keepOpen: true),
                     "the location of channel within the subject e.g. brain region");
                 Column(H5io.References(file, table, "group", Enumerable.Repeat(groupPath, w).ToArray()),
@@ -275,6 +267,43 @@ namespace BrainComputer.BrainRaw.Nwb
             }
         }
 
+        /// <summary>The <c>id</c> column of a table: 0..n-1.</summary>
+        internal static void Ids(long table, int n)
+        {
+            long id = H5io.Numbers(table, "id", H5T.NATIVE_INT64, Enumerable.Range(0, n).Select(i => (long)i).ToArray(), keepOpen: true);
+            try { Typed(id, "ElementIdentifiers", "hdmf-common"); } finally { H5D.close(id); }
+        }
+
+        /// <summary>Makes an open dataset a VectorData column, and closes it.</summary>
+        internal static void Column(long dset, string description)
+        {
+            try
+            {
+                H5io.Attribute(dset, "description", description);
+                Typed(dset, "VectorData", "hdmf-common");
+            }
+            finally
+            {
+                H5D.close(dset);
+            }
+        }
+
+        /// <summary>A DynamicTableRegion column: rows of the electrodes table.</summary>
+        internal static void Region(long file, long loc, string name, long[] rows, string description)
+        {
+            long region = H5io.Numbers(loc, name, H5T.NATIVE_INT64, rows, keepOpen: true);
+            try
+            {
+                H5io.Attribute(region, "description", description);
+                Typed(region, "DynamicTableRegion", "hdmf-common");
+                H5io.ReferenceAttribute(file, region, "table", ElectrodesPath);
+            }
+            finally
+            {
+                H5D.close(region);
+            }
+        }
+
         /// <summary>The ElectricalSeries with its (still empty) data; returns the data, open.</summary>
         private static long CreateSeries(long file, IBrainRawData data, int w, long frames, double offset, double lsb)
         {
@@ -296,18 +325,8 @@ namespace BrainComputer.BrainRaw.Nwb
                     H5D.close(start);
                 }
 
-                long region = H5io.Numbers(series, "electrodes", H5T.NATIVE_INT64, Enumerable.Range(0, w).Select(i => (long)i).ToArray(),
-                    keepOpen: true);
-                try
-                {
-                    H5io.Attribute(region, "description", "the electrodes of the columns of data");
-                    Typed(region, "DynamicTableRegion", "hdmf-common");
-                    H5io.ReferenceAttribute(file, region, "table", ElectrodesPath);
-                }
-                finally
-                {
-                    H5D.close(region);
-                }
+                Region(file, series, "electrodes", Enumerable.Range(0, w).Select(i => (long)i).ToArray(),
+                    "the electrodes of the columns of data");
 
                 long space = H5S.create_simple(2, new[] { (ulong)frames, (ulong)w }, null);
                 long dcpl = H5P.create(H5P.DATASET_CREATE);

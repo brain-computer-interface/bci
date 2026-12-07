@@ -40,6 +40,9 @@ namespace ControlsUI
             public override string ToString() => Text;
         }
 
+        /// <summary>The detector's parameters and detection shown in this view.</summary>
+        public ISpikeDetectorPanel Panel => _panel;
+
         /// <summary>
         /// Constructor
         /// </summary>

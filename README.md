@@ -51,7 +51,11 @@ new algorithm can be added as a separate DLL without changing the application.
   raw samples go to `/acquisition/ElectricalSeries` unchanged, with the conversion to
   volts, and the electrodes table gives the row and column of each channel on the grid.
   Saving asks for the session, device and electrode metadata: only what is entered is
-  written. The files pass the pynwb validator. From other writers, the first
+  written. The spikes of every detector that has some are saved with the recording, in
+  `/processing/ecephys/spikes_<detector>` (electrode, peak sample and time, cluster), and
+  classified spikes become units in `/units`: a cluster on its electrode, with its spike
+  times. Opening the file gives the spikes back to their detectors. The files pass the
+  pynwb validator. From other writers, the first
   `ElectricalSeries` of 8- or 16-bit integers is read.
 - Heat map of all electrodes at a selected time point, with a timeline slider.
 - Heat map modes: spike rate (whole recording or signal window), voltage at the slider

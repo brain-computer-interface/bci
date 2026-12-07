@@ -50,6 +50,79 @@ namespace BrainComputer.BrainRaw.Nwb
 
         public static void Attribute(long obj, string name, int value) => Scalar(obj, name, H5T.NATIVE_INT32, new[] { value }, true);
 
+        /// <summary>1-D integer attribute; not empty.</summary>
+        public static void Attribute(long obj, string name, int[] values)
+        {
+            long space = H5S.create_simple(1, new[] { (ulong)values.Length }, null);
+            long attr = H5A.create(obj, name, H5T.NATIVE_INT32, space, H5P.DEFAULT, H5P.DEFAULT);
+            GCHandle handle = GCHandle.Alloc(values, GCHandleType.Pinned);
+            try
+            {
+                Check(attr, name);
+                Check(H5A.write(attr, H5T.NATIVE_INT32, handle.AddrOfPinnedObject()), name);
+            }
+            finally
+            {
+                handle.Free();
+                if (attr >= 0) { H5A.close(attr); }
+                H5S.close(space);
+            }
+        }
+
+        /// <summary>1-D numeric attribute as doubles, or null.</summary>
+        public static double[]? NumberAttributes(long loc, string path, string name)
+        {
+            if (!Exists(loc, path) || H5A.exists_by_name(loc, path, name, H5P.DEFAULT) <= 0) { return null; }
+            long attr = H5A.open_by_name(loc, path, name, H5P.DEFAULT, H5P.DEFAULT);
+            if (attr < 0) { return null; }
+            long space = H5A.get_space(attr);
+            try
+            {
+                var values = new double[Math.Max(1, H5S.get_simple_extent_npoints(space))];
+                GCHandle handle = GCHandle.Alloc(values, GCHandleType.Pinned);
+                try
+                {
+                    return H5A.read(attr, H5T.NATIVE_DOUBLE, handle.AddrOfPinnedObject()) < 0 ? null : values;
+                }
+                finally
+                {
+                    handle.Free();
+                }
+            }
+            finally
+            {
+                H5S.close(space);
+                H5A.close(attr);
+            }
+        }
+
+        /// <summary>Integer dataset (scalar or 1-D) as longs, exactly, or null.</summary>
+        public static long[]? IntegerDataset(long loc, string path)
+        {
+            if (!Exists(loc, path)) { return null; }
+            long dset = H5D.open(loc, path, H5P.DEFAULT);
+            if (dset < 0) { return null; }
+            long space = H5D.get_space(dset);
+            try
+            {
+                var values = new long[H5S.get_simple_extent_npoints(space)];
+                GCHandle handle = GCHandle.Alloc(values, GCHandleType.Pinned);
+                try
+                {
+                    return H5D.read(dset, H5T.NATIVE_INT64, H5S.ALL, H5S.ALL, H5P.DEFAULT, handle.AddrOfPinnedObject()) < 0 ? null : values;
+                }
+                finally
+                {
+                    handle.Free();
+                }
+            }
+            finally
+            {
+                H5S.close(space);
+                H5D.close(dset);
+            }
+        }
+
         /// <summary>Object reference attribute to the object at <paramref name="target"/> (absolute path).</summary>
         public static void ReferenceAttribute(long file, long obj, string name, string target)
         {
