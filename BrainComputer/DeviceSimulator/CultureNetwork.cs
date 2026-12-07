@@ -74,6 +74,19 @@ namespace DeviceSimulator
         /// </summary>
         public double StdpDepressionRatio { get; init; } = 1;
 
+        /// <summary>STDP: weight change of a pre- and postsynaptic spike at the same time (Izhikevich 2006: 0.1).</summary>
+        public double StdpAmplitude { get; init; } = 0.1;
+
+        /// <summary>
+        /// STDP: the change gathered in a second is added to the weight at its end, and this part
+        /// of it is kept for the next second (Izhikevich 2006: 0.9, so each pair of spikes counts
+        /// about 10 times over). 0: once.
+        /// </summary>
+        public double StdpCarryOver { get; init; } = 0.9;
+
+        /// <summary>STDP: every excitatory weight grows by this much a second whatever the spikes (Izhikevich 2006: 0.01).</summary>
+        public double StdpDriftPerSecond { get; init; } = 0.01;
+
         /// <summary>
         /// Rewarded STDP: how long a synapse stays eligible after its spikes' timing has marked it, ms.
         /// </summary>
@@ -122,6 +135,7 @@ namespace DeviceSimulator
             Check(BlankMs >= 0, "Blanking must not be negative.");
             Check(EligibilityMs > 0 && RewardGain >= 0, "Eligibility and reward gain must be positive.");
             Check(StdpDepressionRatio >= 0, "STDP depression ratio must not be negative.");
+            Check(StdpAmplitude >= 0 && StdpCarryOver is >= 0 and < 1, "STDP amplitude must not be negative, its carry-over 0..1 (exclusive).");
             Check(DepressionUse is >= 0 and < 1 && DepressionRecoveryMs > 0, "Depression: use must be 0..1 (exclusive), recovery positive.");
         }
 
@@ -166,7 +180,7 @@ namespace DeviceSimulator
     /// </summary>
     public sealed class CultureNetwork : IClosedLoop
     {
-        private const double TauMs = 20, Potentiation = 0.1;
+        private const double TauMs = 20;
 
         private readonly CultureSettings _s;
         private readonly Random _rnd;
@@ -377,6 +391,25 @@ namespace DeviceSimulator
             return count == 0 ? double.NaN : sum / count;
         }
 
+        /// <summary>
+        /// Mean weight of the excitatory synapses from neurons that <paramref name="from"/>
+        /// accepts to neurons that <paramref name="to"/> accepts, seen or not; NaN without such synapses.
+        /// </summary>
+        public double MeanWeight(Func<int, bool> from, Func<int, bool> to)
+        {
+            double sum = 0;
+            int count = 0;
+            for (int i = 0; i < _excitatory; ++i)
+            {
+                if (!from(i)) { continue; }
+                for (int syn = _from[i]; syn < _from[i + 1]; ++syn)
+                {
+                    if (to(_target[syn])) { sum += _weight[syn]; ++count; }
+                }
+            }
+            return count == 0 ? double.NaN : sum / count;
+        }
+
         /// <summary>Mean weight of all excitatory synapses.</summary>
         public double MeanExcitatoryWeight => _weight.Take(_excitatory * _s.SynapsesPerNeuron).Average();
 
@@ -428,7 +461,7 @@ namespace DeviceSimulator
                 if (_s.Plasticity != PlasticityRule.None && syn < _excitatory * _s.SynapsesPerNeuron)
                 {
                     // Arriving after the target fired: depression.
-                    Change(syn, -Potentiation * _s.StdpDepressionRatio * Math.Exp(-(t - _lastSpike[j]) / TauMs), t);
+                    Change(syn, -_s.StdpAmplitude * _s.StdpDepressionRatio * Math.Exp(-(t - _lastSpike[j]) / TauMs), t);
                     _lastArrival[syn] = t;
                 }
             }
@@ -457,8 +490,8 @@ namespace DeviceSimulator
                 int plastic = _excitatory * _s.SynapsesPerNeuron;
                 for (int syn = 0; syn < plastic; ++syn)
                 {
-                    _weight[syn] = Math.Clamp(_weight[syn] + 0.01 + _change[syn], 0, _s.MaxWeight);
-                    _change[syn] *= 0.9;
+                    _weight[syn] = Math.Clamp(_weight[syn] + _s.StdpDriftPerSecond + _change[syn], 0, _s.MaxWeight);
+                    _change[syn] *= _s.StdpCarryOver;
                 }
             }
         }
@@ -485,7 +518,7 @@ namespace DeviceSimulator
                 int plastic = _excitatory * _s.SynapsesPerNeuron;
                 foreach (int syn in _incoming[i])
                 {
-                    if (syn < plastic) { Change(syn, Potentiation * Math.Exp(-(t - _lastArrival[syn]) / TauMs), t); }
+                    if (syn < plastic) { Change(syn, _s.StdpAmplitude * Math.Exp(-(t - _lastArrival[syn]) / TauMs), t); }
                 }
             }
         }

@@ -155,6 +155,7 @@ namespace BrainComputer.Tests
             Assert.Throws<ArgumentException>(() => new CultureNetwork(Small with { SynapsesPerNeuron = 300 }));
             Assert.Throws<ArgumentException>(() => new CultureNetwork(Small with { InhibitoryWeight = 1 }));
             Assert.Throws<ArgumentException>(() => new CultureNetwork(Small with { Layers = 0 }));
+            Assert.Throws<ArgumentException>(() => new CultureNetwork(Small with { StdpCarryOver = 1 }));
         }
 
         [Fact]
