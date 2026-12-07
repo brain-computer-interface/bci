@@ -107,7 +107,9 @@ namespace BrainComputer
             AddMorphologyMenuItems(PluginLoader.Load<IMorphologyReconstructor>(AppDomain.CurrentDomain.BaseDirectory)
                 .OrderBy(m => m.Name, StringComparer.Ordinal));
 
-            // Network train
+            // Programs run on a culture (closed-loop training)
+            AddProgramMenuItems(PluginLoader.Load<IBrainProgram>(AppDomain.CurrentDomain.BaseDirectory)
+                .OrderBy(p => p.Name, StringComparer.Ordinal));
 
             // Brain Interface Device
             AddDeviceMenuItems(PluginLoader.Load<IBrainDevice>(AppDomain.CurrentDomain.BaseDirectory)
@@ -541,6 +543,26 @@ namespace BrainComputer
                     }
                 };
                 morphologyReconstructionToolStripMenuItem.DropDownItems.Add(item);
+            }
+        }
+
+        private void AddProgramMenuItems(IEnumerable<IBrainProgram> programs)
+        {
+            foreach (IBrainProgram program in programs)
+            {
+                var item = new ToolStripMenuItem { Text = program.Name, Tag = program };
+                item.Click += (s, e) =>
+                {
+                    try
+                    {
+                        ShowPluginWindow(program, program.Name, () => program.Control);
+                    }
+                    catch (Exception ex)
+                    {
+                        ShowError(program.Name, ex);
+                    }
+                };
+                programToolStripMenuItem.DropDownItems.Add(item);
             }
         }
 

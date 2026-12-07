@@ -42,6 +42,7 @@
     <ProjectReference Include="..\DeviceSimulator\DeviceSimulator.csproj" ReferenceOutputAssembly="false" Private="false" />
     <ProjectReference Include="..\SpikeClustering\SpikeClustering.csproj" ReferenceOutputAssembly="false" Private="false" />
     <ProjectReference Include="..\MorphologyReconstruction\MorphologyReconstruction.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="..\CultureTraining\CultureTraining.csproj" ReferenceOutputAssembly="false" Private="false" />
   </ItemGroup>
 
   <ItemGroup>

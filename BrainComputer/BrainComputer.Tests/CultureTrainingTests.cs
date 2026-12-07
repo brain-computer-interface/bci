@@ -203,6 +203,49 @@ namespace BrainComputer.Tests
         }
 
         [Fact]
+        public void PluginLoader_FindsThePongProgram()
+        {
+            var plugins = BrainComputer.Collections.PluginLoader.Load<IBrainProgram>(AppContext.BaseDirectory);
+            Assert.Contains(plugins, p => p.Name == "Pong (simulated culture)");
+        }
+
+        [Fact]
+        public void Window_PlaysAndDraws()
+        {
+            Exception? error = null;
+            var thread = new Thread(() => { try { RunWindow(); } catch (Exception ex) { error = ex; } });
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+            thread.Join();
+            Assert.Null(error);
+
+            static void RunWindow()
+            {
+                var program = new PongProgram();
+                using var form = new Form { Size = new Size(1200, 800) };
+                form.Controls.Add(program.Control);
+                form.Show();
+                Application.DoEvents();
+                IEnumerable<Control> All(Control c) => c.Controls.Cast<Control>().SelectMany(x => All(x).Prepend(x));
+                Control[] controls = All(form).ToArray();
+                controls.OfType<ComboBox>().Single(c => c.Items.Contains("Max")).SelectedItem = "Max";
+                controls.OfType<Button>().Single(b => b.Text == "Start").PerformClick();
+                Label stats = controls.OfType<Label>().Single(l => l.Font.FontFamily.Name == FontFamily.GenericMonospace.Name);
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                while (clock.ElapsedMilliseconds < 30000 && !(stats.Text.StartsWith("played") && stats.Text.Contains("hits") && !stats.Text.StartsWith("played 0.0")))
+                {
+                    Application.DoEvents();
+                    Thread.Sleep(20);
+                }
+                Assert.StartsWith("played", stats.Text);
+                using var bitmap = new Bitmap(form.Width, form.Height);
+                form.DrawToBitmap(bitmap, new Rectangle(Point.Empty, form.Size));
+                bitmap.Save(Path.Combine(Path.GetTempPath(), "bci-pong-window.png"));
+                form.Close();
+            }
+        }
+
+        [Fact]
         public void PongResult_SharesAndRallies()
         {
             var r = new PongResult
