@@ -1,4 +1,5 @@
 using BrainComputer.BrainRaw;
+using BrainComputer.BrainRaw.Nwb;
 using BrainComputer.Collections;
 using NeuroInterfaces;
 using ScottPlot;
@@ -17,6 +18,10 @@ namespace BrainComputer
         private readonly System.Windows.Forms.Label lbRecording = new() { Name = "lbRecording", AutoEllipsis = true, UseMnemonic = false };
         /// <summary>EDF or BDF file shown, if one is.</summary>
         private EdfRecording? _edf;
+        /// <summary>NWB file shown, if one is.</summary>
+        private NwbRecording? _nwb;
+        /// <summary>What the user entered for the last NWB file saved.</summary>
+        private NwbInfo? _nwbInfo;
         /// <summary>BRW file being imported or opened by <see cref="brainRawImportBRW"/>.</summary>
         private string? _importFile;
         private CancellationTokenSource? _exportCts;
@@ -162,8 +167,9 @@ namespace BrainComputer
             _selection = new bool[brainRawData.R, brainRawData.C];
             _selection_cnt = 0;
             SetSpikeDetectorsData(brainRawData);
-            // A recording from a device replaces an EDF file: close it, now nothing reads it.
-            if (_edf != null && data != _edf) { CloseEdf(); }
+            // A recording from a device or another file replaces an open file: close it, now nothing reads it.
+            if (_edf != null && data != _edf) { _edf.Dispose(); _edf = null; }
+            if (_nwb != null && data != _nwb) { _nwb.Dispose(); _nwb = null; }
             tmRender.Enabled = true;
         }
 
@@ -178,6 +184,7 @@ namespace BrainComputer
             int channels = data switch
             {
                 EdfRecording edf => edf.Labels.Count,
+                NwbRecording nwb => nwb.RecordedChannels,
                 BrainRawImportBRW brw => brw.RecordedChannels,
                 _ => (int)grid,
             };
@@ -292,8 +299,8 @@ namespace BrainComputer
             try
             {
                 using OpenFileDialog ofd = new OpenFileDialog();
-                ofd.Filter = "Recordings (*.brw, *.edf, *.bdf)|*.brw;*.edf;*.bdf|brain wave files (*.brw)|*.brw"
-                    + "|European Data Format (*.edf, *.bdf)|*.edf;*.bdf|All files (*.*)|*.*";
+                ofd.Filter = "Recordings (*.brw, *.nwb, *.edf, *.bdf)|*.brw;*.nwb;*.edf;*.bdf|brain wave files (*.brw)|*.brw"
+                    + "|Neurodata Without Borders (*.nwb)|*.nwb|European Data Format (*.edf, *.bdf)|*.edf;*.bdf|All files (*.*)|*.*";
                 if (ofd.ShowDialog() == DialogResult.OK)
                 {
                     var extension = Path.GetExtension(ofd.FileName);
@@ -313,6 +320,10 @@ namespace BrainComputer
                         || extension.Equals(".bdf", StringComparison.OrdinalIgnoreCase))
                     {
                         await OpenEdfAsync(ofd.FileName);
+                    }
+                    else if (extension.Equals(".nwb", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await OpenNwbAsync(ofd.FileName);
                     }
                     else
                     {
@@ -366,11 +377,45 @@ namespace BrainComputer
             }
         }
 
-        /// <summary>Closes the EDF file shown, if any; the detectors must be off it already.</summary>
+        /// <summary>Opens an NWB file in the background and shows its first ElectricalSeries.</summary>
+        private async Task OpenNwbAsync(string fileName)
+        {
+            brainRawData = null;
+            lbRecording.Text = "";
+            SetSpikeDetectorsData(null);
+            CloseEdf();
+            fileToolStripMenuItem.Enabled = false;
+            try
+            {
+                NwbRecording nwb = await Task.Run(() => NwbRecording.Open(fileName));
+                _nwb = nwb;
+                OpenRecording(nwb, $"{Path.GetFileName(fileName)} ({nwb.Format}, {nwb.SeriesName})");
+                Logging.Logging.Instance.LogInfo(
+                    $"Opened {nwb.Format}: {nwb.RecordedChannels} channels, {nwb.SamplesCnt} samples @ {nwb.SamplingRate} Hz: {fileName}");
+                if (nwb.Notes.Count > 0)
+                {
+                    MessageBox.Show(this, string.Join(Environment.NewLine + Environment.NewLine, nwb.Notes),
+                        Path.GetFileName(fileName), MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+            }
+            catch (Exception ex)
+            {
+                SetSpikeDetectorsData(null);
+                ShowError("Cannot open file", ex);
+            }
+            finally
+            {
+                fileToolStripMenuItem.Enabled = true;
+            }
+        }
+
+        /// <summary>Closes the EDF or NWB file shown, if any; the detectors must be off it already.</summary>
         private void CloseEdf()
         {
             _edf?.Dispose();
             _edf = null;
+            _nwb?.Dispose();
+            _nwb = null;
         }
 
         private async void saveToolStripMenuItem_Click(object sender, EventArgs e)
@@ -384,17 +429,34 @@ namespace BrainComputer
             }
 
             string fileName;
-            using (SaveFileDialog sfd = new SaveFileDialog { Filter = "brain wave files (*.brw)|*.brw", DefaultExt = "brw" })
+            using (SaveFileDialog sfd = new SaveFileDialog
+            {
+                Filter = "brain wave files (*.brw)|*.brw|Neurodata Without Borders (*.nwb)|*.nwb",
+                DefaultExt = "brw",
+            })
             {
                 if (sfd.ShowDialog() != DialogResult.OK) { return; }
                 fileName = Path.GetFullPath(sfd.FileName);
             }
             if ((data == brainRawImportBRW && string.Equals(fileName, _importFile, StringComparison.OrdinalIgnoreCase))
-                || (data is EdfRecording edf && string.Equals(fileName, edf.FileName, StringComparison.OrdinalIgnoreCase)))
+                || (data is EdfRecording edf && string.Equals(fileName, edf.FileName, StringComparison.OrdinalIgnoreCase))
+                || (data is NwbRecording open && string.Equals(fileName, open.FileName, StringComparison.OrdinalIgnoreCase)))
             {
                 MessageBox.Show("The recording is read from this file: save it under another name.", "Save",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
+            }
+
+            NwbInfo? nwbInfo = null;
+            if (Path.GetExtension(fileName).Equals(".nwb", StringComparison.OrdinalIgnoreCase))
+            {
+                // What the user entered last time stays; identifier and start are this recording's.
+                nwbInfo = _nwbInfo ?? new NwbInfo();
+                nwbInfo.Identifier = "";
+                nwbInfo.SessionStart = data is NwbRecording source && source.SessionStart is DateTimeOffset start
+                    ? start : DateTimeOffset.Now;
+                if (!NwbInfoDialog.Edit(this, nwbInfo)) { return; }
+                _nwbInfo = nwbInfo;
             }
 
             using var cts = new CancellationTokenSource();
@@ -406,8 +468,16 @@ namespace BrainComputer
             var progress = new Progress<int>(p => pbProgress.Value = Math.Clamp(p, 0, 100));
             try
             {
-                await Task.Run(() => BrainRawExportBRW.Export(data, fileName, progress, cts.Token));
-                Logging.Logging.Instance.LogInfo($"Saved BRW 3.x: {fileName}");
+                if (nwbInfo != null)
+                {
+                    await Task.Run(() => NwbExport.Export(data, fileName, nwbInfo, progress, cts.Token));
+                    Logging.Logging.Instance.LogInfo($"Saved NWB {NwbExport.NwbVersion}: {fileName}");
+                }
+                else
+                {
+                    await Task.Run(() => BrainRawExportBRW.Export(data, fileName, progress, cts.Token));
+                    Logging.Logging.Instance.LogInfo($"Saved BRW 3.x: {fileName}");
+                }
             }
             catch (OperationCanceledException)
             {

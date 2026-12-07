@@ -3,7 +3,7 @@
 <img src="BrainComputer/logo.png" alt="Brain-Computer Interface logo" width="200">
 
 Desktop tool for viewing and analysing high-density microelectrode array (HD-MEA)
-recordings of neuronal cultures, in 3Brain BRW (HDF5) format.
+recordings of neuronal cultures, in 3Brain BRW (HDF5), NWB 2.x and EDF/BDF formats.
 
 ## About the project
 
@@ -47,6 +47,12 @@ new algorithm can be added as a separate DLL without changing the application.
 
 - Opens BRW recordings of any size: only metadata is loaded, raw samples are read
   from the file on demand.
+- Opens and saves [NWB 2.x](https://www.nwb.org/) (Neurodata Without Borders) files. The
+  raw samples go to `/acquisition/ElectricalSeries` unchanged, with the conversion to
+  volts, and the electrodes table gives the row and column of each channel on the grid.
+  Saving asks for the session, device and electrode metadata: only what is entered is
+  written. The files pass the pynwb validator. From other writers, the first
+  `ElectricalSeries` of 8- or 16-bit integers is read.
 - Heat map of all electrodes at a selected time point, with a timeline slider.
 - Heat map modes: spike rate (whole recording or signal window), voltage at the slider
   position, first-spike latency in a network burst.
@@ -194,8 +200,6 @@ pairs allow); the hit share needs about twice as many cultures (with 6 it was p 
 Random halves of the unplanted cultures gave p < 0.05 in 5 % of splits. The cultures do not learn the game by
 themselves yet.
 
-Work in progress: BRW export.
-
 ## Requirements
 
 - Windows, .NET 8 SDK
@@ -221,7 +225,7 @@ Tests generate small synthetic BRW files, so no real recordings are needed.
 
 | Project | Purpose |
 |---|---|
-| `BrainComputer` | WinForms application, BRW import |
+| `BrainComputer` | WinForms application; BRW, NWB and EDF import, BRW and NWB export |
 | `NeuroInterfaces` | Plugin contracts (`IBrainRawData`, `IDetectedSpikes`, ...) |
 | `ControlsUI` | Shared UI controls, incl. the spike detector window (`SpikeDetectionView`) that every detector plugin fills with its own parameters |
 | `SpikeDetectorRMS`, `SpikeDetectorEmphasizer`, `SpikeDetectorFIR` | Spike detector plugins |
