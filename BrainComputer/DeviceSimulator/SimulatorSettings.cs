@@ -125,7 +125,8 @@ namespace DeviceSimulator
             Check(DurationS > 0 && Samples >= 1, "Duration must be positive.");
             Check(Samples <= uint.MaxValue, "Duration is too long for this sampling rate.");
             Check(Samples * Channels <= MaxTotalSamples,
-                $"Recording too large: channels × samples must not exceed {MaxTotalSamples:N0}.");
+                $"Recording too large: channels × samples must not exceed {MaxTotalSamples:N0}, "
+                + $"so {Channels} channels at {SamplingRate:N0} Hz take at most {Math.Floor(MaxTotalSamples / (double)Channels / SamplingRate):N0} s.");
             Check(UnitsPerChannel is >= 0 and <= 10, "Neurons per electrode must be 0..10.");
             Check(Neurons is >= 0 and <= 500, "Neurons over the array must be 0..500.");
             Check(PitchUm is >= 1 and <= 1000, "Electrode pitch must be 1..1000 µm.");

@@ -54,6 +54,9 @@ namespace BrainComputer
             _detector.Items.Add("(none)");
             foreach (IDetectedSpikes d in _detectors) { _detector.Items.Add(d.MethodName); }
             _detector.SelectedIndex = _detectors.Count > 0 ? 1 : 0;
+            // As wide as its longest name on this screen: a width in pixels cuts it off on a screen scaled up.
+            _detector.Width = _detector.Items.Cast<object>().Max(i => TextRenderer.MeasureText(i.ToString(), _detector.Font).Width)
+                + SystemInformation.VerticalScrollBarWidth + 12;
 
             parameters.Dock = DockStyle.None;
             var scroll = new Panel { AutoScroll = true, Dock = DockStyle.Fill };
@@ -86,6 +89,8 @@ namespace BrainComputer
             split.Panel2.Controls.Add(_view);
             Controls.Add(split);
 
+            // From the top: scrolled to the control that took the focus, the first parameters (duration among them) were out of sight.
+            Shown += (s, e) => { _start.Focus(); scroll.AutoScrollPosition = Point.Empty; };
             _start.Click += Start_Click;
             _stop.Click += (s, e) => _cts?.Cancel();
             _cancel.Click += (s, e) => Close();

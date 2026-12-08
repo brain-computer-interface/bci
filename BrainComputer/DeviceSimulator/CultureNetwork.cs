@@ -40,8 +40,12 @@ namespace DeviceSimulator
         /// <summary>An inhibitory neuron's targets, excitatory only, lie this far (σ), electrodes.</summary>
         public double InhibitorySpreadElectrodes { get; init; } = 2;
 
-        /// <summary>Axonal conduction velocity, electrodes per ms: the delay of a synapse is 1 ms plus its distance over it.</summary>
-        public double VelocityElectrodesPerMs { get; init; } = 1;
+        /// <summary>
+        /// Axonal conduction velocity, electrodes per ms: the delay of a synapse is 1 ms plus its distance over it.
+        /// 10 at a 42 µm pitch is 0.42 m/s, as in cultured neurons (0.3–0.5 m/s); 1 was 0.04 m/s, and its
+        /// axons, recorded, took ~24 ms, beyond the window morphology looks in. Saved cultures keep their own.
+        /// </summary>
+        public double VelocityElectrodesPerMs { get; init; } = 10;
 
         /// <summary>Longest delay of a synapse, ms.</summary>
         public int MaxDelayMs { get; init; } = 20;
