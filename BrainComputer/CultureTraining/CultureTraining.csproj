@@ -14,6 +14,7 @@
     <ProjectReference Include="..\NeuroInterfaces\NeuroInterfaces.csproj" />
     <ProjectReference Include="..\DeviceSimulator\DeviceSimulator.csproj" />
     <ProjectReference Include="..\NwbFormat\NwbFormat.csproj" />
+    <ProjectReference Include="..\SpikeDetectorRMS\SpikeDetectorRMS.csproj" />
   </ItemGroup>
 
 </Project>

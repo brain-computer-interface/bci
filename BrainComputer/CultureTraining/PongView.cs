@@ -3,6 +3,7 @@ using System.Drawing.Drawing2D;
 using System.Globalization;
 using DeviceSimulator;
 using NeuroInterfaces;
+using SpikeDetectorRMS;
 
 namespace CultureTraining
 {
@@ -71,6 +72,7 @@ namespace CultureTraining
         private readonly ComboBox _plasticity = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 190 };
         private readonly NumericUpDown _planted = new() { Minimum = 0, Maximum = 10, Value = 0, Width = 45 };
         private readonly CheckBox _wrongWay = new() { Text = "wrong way", AutoSize = true };
+        private readonly CheckBox _throughSignal = new() { Text = "through the signal", AutoSize = true };
         private readonly ComboBox _condition = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 110 };
         private readonly NumericUpDown _seed = new() { Minimum = 1, Maximum = 100000, Value = 1, Width = 60 };
         private readonly ComboBox _speed = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 70 };
@@ -91,6 +93,7 @@ namespace CultureTraining
         // Shared with the simulation thread, under _lock.
         private CultureNetwork? _net;
         private RecordingLoop? _loop;
+        private StreamLoop? _live;
         private PongLog? _session;
         private PongCondition _playing;
         private NwbFormat.NwbInfo? _nwbInfo;
@@ -150,6 +153,9 @@ namespace CultureTraining
             Add("Planted", _planted, "Positive control: synapses from the ball's electrodes to the region that moves the paddle towards it made this much stronger.");
             top.Controls.Add(_wrongWay);
             Add("Feedback", _condition, "Feedback: predictable pulses after a hit, random ones after a miss (Kagan et al. 2022). NoFeedback: only the ball. Silent: no pulses at all.");
+            top.Controls.Add(_throughSignal);
+            new ToolTip().SetToolTip(_throughSignal, "Play as through a real device: the culture's raw signal is made live, spikes are found in it online (RMS), "
+                + "and the pulses go through the stream with their artifacts. Slower; takes effect with a new culture.");
             Add("Seed", _seed, "Which culture: equal seeds give equal cultures.");
             Add("Speed", _speed, "Simulated time against real time. Changes at once; the rest takes effect with a new culture.");
             top.Controls.Add(_start);
@@ -170,7 +176,7 @@ namespace CultureTraining
             var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3 };
             layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 70));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 85));
             layout.Controls.Add(top, 0, 0);
             layout.Controls.Add(split, 0, 1);
             layout.Controls.Add(_stats, 0, 2);
@@ -327,10 +333,11 @@ namespace CultureTraining
             PongCondition condition = Enum.Parse<PongCondition>((string)_condition.SelectedItem!);
             double planted = (double)_planted.Value;
             bool wrong = _wrongWay.Checked;
+            bool throughSignal = _throughSignal.Checked;
             int seed = (int)_seed.Value;
             lock (_lock)
             {
-                _net = null; _game = null; _loop = null; _session = null;
+                _net = null; _game = null; _loop = null; _session = null; _live = null;
                 _minuteTracking.Clear();
                 Array.Clear(_minuteSums);
                 _status = "Making the culture…";
@@ -341,11 +348,13 @@ namespace CultureTraining
             _start.Text = run ? "Pause" : "Continue";
             var cancel = new CancellationTokenSource();
             _cancel = cancel;
-            _task = Task.Run(() => Simulate(culture, loaded, condition, planted, wrong, seed, cancel.Token));
+            _task = Task.Run(() => Simulate(culture, loaded, condition, planted, wrong, throughSignal, seed, cancel.Token));
         }
 
-        private void Simulate(CultureSettings culture, CultureNetwork? loaded, PongCondition condition, double planted, bool wrong, int seed, CancellationToken cancel)
+        private void Simulate(CultureSettings culture, CultureNetwork? loaded, PongCondition condition, double planted, bool wrong, bool throughSignal,
+            int seed, CancellationToken cancel)
         {
+            StreamLoop? live = null;
             try
             {
                 PongSettings settings = PongSettings.For(Rows, Cols) with { Seed = seed };
@@ -362,8 +371,19 @@ namespace CultureTraining
                     lock (_lock) { _status = "Letting it settle…"; }
                     net.Advance(SettleMs);
                 }
+                IClosedLoop played = net;
+                if (throughSignal)
+                {
+                    // The culture as a device would show it: its signal made millisecond by millisecond, spikes found in it.
+                    var signal = new SimulatorSettings { DurationS = 7 * 24 * 3600.0, Seed = seed, SpikeAmplitudeUv = 150 };
+                    var stream = new CultureStream(signal, net, speed: 0, chunkMs: 1, keep: false);
+                    var rms = RmsSettings.FromUserUnits(5, windowMs: 3, blockWindows: 100, prePostRatio: 0.5, stream.Format.SamplingRate, cutoffHz: 300);
+                    live = new StreamLoop(stream, new OnlineRmsDetector(rms, stream.Format), cancel: cancel);
+                    played = live;
+                }
                 // The session keeps everything from here on, for an NWB file.
-                var session = new PongLog(net);
+                var session = new PongLog(played);
+                if (live != null) { session.SpikeSource = () => live.Description; }
                 var loop = new RecordingLoop(session);
                 var game = new PongGame(loop, settings, condition);
                 session.Attach(game);
@@ -384,7 +404,7 @@ namespace CultureTraining
                 };
                 lock (_lock)
                 {
-                    _net = net; _loop = loop; _game = game; _session = session; _playing = condition; _settings = settings; _playFrom = net.TimeMs;
+                    _net = net; _loop = loop; _game = game; _session = session; _live = live; _playing = condition; _settings = settings; _playFrom = net.TimeMs;
                     _status = "";
                 }
 
@@ -405,7 +425,11 @@ namespace CultureTraining
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                lock (_lock) { _status = "Failed: " + ex.Message; }
+                lock (_lock) { _status = "Failed: " + ex.Message; _game = null; }
+            }
+            finally
+            {
+                lock (_lock) { live?.Dispose(); }
             }
         }
 
@@ -445,7 +469,10 @@ namespace CultureTraining
                             "tracking (motor signal vs ball height): last minute {6:+0.000;-0.000}, mean {7:+0.000;-0.000}   rate {8:0.0} Hz   {9}",
                             (now - _playFrom) / 60000.0, r.HitTimes.Count, r.Rallies.Count,
                             r.HitShare(now - 120000, now), r.HitShare(_playFrom, now), r.MeanRally(_playFrom, now),
-                            lastTracking, meanTracking, rate, _paused ? "(paused)" : ""),
+                            lastTracking, meanTracking, rate, _paused ? "(paused)" : "")
+                            + (_live == null ? "" : string.Format(CultureInfo.InvariantCulture,
+                                "\nthrough the signal: {0:N0} spikes found, {1:N0} dropped as artifacts; spike to game {2:0.0} ms (at most {3:0.0}), pulse delivered after {4:0.0} ms",
+                                _live.SpikesFound, _live.SpikesBlanked, _live.MeanLatencyMs, _live.MaxLatencyMs, _live.MeanPulseDelayMs)),
                     };
                 }
             }

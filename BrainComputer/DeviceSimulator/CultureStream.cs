@@ -13,11 +13,22 @@ namespace DeviceSimulator
     /// its trough. It keeps to real time times <see cref="Speed"/> (0: as fast as it can); it ends
     /// after the settings' duration, or at the largest recording. The culture is the stream's
     /// while it is open.
+    /// <para>
+    /// It stimulates too (<see cref="IStimulatingStream"/>): a pulse reaches the culture at its
+    /// next millisecond, which is <see cref="LeadMs"/> or so past the samples given out, and its
+    /// artifact (<see cref="ArtifactUv"/>) is added to the electrodes pulsed from there on.
+    /// </para>
     /// </summary>
-    public sealed class CultureStream : IBrainStream
+    public sealed class CultureStream : IStimulatingStream
     {
         /// <summary>How far the culture runs ahead of the samples given out, ms.</summary>
         public const int LeadMs = 2;
+
+        /// <summary>Each phase of the biphasic pulse's artifact, ms.</summary>
+        public const double ArtifactPhaseMs = 0.2;
+
+        /// <summary>Time constant of the artifact's tail after the pulse, ms.</summary>
+        public const double ArtifactTailMs = 1;
 
         private readonly SimulatorSettings _s;
         private readonly CultureNetwork _culture;
@@ -33,6 +44,9 @@ namespace DeviceSimulator
         private readonly double[][] _x;
         private readonly Stopwatch _clock = new();
         private readonly string _source;
+        private readonly bool _keep;
+        private readonly double[] _artifact;
+        private readonly List<StreamPulse> _pulses = new();
         private long _position;
         private bool _disposed;
 
@@ -41,8 +55,12 @@ namespace DeviceSimulator
         /// <param name="culture">the culture; it runs as the stream is read</param>
         /// <param name="speed">real time times this; 0 for as fast as it can</param>
         /// <param name="chunkMs">samples of one read, ms</param>
+        /// <param name="keep">
+        /// whether to keep the samples and the truth for <see cref="Recording"/>; without them the
+        /// stream may run as long as the settings' duration, however long, in little memory
+        /// </param>
         /// <exception cref="ArgumentException">a setting is out of range, or too many neurons</exception>
-        public CultureStream(SimulatorSettings s, CultureNetwork culture, double speed = 1, int chunkMs = 10)
+        public CultureStream(SimulatorSettings s, CultureNetwork culture, double speed = 1, int chunkMs = 10, bool keep = true)
         {
             if (!(speed >= 0)) { throw new ArgumentOutOfRangeException(nameof(speed), "Speed must not be negative."); }
             if (chunkMs < 1) { throw new ArgumentOutOfRangeException(nameof(chunkMs), "A chunk must be at least 1 ms."); }
@@ -53,7 +71,8 @@ namespace DeviceSimulator
                 VelocityMps = culture.Settings.VelocityElectrodesPerMs * s.PitchUm / 1000,
                 Neurons = 0,
             };
-            s.Validate();
+            // Without the samples kept, the duration is not bounded by what a recording holds.
+            (keep ? s : s with { DurationS = Math.Min(s.DurationS, 1) }).Validate();
             int[] on = Enumerable.Range(0, culture.NeuronCount).Where(i => culture.LayerOf(i) == 0).ToArray();
             if (on.Length > SpikeSimulator.MaxCultureNeurons)
             {
@@ -65,7 +84,9 @@ namespace DeviceSimulator
             int channels = s.Channels;
             double fs = s.SamplingRate;
             ChunkSamples = Math.Max(1, (int)Math.Round(chunkMs * fs / 1000));
-            _total = Math.Min(s.Samples, SimulatorSettings.MaxTotalSamples / channels);
+            _keep = keep;
+            _total = keep ? Math.Min(s.Samples, SimulatorSettings.MaxTotalSamples / channels) : s.Samples;
+            _artifact = Artifact(fs);
             Format = new StreamFormat(s.Rows, s.Cols, fs, s.BitsAdc, 0, (ushort)((1 << s.BitsAdc) - 1), -s.RangeUv, s.RangeUv);
 
             // Neurons placed as a recording of the culture places them.
@@ -85,7 +106,8 @@ namespace DeviceSimulator
             _signal = Enumerable.Range(0, channels)
                 .Select(ch => new SpikeSimulator.ChannelSignal(s, new Random(unchecked(s.Seed * 1_000_003 + ch * 7919 + 17)))).ToArray();
             _pending = Enumerable.Range(0, channels).Select(_ => new List<SpikeSimulator.Event>()).ToArray();
-            _raw = Enumerable.Range(0, channels).Select(_ => new ushort[Math.Min(_total, (long)Math.Ceiling(fs))]).ToArray();
+            _raw = Enumerable.Range(0, channels)
+                .Select(_ => new ushort[keep ? Math.Min(_total, (long)Math.Ceiling(fs)) : ChunkSamples]).ToArray();
             _x = Enumerable.Range(0, channels).Select(_ => new double[ChunkSamples]).ToArray();
 
             _startMs = culture.TimeMs;
@@ -101,6 +123,49 @@ namespace DeviceSimulator
 
         /// <summary>Real time times this; 0: as fast as it can.</summary>
         public double Speed { get; }
+
+        /// <summary>The culture recorded.</summary>
+        public CultureNetwork Culture => _culture;
+
+        /// <summary>The culture's time at the stream's first sample, ms.</summary>
+        public long StartMs => _startMs;
+
+        /// <summary>Peak of a pulse's artifact on the electrode pulsed, µV (set before the first pulse).</summary>
+        public double ArtifactUv { get; init; } = 800;
+
+        /// <inheritdoc />
+        public IReadOnlyList<StreamPulse> Pulses => _pulses;
+
+        /// <summary>
+        /// The artifact's shape, peak 1: a biphasic pulse (negative phase first), then a tail of
+        /// the opposite sign as the electrode discharges.
+        /// </summary>
+        private static double[] Artifact(double fs)
+        {
+            int phase = Math.Max(1, (int)Math.Round(ArtifactPhaseMs * fs / 1000));
+            double tau = ArtifactTailMs * fs / 1000;
+            int tail = (int)Math.Ceiling(5 * tau);
+            var w = new double[2 * phase + tail];
+            for (int i = 0; i < phase; ++i) { w[i] = -1; w[phase + i] = 1; }
+            for (int i = 0; i < tail; ++i) { w[2 * phase + i] = -0.3 * Math.Exp(-i / tau); }
+            return w;
+        }
+
+        /// <inheritdoc />
+        public long Stimulate(IReadOnlyCollection<int> channels)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            int[] pulsed = channels.ToArray();
+            // Checks the channels; the culture gets the pulse at the start of its next millisecond.
+            _culture.Stimulate(pulsed);
+            long sample = Math.Max(_position, (long)Math.Ceiling((_culture.TimeMs - _startMs) * _s.SamplingRate / 1000));
+            foreach (int ch in pulsed.Distinct())
+            {
+                _pending[ch].Add(new SpikeSimulator.Event(sample, _artifact, ArtifactUv));
+            }
+            _pulses.Add(new StreamPulse(sample, pulsed));
+            return sample;
+        }
 
         /// <summary>Settings of the signal as it is made (the culture's array and velocity).</summary>
         public SimulatorSettings Settings => _s;
@@ -135,7 +200,7 @@ namespace DeviceSimulator
             {
                 _pending[part.Channel].Add(new SpikeSimulator.Event(start + part.Offset, part.Waveform, amplitude * part.Factor));
             }
-            _truth.Add((p.Home, start + p.Unit.Trough, k, p.Unit.Type));
+            if (_keep) { _truth.Add((p.Home, start + p.Unit.Trough, k, p.Unit.Type)); }
         }
 
         /// <inheritdoc />
@@ -155,7 +220,8 @@ namespace DeviceSimulator
             long ahead = needMs - (_culture.TimeMs - _startMs);
             if (ahead > 0) { _culture.Advance((int)ahead); }
 
-            Grow(end);
+            if (_keep) { Grow(end); }
+            int at = _keep ? (int)start : 0;
             Parallel.For(0, Format.Channels, ch =>
             {
                 Span<double> x = _x[ch].AsSpan(0, n);
@@ -163,8 +229,8 @@ namespace DeviceSimulator
                 List<SpikeSimulator.Event> pending = _pending[ch];
                 foreach (SpikeSimulator.Event e in pending) { SpikeSimulator.Add(e, start, x); }
                 pending.RemoveAll(e => e.Start + e.Waveform.Length <= end);
-                _signal[ch].Digitize(x, _raw[ch].AsSpan((int)start, n));
-                _raw[ch].AsSpan((int)start, n).CopyTo(chunk[ch]);
+                _signal[ch].Digitize(x, _raw[ch].AsSpan(at, n));
+                _raw[ch].AsSpan(at, n).CopyTo(chunk[ch]);
             });
             _position = end;
 
@@ -194,8 +260,10 @@ namespace DeviceSimulator
         /// The samples given out so far, with their truth: the spikes whose waveform lies
         /// within them, and the neurons.
         /// </summary>
+        /// <exception cref="InvalidOperationException">the stream keeps no samples</exception>
         public SimulatedRecording Recording()
         {
+            if (!_keep) { throw new InvalidOperationException("This stream keeps no samples: open it with keep to record."); }
             long n = _position;
             var raw = _raw.Select(r => r.AsSpan(0, (int)n).ToArray()).ToArray();
             var spikes = _truth.Where(t => t.Peak - _placed[t.Unit].Unit.Trough + _placed[t.Unit].Unit.Waveform.Length <= n)

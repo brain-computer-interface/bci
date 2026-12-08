@@ -376,11 +376,18 @@ namespace CultureTraining
             Serve();
         }
 
-        /// <summary>The simulated culture under any loops that wrap it, or null for another culture.</summary>
+        /// <summary>
+        /// The simulated culture under any loops that wrap it, or under a stream it is seen
+        /// through; null for another culture.
+        /// </summary>
         private static DeviceSimulator.CultureNetwork? Network(IClosedLoop culture)
         {
-            while (culture is IWrappingLoop w) { culture = w.Inner; }
-            return culture as DeviceSimulator.CultureNetwork;
+            while (true)
+            {
+                if (culture is IWrappingLoop w) { culture = w.Inner; }
+                else if (culture is StreamLoop { Source: { } source }) { culture = source; }
+                else { return culture as DeviceSimulator.CultureNetwork; }
+            }
         }
 
         /// <summary>What happened so far.</summary>

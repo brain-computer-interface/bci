@@ -48,6 +48,9 @@ namespace CultureTraining
         /// <summary>Pulses given so far (each a set of electrodes pulsed together).</summary>
         public int PulseCount => _pulses.Count;
 
+        /// <summary>How the spikes were seen, when not straight from the culture: added to their description.</summary>
+        public Func<string>? SpikeSource { get; set; }
+
         /// <inheritdoc />
         public IReadOnlyList<ElectrodeSpike> Advance(int ms)
         {
@@ -99,7 +102,8 @@ namespace CultureTraining
                 Cols = Cols,
                 SpikeChannels = _spikeChannels.ToArray(),
                 SpikeTimesMs = _spikeTimes.ToArray(),
-                SpikesDescription = "spikes the electrodes saw while the culture played Pong, to the millisecond (peak_sample in ms from the start)",
+                SpikesDescription = "spikes the electrodes saw while the culture played Pong, to the millisecond (peak_sample in ms from the start)"
+                    + (SpikeSource == null ? "" : "; " + SpikeSource()),
                 Stimuli = _pulses.ToArray(),
                 StimulusDescription = $"Pong, condition {condition}: the ball's height picks the sensory electrode and its distance the pulse rate; "
                     + "after a hit all sensory electrodes pulse together (kind \"hit\"), after a miss random ones at random times (kind \"miss\"). "

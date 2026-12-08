@@ -266,6 +266,19 @@ pairs allow); the hit share needs about twice as many cultures (with 6 it was p 
 Random halves of the unplanted cultures gave p < 0.05 in 5 % of splits. The cultures do not learn the game by
 themselves yet.
 
+**Closed loop through the signal.** A program may play on the culture as on a real device
+(`StreamLoop`, the Pong window's *through the signal*): each millisecond it reads the
+stream's raw samples and finds spikes in them online (RMS), and its pulses go through the
+stream (`IStimulatingStream`), which a simulated culture delivers at its next millisecond
+with an artifact on the electrode pulsed (biphasic, 800 µV, then a 1 ms tail). Detections
+within 3 ms after a pulse on their electrode are dropped as its artifact (a spike evoked
+that soon goes with them). The reward still reaches a simulated culture under the stream.
+On a 12×12 culture: 96 % of its spikes seen, each 2.4 ms after its peak on average (at most
+3 ms: the 1 ms chunk and the detector's 2 ms), a pulse delivered 2 ms after it was asked for,
+every artifact detected without blanking and none with it. A stream that keeps no samples
+runs as long as the game; on 16×16 electrodes with 1000 neurons it plays at about 3× real
+time.
+
 ## Requirements
 
 - Windows, .NET 8 SDK
@@ -293,14 +306,14 @@ Tests generate small synthetic BRW files, so no real recordings are needed.
 |---|---|
 | `BrainComputer` | WinForms application; BRW, NWB and EDF import, BRW and NWB export |
 | `NwbFormat` | NWB 2.x files (HDF5): recordings, detections, units, morphology, simulation truth, closed-loop sessions |
-| `NeuroInterfaces` | Plugin contracts (`IBrainRawData`, `IDetectedSpikes`, `IStreamingDevice`, `IOnlineDetection`, ...) |
+| `NeuroInterfaces` | Plugin contracts (`IBrainRawData`, `IDetectedSpikes`, `IStreamingDevice`, `IStimulatingStream`, `IOnlineDetection`, ...) |
 | `ControlsUI` | Shared UI controls, incl. the spike detector window (`SpikeDetectionView`) that every detector plugin fills with its own parameters |
 | `SpikeDetectorRMS`, `SpikeDetectorEmphasizer`, `SpikeDetectorFIR` | Spike detector plugins |
 | `SignalFilters` | IIR / FIR filter design and filtering (`FilterSpec` → `SignalFilter`) |
 | `SpikeClustering` | Spike classification plugin (PCA / wavelet features, k-means) |
 | `MorphologyReconstruction` | Morphology reconstruction plugin (soma and axon from spike-triggered footprints, or by a search on each spike), and its score against a true morphology |
 | `DeviceSimulator` | Device plugin that records synthetic spikes with known times, for testing detectors; either neurons of each electrode, or neurons placed over the array with a soma, an axon of known conduction velocity (optionally branched, with an initial segment), dendrites and network bursts, or the neurons of a saved culture firing as it does, also streamed live; it saves their true morphology as JSON |
-| `CultureTraining` | Closed-loop training on a culture: Pong, experiments of arms × cultures, rank tests |
+| `CultureTraining` | Closed-loop training on a culture: Pong, directly or through a device's live signal, experiments of arms × cultures, rank tests |
 | `BrainComputer.Tests` | Unit tests |
 
 ## Class diagrams

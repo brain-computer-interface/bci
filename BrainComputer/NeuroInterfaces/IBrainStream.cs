@@ -53,6 +53,28 @@ namespace NeuroInterfaces
         IBrainRawData Recorded();
     }
 
+    /// <summary>A pulse given through a stream: the sample it was delivered at, from the stream's start, and its electrodes.</summary>
+    public sealed record StreamPulse(long Sample, int[] Channels);
+
+    /// <summary>
+    /// A stream whose device can also stimulate: optional, on top of <see cref="IBrainStream"/>.
+    /// Called from the thread that reads, between reads: a closed loop reads, finds spikes,
+    /// and pulses in answer.
+    /// </summary>
+    public interface IStimulatingStream : IBrainStream
+    {
+        /// <summary>
+        /// Pulse <paramref name="channels"/> together as soon as the device can: at a sample at
+        /// or after <see cref="IBrainStream.Position"/>, which is returned. The pulse's artifact
+        /// shows in the samples, as a real device's would.
+        /// </summary>
+        /// <exception cref="ArgumentOutOfRangeException">a channel is not on the array</exception>
+        long Stimulate(IReadOnlyCollection<int> channels);
+
+        /// <summary>Pulses given so far, in order.</summary>
+        IReadOnlyList<StreamPulse> Pulses { get; }
+    }
+
     /// <summary>A recording device that can also stream live: optional, on top of <see cref="IBrainDevice"/>.</summary>
     public interface IStreamingDevice : IBrainDevice
     {
