@@ -12,7 +12,9 @@ namespace BrainComputer
     /// </summary>
     internal sealed class LiveForm : Form
     {
-        private readonly IStreamingDevice _device;
+        private readonly string _name;
+        private readonly Control _parameters;
+        private readonly Func<IBrainStream> _open;
         private readonly IReadOnlyList<IDetectedSpikes> _detectors;
         private readonly ComboBox _detector = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 160 };
         private readonly Button _start = new() { Text = "Start", AutoSize = true };
@@ -27,10 +29,24 @@ namespace BrainComputer
         private bool _closeRequested;
 
         public LiveForm(IStreamingDevice device, IEnumerable<IDetectedSpikes> detectors)
+            : this(device.Name, device.ParametersControl, device.OpenStream, detectors,
+                "Stop opens the recording with the spikes found, in the detector's window: then reconstruct the morphology as for any recording.")
         {
-            _device = device;
+        }
+
+        /// <summary>A window for any stream.</summary>
+        /// <param name="name">what streams, for the title and messages</param>
+        /// <param name="parameters">its parameters, read by <paramref name="open"/></param>
+        /// <param name="open">opens the stream (on the UI thread); its exception's message is shown</param>
+        /// <param name="detectors">detector plugins; those that detect online are offered</param>
+        /// <param name="note">what Stop does, under the buttons</param>
+        public LiveForm(string name, Control parameters, Func<IBrainStream> open, IEnumerable<IDetectedSpikes> detectors, string note)
+        {
+            _name = name;
+            _parameters = parameters;
+            _open = open;
             _detectors = detectors.Where(d => d is IOnlineDetection).ToArray();
-            Text = device.Name + " - live";
+            Text = name + " - live";
             Icon = ControlsUI.AppIcon.Icon;
             StartPosition = FormStartPosition.CenterParent;
             Size = new Size(1100, 760);
@@ -39,7 +55,6 @@ namespace BrainComputer
             foreach (IDetectedSpikes d in _detectors) { _detector.Items.Add(d.MethodName); }
             _detector.SelectedIndex = _detectors.Count > 0 ? 1 : 0;
 
-            Control parameters = device.ParametersControl;
             parameters.Dock = DockStyle.None;
             var scroll = new Panel { AutoScroll = true, Dock = DockStyle.Fill };
             scroll.Controls.Add(parameters);
@@ -57,7 +72,7 @@ namespace BrainComputer
             {
                 AutoSize = true,
                 MaximumSize = new Size(320, 0),
-                Text = "Stop opens the recording with the spikes found, in the detector's window: then reconstruct the morphology as for any recording.",
+                Text = note,
             });
 
             var top = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2 };
@@ -100,8 +115,11 @@ namespace BrainComputer
         /// <summary>Channel of each spike found.</summary>
         public int[] Channels { get; private set; } = Array.Empty<int>();
 
-        /// <summary>Peak sample of each spike found.</summary>
+        /// <summary>Peak sample of each spike found, from the stream's start.</summary>
         public long[] Peaks { get; private set; } = Array.Empty<long>();
+
+        /// <summary>Sample of <see cref="Recording"/> the stream started at: a peak p lies at From + p in it.</summary>
+        public long From { get; private set; }
 
         private async void Start_Click(object? sender, EventArgs e)
         {
@@ -110,11 +128,11 @@ namespace BrainComputer
             IDetectedSpikes? detector = _detector.SelectedIndex > 0 ? _detectors[_detector.SelectedIndex - 1] : null;
             try
             {
-                stream = _device.OpenStream();
+                stream = _open();
             }
             catch (Exception ex)
             {
-                MessageBox.Show(this, ex.Message, _device.Name, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(this, ex.Message, _name, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             try
@@ -136,7 +154,7 @@ namespace BrainComputer
             _view.Start(stream.Format);
             _start.Enabled = false;
             _detector.Enabled = false;
-            _device.ParametersControl.Enabled = false;
+            _parameters.Enabled = false;
             _stop.Enabled = true;
             _timer.Start();
             bool ok = false;
@@ -147,8 +165,8 @@ namespace BrainComputer
             }
             catch (Exception ex)
             {
-                Logging.Logging.Instance.LogError($"{_device.Name} live: {ex}");
-                MessageBox.Show(this, ex.Message, _device.Name, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Logging.Logging.Instance.LogError($"{_name} live: {ex}");
+                MessageBox.Show(this, ex.Message, _name, MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             finally
             {
@@ -157,7 +175,7 @@ namespace BrainComputer
                 _stop.Enabled = false;
                 _start.Enabled = true;
                 _detector.Enabled = true;
-                _device.ParametersControl.Enabled = true;
+                _parameters.Enabled = true;
             }
             ShowProgress(final: true);
 
@@ -166,6 +184,7 @@ namespace BrainComputer
                 if (ok && !_closeRequested && session.Position > 0)
                 {
                     Recording = stream.Recorded();
+                    From = stream is RecordingStream replay ? replay.From : 0;
                     Detector = online != null ? detector : null;
                     (Channels, Peaks) = session.Found();
                     DialogResult = DialogResult.OK;
@@ -173,7 +192,7 @@ namespace BrainComputer
             }
             catch (Exception ex)
             {
-                MessageBox.Show(this, ex.Message, _device.Name, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(this, ex.Message, _name, MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             finally
             {

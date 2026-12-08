@@ -592,6 +592,39 @@ namespace BrainComputer
                     deviceToolStripMenuItem.DropDownItems.Add(live);
                 }
             }
+            deviceToolStripMenuItem.DropDownItems.Add(new ToolStripSeparator());
+            var replay = new ToolStripMenuItem { Name = "ReplayLive", Text = "Replay the open recording live..." };
+            replay.Click += ReplayToolStripMenuItem_Click;
+            deviceToolStripMenuItem.DropDownItems.Add(replay);
+        }
+
+        /// <summary>
+        /// The open recording played back as a stream, through an online detector, as if it
+        /// were being recorded: the spikes found go to that detector's window.
+        /// </summary>
+        private void ReplayToolStripMenuItem_Click(object? sender, EventArgs e)
+        {
+            IBrainRawData? raw = brainRawData;
+            const string title = "Replay";
+            if (raw == null) { MessageBox.Show(this, "Open a recording first.", title); return; }
+            try
+            {
+                using var parameters = new ReplayControl(raw, tbrTimeLine.Value);
+                using var form = new LiveForm(title + ": " + lbRecording.Text.Split(Environment.NewLine)[0], parameters,
+                    () => new RecordingStream(raw, parameters.Speed, from: parameters.FromSample), _spikeDetectors.Cast<IDetectedSpikes>(),
+                    "Stop gives the spikes found to the detector's window, as if it had found them in the recording.");
+                if (form.ShowDialog(this) != DialogResult.OK || form.Recording != raw || brainRawData != raw) { return; }
+                if (form.Detector is { Control: ControlsUI.SpikeDetectionView view } d && d.BrainRawData == raw)
+                {
+                    long[] peaks = form.Peaks.Select(p => p + form.From).ToArray();
+                    view.Panel.ApplySpikeTimes(raw, form.Channels, peaks);
+                    Logging.Logging.Instance.LogInfo($"Replay: {peaks.Length} spikes found online given to {d.MethodName}.");
+                }
+            }
+            catch (Exception ex)
+            {
+                ShowError(title, ex);
+            }
         }
 
         /// <summary>

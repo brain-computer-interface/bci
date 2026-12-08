@@ -228,6 +228,12 @@ detector's window, so the morphology is reconstructed from them as from any dete
   runs 2 ms ahead of the samples given out, since a spike's waveform starts before its
   trough. Chunk size does not change the signal.
 
+- **Replay of the open recording** (Device > *Replay the open recording live...*): the
+  recording is read as a device would give it (`RecordingStream`), chunk by chunk from a
+  chosen moment (the time line's by default), in real time × a speed (0: as fast as it can),
+  through the online detector chosen; Stop gives the spikes found to that detector's window.
+  It shows what a live session on this recording would have seen, and when.
+
 Culture → live stream → online RMS → morphology, on the culture above: 32 neurons, none
 extra, out of 47 electrodes nearest a soma, velocity within 2 %; fewer axon electrodes
 were right (52 % against 71 % from the whole recording).
