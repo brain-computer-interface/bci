@@ -83,12 +83,25 @@ namespace MorphologyReconstruction
         /// <summary>Spikes of an electrode are split into units by their classification, when there is one.</summary>
         public bool UseGroups { get; init; } = true;
 
+        /// <summary>How the spikes were sorted into units just before reconstruction (<see cref="MorphologyReconstructor.Sorted"/>), for the description; null when they were not.</summary>
+        public string? Sorting { get; init; }
+
         /// <summary>
         /// Two units with their somata on the same or neighbouring electrodes are one neuron when
         /// at least this share of the smaller one's spikes comes with a spike of the other, at
         /// the delay the footprint shows.
         /// </summary>
         public double SameNeuronShare { get; init; } = 0.5;
+
+        /// <summary>
+        /// Two units whose somata lie on the same electrode closer than this, electrodes, and
+        /// whose spikes keep each other's refractory period (<see cref="Reconstructor.RefractoryMs"/>)
+        /// are one neuron: parts of its spikes (sorted into several units, or caught on
+        /// neighbouring electrodes) give the same footprint, so the same soma, and never come
+        /// within its refractory period of each other, as two neurons' spikes do now and then.
+        /// 0: never so.
+        /// </summary>
+        public double SameSomaElectrodes { get; init; } = 0.1;
 
         /// <summary>Throw if a setting is out of range.</summary>
         public void Validate()
@@ -103,6 +116,7 @@ namespace MorphologyReconstruction
             if (!(MaxGapElectrodes >= 0)) { throw new ArgumentOutOfRangeException(nameof(MaxGapElectrodes), "Largest gap must not be negative."); }
             if (BlockRows < 0 || BlockCols < 0) { throw new ArgumentOutOfRangeException(nameof(BlockRows), "Block size must not be negative."); }
             if (!(SameNeuronShare > 0 && SameNeuronShare <= 1)) { throw new ArgumentOutOfRangeException(nameof(SameNeuronShare), "Share must be in (0, 1]."); }
+            if (!(SameSomaElectrodes >= 0 && SameSomaElectrodes < 1)) { throw new ArgumentOutOfRangeException(nameof(SameSomaElectrodes), "Same-soma distance must be 0..1 electrode."); }
             if (!(StepMs > 0 && StepMs <= 10)) { throw new ArgumentOutOfRangeException(nameof(StepMs), "Step must be in (0, 10] ms."); }
             if (NeighbourElectrodes is < 1 or > 10) { throw new ArgumentOutOfRangeException(nameof(NeighbourElectrodes), "Neighbours must be within 1..10 electrodes."); }
             if (!(ReachShare > 0 && ReachShare <= 1)) { throw new ArgumentOutOfRangeException(nameof(ReachShare), "Share of spikes must be in (0, 1]."); }
@@ -114,7 +128,7 @@ namespace MorphologyReconstruction
             BeforeMs, AfterMs, HighPassHz > 0 ? $"zero-phase high-pass {HighPassHz:0.#} Hz" : "no filter", ThresholdSigma, MinSpikes, MaxSpikes,
             RadiusElectrodes > 0 ? $", within {RadiusElectrodes} electrodes" : "",
             BlockRows > 0 && BlockCols > 0 ? $", cultures of {BlockRows}×{BlockCols} electrodes" : "",
-            UseGroups ? ", units by classification" : "",
+            Sorting != null ? $", units sorted on each electrode ({Sorting})" : UseGroups ? ", units by classification" : "",
             Method == ReconstructionMethod.Propagation
                 ? $"search on each spike (step ±{StepMs:0.##} ms, neighbours within {NeighbourElectrodes}, reached on {ReachShare:P0} of spikes), window"
                 : "spike-triggered footprint");
@@ -752,8 +766,10 @@ namespace MorphologyReconstruction
 
         /// <summary>
         /// Units with their somata on the same or neighbouring electrodes whose spikes come
-        /// together, at the delay one's footprint shows on the other's electrode, are one neuron:
-        /// it keeps the footprint with the best signal to noise.
+        /// together, at the delay one's footprint shows on the other's electrode, are one neuron;
+        /// so are units with the same soma (<see cref="ReconstructionSettings.SameSomaElectrodes"/>),
+        /// whose spikes are parts of one neuron's: it keeps the footprint with the best signal to
+        /// noise.
         /// </summary>
         internal static List<NeuronMorphology> Merge(List<NeuronMorphology> found, Unit[] units, SpikeInput input, ReconstructionSettings s, double fs)
         {
@@ -762,6 +778,7 @@ namespace MorphologyReconstruction
             int Root(int i) { while (parent[i] != i) { i = parent[i] = parent[parent[i]]; } return i; }
             var peaksOf = found.Select(f => units.First(u => u.Home == f.HomeChannel && u.Group == f.Group).Peaks).ToArray();
             long tolerance = Math.Max(2, (long)Math.Round(0.0003 * fs));
+            long refractory = Math.Max(1, (long)Math.Round(RefractoryMs * fs / 1000));
             long maxLag = (long)Math.Round((s.BeforeMs + s.AfterMs) * fs / 1000);
 
             for (int a = 0; a < n; ++a)
@@ -771,6 +788,13 @@ namespace MorphologyReconstruction
                     if (Root(a) == Root(b)) { continue; }
                     NeuronMorphology x = found[a], y = found[b];
                     if (Math.Abs(x.SomaChannel / cols - y.SomaChannel / cols) > 1 || Math.Abs(x.SomaChannel % cols - y.SomaChannel % cols) > 1) { continue; }
+                    double apart = Math.Sqrt((x.SomaRow - y.SomaRow) * (x.SomaRow - y.SomaRow) + (x.SomaCol - y.SomaCol) * (x.SomaCol - y.SomaCol));
+                    if (x.SomaChannel == y.SomaChannel && apart < s.SameSomaElectrodes &&
+                        Violations(peaksOf[a], peaksOf[b], refractory) <= RefractoryShare * Math.Min(peaksOf[a].Length, peaksOf[b].Length))
+                    {
+                        parent[Root(a)] = Root(b);
+                        continue;
+                    }
                     int together = Coincident(peaksOf[a], peaksOf[b], maxLag, tolerance);
                     if (together >= s.SameNeuronShare * Math.Min(peaksOf[a].Length, peaksOf[b].Length))
                     {
@@ -783,6 +807,24 @@ namespace MorphologyReconstruction
                 NeuronMorphology best = g.Select(i => found[i]).MaxBy(f => f.Snr)!;
                 return best with { MergedHomes = g.Select(i => found[i]).Where(f => f != best).Select(f => f.HomeChannel).Distinct().Order().ToArray() };
             }).ToList();
+        }
+
+        /// <summary>Spikes of one neuron never come closer than this, ms.</summary>
+        public const double RefractoryMs = 1.5;
+
+        /// <summary>Spikes of two units closer than the refractory period, of the smaller one's, that one neuron's may still have (misplaced peaks).</summary>
+        public const double RefractoryShare = 0.01;
+
+        /// <summary>Pairs of a spike of <paramref name="a"/> and one of <paramref name="b"/> (both sorted) less than <paramref name="refractory"/> samples apart.</summary>
+        public static int Violations(long[] a, long[] b, long refractory)
+        {
+            int count = 0, first = 0;
+            foreach (long t in a)
+            {
+                while (first < b.Length && b[first] <= t - refractory) { ++first; }
+                for (int j = first; j < b.Length && b[j] < t + refractory; ++j) { ++count; }
+            }
+            return count;
         }
 
         /// <summary>

@@ -181,6 +181,19 @@ same density and rate gave 36 of 50; the axon electrodes were less often right (
 91 %), since neurons of a culture fire with their synaptic partners, whose somata the
 average then shows too.
 
+**Units on each electrode.** Spikes of one electrode are one unit, or split by the
+detector's classification, or — the default when there is none — sorted right before
+reconstruction: principal components of each spike's waveform on the signal as averaged,
+k-means on each electrode apart, up to 4 units by silhouette. Parts of one neuron's spikes
+(k-means splits a neuron whose spikes vary in size; neighbouring electrodes catch some
+spikes each) give the same footprint, so the same soma: units whose somata lie on the same
+electrode within 0.1 electrode, and whose spikes never come within 1.5 ms of each other (a
+neuron's refractory period; two neurons' do now and then), are one neuron. On the culture
+above (two cultures, 20 s) sorting found 48 of 60 neurons, 1 extra, against 30–33 with one
+unit per electrode; more axon electrodes were right (86–87 % against 51–71 %) and the
+velocity was measured on 12–14 neurons instead of 6–9. From the spikes found live: 44,
+2 extra. On sparse neurons (10 on 16×16) it found all 10, none extra.
+
 ### Live recording
 
 A device that can stream (`IStreamingDevice`: chunks of samples as they are recorded) gets

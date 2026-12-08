@@ -16,7 +16,7 @@ namespace MorphologyReconstruction
         private const double SlowMps = 0.3, FastMps = 0.5;
 
         private readonly ComboBox cbDetector = new() { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill };
-        private readonly CheckBox cbGroups = new() { Text = "Split electrodes by the classification", AutoSize = true, Checked = true };
+        private readonly ComboBox cbUnits = new() { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill };
         private readonly ComboBox cbMethod = new() { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill };
         private readonly NumericUpDown nudChance = Number(0, 100, 2, 0.05m);
         private readonly NumericUpDown nudStep = Number(0.05m, 10, 2, 0.5m);
@@ -82,7 +82,9 @@ namespace MorphologyReconstruction
 
             Row(Caption("Spikes of"));
             Row(cbDetector);
-            Row(cbGroups);
+            Row(Caption("Units on each electrode"));
+            Row(cbUnits);
+            tips.SetToolTip(cbUnits, "All its spikes: one unit per electrode, so neurons seen by the same electrode are one.\nBy the classification: the groups of the detector's spikes (Classification window).\nSorted here: each electrode's spikes sorted by their waveforms (PCA, k-means, up to 4 units by silhouette) just before reconstruction.");
             Row(Caption("Method"));
             Row(cbMethod);
             Field("Window before, ms", "Footprint window before the trigger spike: the soma may fire before an axon spike a detector caught.", nudBefore);
@@ -148,6 +150,9 @@ namespace MorphologyReconstruction
 
             cbMap.Items.AddRange(new object[] { "Amplitude (log)", "Latency", "Reached, % of spikes" });
             cbMap.SelectedIndex = 0;
+            cbUnits.Items.AddRange(new object[] { "All its spikes as one unit", "By the detector's classification", "Sorted here (PCA, k-means)" });
+            cbUnits.SelectedIndex = SortedHere;
+            cbUnits.SelectedIndexChanged += (s, e) => GroupsAvailable();
             cbMethod.Items.AddRange(new object[] { "Spike-triggered footprint", "Search on each spike (breadth-first)" });
             cbMethod.SelectedIndex = 0;
             cbMethod.SelectedIndexChanged += (s, e) => MethodFields();
@@ -200,10 +205,20 @@ namespace MorphologyReconstruction
             GroupsAvailable();
         }
 
-        /// <summary>The classification can split units only when the detector's spikes have one.</summary>
+        private const int OneUnit = 0, ByClassification = 1, SortedHere = 2;
+
+        private bool _classified;
+
+        /// <summary>
+        /// The classification can split units only when the detector's spikes have one: it is
+        /// chosen when they get one, and sorting here when they lose it.
+        /// </summary>
         private void GroupsAvailable()
         {
-            cbGroups.Enabled = cbDetector.SelectedItem is DetectorItem { Detector.SpikesClustered: not null };
+            bool classified = cbDetector.SelectedItem is DetectorItem { Detector.SpikesClustered: not null };
+            if (classified && !_classified && cbUnits.SelectedIndex == SortedHere) { cbUnits.SelectedIndex = ByClassification; }
+            if (!classified && cbUnits.SelectedIndex == ByClassification) { cbUnits.SelectedIndex = SortedHere; }
+            _classified = classified;
         }
 
         private sealed record DetectorItem(IDetectedSpikes Detector)
@@ -246,7 +261,7 @@ namespace MorphologyReconstruction
             MaxGapElectrodes = (double)nudGap.Value,
             BlockRows = (int)nudBlockRows.Value,
             BlockCols = (int)nudBlockCols.Value,
-            UseGroups = cbGroups.Enabled && cbGroups.Checked,
+            UseGroups = cbUnits.SelectedIndex != OneUnit,
             FalseAxonElectrodes = (double)nudChance.Value,
             Method = Propagation ? ReconstructionMethod.Propagation : ReconstructionMethod.Footprint,
             StepMs = (double)nudStep.Value,
@@ -286,7 +301,20 @@ namespace MorphologyReconstruction
             try
             {
                 CancellationToken token = _cts.Token;
-                _result = await Task.Run(() => Reconstructor.Reconstruct(input, settings, progress, token), token);
+                bool sort = cbUnits.SelectedIndex == SortedHere;
+                string? sorted = null;
+                _result = await Task.Run(() =>
+                {
+                    if (!sort) { return Reconstructor.Reconstruct(input, settings, progress, token); }
+                    // A fifth of the bar for the sorting.
+                    IProgress<int> bar = progress;
+                    SortResult sorting = MorphologyReconstructor.Sorted(input,
+                        null, new SyncProgress(p => bar.Report(p / 5)), token);
+                    sorted = string.Format(CultureInfo.CurrentCulture, "Spikes sorted into {0} units on {1} electrodes. ",
+                        sorting.Units, sorting.Electrodes);
+                    return Reconstructor.Reconstruct(sorting.Input, settings with { Sorting = sorting.Description },
+                        new SyncProgress(p => bar.Report(20 + p * 4 / 5)), token);
+                }, token);
                 _resultDetector = detector;
                 // A recording that knows its neurons (a simulator's, or an NWB file that saved
                 // them) is scored against them without loading them from a file.
@@ -297,6 +325,7 @@ namespace MorphologyReconstruction
                 btRun.Enabled = true;
                 btCancel.Enabled = false;
                 ShowResult(keepSelection: false);
+                if (sorted != null) { lbInfo.Text = sorted + lbInfo.Text; }
             }
             catch (OperationCanceledException)
             {
@@ -313,6 +342,12 @@ namespace MorphologyReconstruction
                 _cts.Dispose();
                 _cts = null;
             }
+        }
+
+        /// <summary>Progress reported as it comes, on the thread that reports it.</summary>
+        private sealed class SyncProgress(Action<int> report) : IProgress<int>
+        {
+            public void Report(int value) => report(value);
         }
 
         private double Pitch => (double)nudPitch.Value;
