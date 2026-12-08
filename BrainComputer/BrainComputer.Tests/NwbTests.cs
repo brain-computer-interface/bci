@@ -256,6 +256,42 @@ namespace BrainComputer.Tests
             Assert.Empty(nwb.Units);
         }
 
+        [Fact]
+        public void InfoDialog_ShowsButtonsWithinTheWindow()
+        {
+            Exception? error = null;
+            var thread = new Thread(() =>
+            {
+                try
+                {
+                    using Form form = NwbInfoDialog.Create(new NwbInfo());
+                    form.StartPosition = FormStartPosition.Manual;
+                    form.Show();
+                    Application.DoEvents();
+                    Assert.Equal(FormBorderStyle.FixedDialog, form.FormBorderStyle);
+                    Assert.NotNull(form.Icon);
+                    foreach (string name in new[] { "Save", "Cancel" })
+                    {
+                        Control button = form.Controls.Find(name, true).Single();
+                        Rectangle r = form.RectangleToClient(button.RectangleToScreen(button.ClientRectangle));
+                        Assert.True(form.ClientRectangle.Contains(r), $"{name} at {r} is outside {form.ClientRectangle}");
+                    }
+                    using var bitmap = new Bitmap(form.Width, form.Height);
+                    form.DrawToBitmap(bitmap, new Rectangle(Point.Empty, form.Size));
+                    bitmap.Save(Path.Combine(Path.GetTempPath(), "bci-nwb-dialog.png"));
+                    form.Close();
+                }
+                catch (Exception ex)
+                {
+                    error = ex;
+                }
+            });
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+            thread.Join();
+            if (error != null) { throw error; }
+        }
+
         private sealed class UnitComparer : IEqualityComparer<NwbUnit>
         {
             public static readonly UnitComparer Instance = new();
