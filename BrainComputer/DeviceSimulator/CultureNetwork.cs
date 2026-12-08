@@ -371,6 +371,13 @@ namespace DeviceSimulator
         public long TotalSpikes { get; private set; }
 
         /// <summary>
+        /// Called on every spike of every neuron, seen by an electrode or not, blanked or not:
+        /// the neuron and the time, ms. For a recording of the culture's whole activity
+        /// (<see cref="SpikeSimulator.Record(SimulatorSettings, CultureNetwork, IProgress{int}?, CancellationToken)"/>).
+        /// </summary>
+        public Action<int, long>? NeuronFired { get; set; }
+
+        /// <summary>
         /// Mean weight of the excitatory synapses from neurons seen by <paramref name="from"/>
         /// electrodes to neurons seen by <paramref name="to"/> electrodes, or near them: the
         /// truth a learnt pathway is checked against; NaN without such synapses.
@@ -507,6 +514,7 @@ namespace DeviceSimulator
             }
             _lastSpike[i] = t;
             ++TotalSpikes;
+            NeuronFired?.Invoke(i, t);
             if (_channelOf[i] >= 0 && t >= _blankUntil) { seen.Add(new ElectrodeSpike(_channelOf[i], t)); }
             for (int syn = _from[i]; syn < _from[i + 1]; ++syn)
             {

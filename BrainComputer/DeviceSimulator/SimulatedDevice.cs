@@ -21,6 +21,12 @@ namespace DeviceSimulator
         public Func<IProgress<int>, CancellationToken, IBrainRawData> PrepareRecording()
         {
             SimulatorSettings settings = Panel.ReadSettings();
+            if (Panel.CulturePath is { } path)
+            {
+                // Loaded anew for each recording: the same file gives the same recording.
+                CultureNetwork culture = CultureNetwork.Load(path);
+                return (progress, cancel) => SpikeSimulator.Record(settings, culture, progress, cancel);
+            }
             settings.Validate();
             return (progress, cancel) => SpikeSimulator.Record(settings, progress, cancel);
         }

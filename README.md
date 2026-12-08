@@ -168,6 +168,19 @@ were right, 97 % of the true ones were found, and the velocity was within 1 %.
 With 20 µV axon spikes against 10 µV of noise the search on each spike found no axon; with
 100 µV and a threshold of 3σ it found 73 % of the axon electrodes, 95 % of them right.
 
+**From a culture.** The simulator can record a saved culture (*Firing of a saved culture*):
+the culture runs for the recording's time, and its neurons on the lowest layer fire in the
+recording where the culture has them, each with an axon, dendrites and a waveform; the
+axons conduct at the culture's velocity (electrodes per ms × pitch), so the delays along
+them are those of its synapses. The truth (spikes and morphology) is kept, and saved to NWB,
+so the whole chain culture → raw recording → detection → morphology can be scored. On a
+12×12 culture of 60 neurons (10 electrodes/ms, 42 µm, 20 s, RMS detector) it found 33
+neurons, none extra, out of the 47 electrodes nearest a soma (without spike sorting,
+neurons at one electrode are one), and the velocity within 2 %. Simulated neurons of the
+same density and rate gave 36 of 50; the axon electrodes were less often right (71 % against
+91 %), since neurons of a culture fire with their synaptic partners, whose somata the
+average then shows too.
+
 ### Network activity
 
 - Raster plot of the detected spikes.
@@ -247,7 +260,7 @@ Tests generate small synthetic BRW files, so no real recordings are needed.
 | `SignalFilters` | IIR / FIR filter design and filtering (`FilterSpec` → `SignalFilter`) |
 | `SpikeClustering` | Spike classification plugin (PCA / wavelet features, k-means) |
 | `MorphologyReconstruction` | Morphology reconstruction plugin (soma and axon from spike-triggered footprints, or by a search on each spike), and its score against a true morphology |
-| `DeviceSimulator` | Device plugin that records synthetic spikes with known times, for testing detectors; either neurons of each electrode, or neurons placed over the array with a soma, an axon of known conduction velocity (optionally branched, with an initial segment), dendrites and network bursts; it saves their true morphology as JSON |
+| `DeviceSimulator` | Device plugin that records synthetic spikes with known times, for testing detectors; either neurons of each electrode, or neurons placed over the array with a soma, an axon of known conduction velocity (optionally branched, with an initial segment), dendrites and network bursts, or the neurons of a saved culture firing as it does; it saves their true morphology as JSON |
 | `CultureTraining` | Closed-loop training on a culture: Pong, experiments of arms × cultures, rank tests |
 | `BrainComputer.Tests` | Unit tests |
 

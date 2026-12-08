@@ -33,6 +33,9 @@ namespace DeviceSimulator
         private readonly NumericUpDown _burstRate = Number(0, 10, 2, 0);
         private readonly NumericUpDown _burstMs = Number(1, 2000, 0, 100);
         private readonly NumericUpDown _burstSpikes = Number(0, 50, 1, 3);
+        private readonly Button _culture = new() { AutoSize = true, Text = "Culture..." };
+        private readonly Button _noCulture = new() { AutoSize = true, Text = "None", Enabled = false };
+        private readonly Label _cultureName = new() { AutoSize = true, Text = "Own firing (no culture)", Anchor = AnchorStyles.Left };
         private readonly Button _saveMorphology = new() { AutoSize = true, Text = "Save morphology...", Enabled = false };
         private readonly Label _recorded = new() { AutoSize = true, Text = "Not recorded yet." };
         private readonly Button _save = new() { AutoSize = true, Text = "Save ground truth...", Enabled = false };
@@ -76,6 +79,14 @@ namespace DeviceSimulator
             Add(table, "Network bursts per s", _burstRate);
             Add(table, "Burst length, ms", _burstMs);
             Add(table, "Spikes per neuron in a burst", _burstSpikes);
+            var cultureButtons = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Margin = new Padding(0), WrapContents = false };
+            cultureButtons.Controls.Add(_culture);
+            cultureButtons.Controls.Add(_noCulture);
+            Add(table, "Firing of a saved culture", cultureButtons);
+            table.Controls.Add(_cultureName);
+            table.SetColumnSpan(_cultureName, 2);
+            _culture.Click += Culture_Click;
+            _noCulture.Click += (s, e) => { CulturePath = null; SpreadChanged(); };
             _neurons.ValueChanged += (s, e) => SpreadChanged();
             SpreadChanged();
             table.Controls.Add(_recorded);
@@ -121,12 +132,43 @@ namespace DeviceSimulator
             BurstSpikes = (double)_burstSpikes.Value,
         };
 
-        /// <summary>Neurons per electrode, or the neurons over the array and their axons.</summary>
+        /// <summary>
+        /// A saved culture whose neurons fire in the recording, at their places, or null for the
+        /// simulator's own neurons (<see cref="SpikeSimulator.Record(SimulatorSettings, CultureNetwork, IProgress{int}?, CancellationToken)"/>).
+        /// </summary>
+        public string? CulturePath { get; private set; }
+
+        private void Culture_Click(object? sender, EventArgs e)
+        {
+            using var dialog = new OpenFileDialog { Filter = "Culture (*.culture)|*.culture|All files (*.*)|*.*" };
+            if (dialog.ShowDialog(this) != DialogResult.OK) { return; }
+            try
+            {
+                CultureNetwork net = CultureNetwork.Load(dialog.FileName);
+                CulturePath = dialog.FileName;
+                _cultureName.Text = string.Format(CultureInfo.CurrentCulture, "{0}: {1}x{2} electrodes, {3:N0} neurons, {4} electrodes/ms",
+                    Path.GetFileName(dialog.FileName), net.Rows, net.Cols, net.NeuronCount, net.Settings.VelocityElectrodesPerMs);
+            }
+            catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or System.Text.Json.JsonException)
+            {
+                MessageBox.Show(this, ex.Message, "Simulator", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            SpreadChanged();
+        }
+
+        /// <summary>
+        /// Neurons per electrode, or the neurons over the array and their axons; with a culture,
+        /// its array, neurons, firing and velocity.
+        /// </summary>
         private void SpreadChanged()
         {
-            bool spread = _neurons.Value > 0;
+            bool culture = CulturePath != null;
+            bool spread = culture || _neurons.Value > 0;
             _units.Enabled = !spread;
             foreach (NumericUpDown box in new[] { _pitch, _axonLength, _velocity, _axonAmplitude, _branches, _dendrites, _dendriteLength, _ais, _velocitySpread, _burstRate, _burstMs, _burstSpikes }) { box.Enabled = spread; }
+            foreach (NumericUpDown box in new[] { _rows, _cols, _neurons, _rate, _velocity, _burstRate, _burstMs, _burstSpikes }) { box.Enabled = !culture; }
+            _noCulture.Enabled = culture;
+            if (!culture) { _cultureName.Text = "Own firing (no culture)"; }
         }
 
         /// <summary>Show the recording the application has opened and offer its spikes for saving.</summary>
@@ -164,7 +206,7 @@ namespace DeviceSimulator
                 using var sfd = new SaveFileDialog { Filter = "CSV files (*.csv)|*.csv", FileName = "ground_truth.csv" };
                 if (sfd.ShowDialog(this) != DialogResult.OK) { return; }
                 using var writer = new StreamWriter(sfd.FileName);
-                SpikeCsv.Write(writer, Comment(_recording.Settings), (int)_recording.C, _recording.SamplingRate,
+                SpikeCsv.Write(writer, _recording.TruthDescription, (int)_recording.C, _recording.SamplingRate,
                     _recording.Truth.Channels, _recording.Truth.Peaks, _recording.Truth.Units, _recording.Truth.Types);
             }
             catch (Exception ex)

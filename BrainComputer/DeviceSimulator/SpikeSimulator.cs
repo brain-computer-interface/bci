@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace DeviceSimulator
 {
     /// <summary>
@@ -95,6 +97,89 @@ namespace DeviceSimulator
         public static SimulatedRecording Record(SimulatorSettings s, IProgress<int>? progress, CancellationToken cancel)
         {
             s.Validate();
+            return Record(s, null, null, progress, 0, cancel);
+        }
+
+        /// <summary>Most neurons of a culture a recording places over the array.</summary>
+        public const int MaxCultureNeurons = 5000;
+
+        /// <summary>
+        /// Record a culture: it runs for the recording's duration, and every spike of each of its
+        /// neurons on the lowest layer (those that lie on the array) becomes that neuron's spike in
+        /// the recording, somewhere within its millisecond. The neurons are where the culture has
+        /// them, each with an axon, dendrites and a waveform as <see cref="SpreadNeurons"/> gives
+        /// them; the axons conduct at the culture's velocity, so the delays along them are those
+        /// of its synapses. The array and the velocity come from the culture; firing rate and
+        /// network bursts are the culture's own, and the settings' are not used. The culture is
+        /// changed: it has lived the recording's time.
+        /// </summary>
+        /// <param name="s">settings of the signal, neurons and trees; validated here</param>
+        /// <param name="culture">the culture</param>
+        /// <param name="progress">0..100, or null</param>
+        /// <param name="cancel">cancellation: throws <see cref="OperationCanceledException"/></param>
+        public static SimulatedRecording Record(SimulatorSettings s, CultureNetwork culture, IProgress<int>? progress, CancellationToken cancel)
+        {
+            s = s with
+            {
+                Rows = culture.Rows,
+                Cols = culture.Cols,
+                VelocityMps = culture.Settings.VelocityElectrodesPerMs * s.PitchUm / 1000,
+                Neurons = 0,
+            };
+            s.Validate();
+            int[] on = Enumerable.Range(0, culture.NeuronCount).Where(i => culture.LayerOf(i) == 0).ToArray();
+            if (on.Length > MaxCultureNeurons)
+            {
+                throw new ArgumentException($"The culture has {on.Length:N0} neurons on the array; a recording takes {MaxCultureNeurons:N0} at most.");
+            }
+            var index = new int[culture.NeuronCount];
+            Array.Fill(index, -1);
+            for (int k = 0; k < on.Length; ++k) { index[on[k]] = k; }
+            var times = on.Select(_ => new List<long>()).ToArray();
+
+            // The culture's time, a fifth of the progress.
+            const int share = 20;
+            long ms = (long)Math.Ceiling(s.DurationS * 1000);
+            Action<int, long>? before = culture.NeuronFired;
+            long start = culture.TimeMs;
+            culture.NeuronFired = (i, t) =>
+            {
+                before?.Invoke(i, t);
+                if (index[i] >= 0) { times[index[i]].Add(t - start); }
+            };
+            try
+            {
+                int reported = -1;
+                for (long done = 0; done < ms;)
+                {
+                    cancel.ThrowIfCancellationRequested();
+                    int step = (int)Math.Min(1000, ms - done);
+                    culture.Advance(step);
+                    done += step;
+                    int pct = (int)(done * share / ms);
+                    if (pct > reported) { reported = pct; progress?.Report(pct); }
+                }
+            }
+            finally
+            {
+                culture.NeuronFired = before;
+            }
+
+            var drive = new CultureDrive(
+                on.Select(i => Math.Clamp(culture.Row[i], -0.49, s.Rows - 0.51)).ToArray(),
+                on.Select(i => Math.Clamp(culture.Col[i], -0.49, s.Cols - 0.51)).ToArray(),
+                times);
+            string source = string.Format(CultureInfo.InvariantCulture, "culture of {0} neurons ({1} on the array), from {2} ms: {3}",
+                culture.NeuronCount, on.Length, start, culture.Settings);
+            return Record(s with { Neurons = on.Length }, drive, new CultureSource(source, on), progress, share, cancel);
+        }
+
+        /// <summary>Neurons of a culture on the array, electrodes, and the times of their spikes, ms from the recording's start.</summary>
+        private sealed record CultureDrive(double[] Rows, double[] Cols, List<long>[] TimesMs);
+
+        private static SimulatedRecording Record(SimulatorSettings s, CultureDrive? drive, CultureSource? source,
+            IProgress<int>? progress, int progressFrom, CancellationToken cancel)
+        {
             int channels = s.Channels;
             long n = s.Samples;
             var raw = new ushort[channels][];
@@ -109,7 +194,7 @@ namespace DeviceSimulator
             void BlockDone()
             {
                 long d = Interlocked.Increment(ref done);
-                int pct = (int)(d * 100 / totalBlocks);
+                int pct = progressFrom + (int)(d * (100 - progressFrom) / totalBlocks);
                 lock (progressLock)
                 {
                     if (pct > reported)
@@ -124,7 +209,7 @@ namespace DeviceSimulator
             SimulatedNeuron[] neurons = Array.Empty<SimulatedNeuron>();
             if (s.Neurons > 0)
             {
-                (neurons, List<Event>[] events) = SpreadNeurons(s, spikes);
+                (neurons, List<Event>[] events) = SpreadNeurons(s, spikes, drive);
                 Parallel.For(0, channels, options, ch =>
                 {
                     var rnd = new Random(unchecked(s.Seed * 1_000_003 + ch * 7919 + 17));
@@ -143,7 +228,7 @@ namespace DeviceSimulator
                 .OrderBy(x => x.Peak).ThenBy(x => x.Ch).ThenBy(x => x.Unit).ToArray();
             var truth = new GroundTruth(all.Select(x => x.Ch).ToArray(), all.Select(x => x.Peak).ToArray(),
                 all.Select(x => x.Unit).ToArray(), all.Select(x => x.Type).ToArray());
-            return new SimulatedRecording(s, raw, truth, neurons);
+            return new SimulatedRecording(s, raw, truth, neurons, source);
         }
 
         /// <summary>A channel whose neurons no other channel sees.</summary>
@@ -179,9 +264,10 @@ namespace DeviceSimulator
         /// </summary>
         /// <param name="s">settings</param>
         /// <param name="truth">filled: each spike at the electrode nearest to its soma</param>
+        /// <param name="drive">a culture's neurons: their places and spikes instead of random ones; null for none</param>
         /// <returns>the neurons, and the waveforms each channel gets, ordered by start</returns>
         private static (SimulatedNeuron[] Neurons, List<Event>[] Events) SpreadNeurons(SimulatorSettings s,
-            List<(int Ch, long Peak, int Unit, int Type)>[] truth)
+            List<(int Ch, long Peak, int Unit, int Type)>[] truth, CultureDrive? drive)
         {
             var rnd = new Random(unchecked(s.Seed * 7_368_787 + 101));
             double fs = s.SamplingRate, p = s.PitchUm;
@@ -199,7 +285,9 @@ namespace DeviceSimulator
             {
                 Unit unit = MakeUnit(rnd, fs, s.SpikeAmplitudeUv * (0.5 + 0.5 * rnd.NextDouble()), s.NeuronTypes);
                 // Soma and trees in electrode units: column x, row y.
-                double x0 = rnd.NextDouble() * (cols - 1), y0 = rnd.NextDouble() * (rows - 1);
+                double x0, y0;
+                if (drive != null) { x0 = drive.Cols[i]; y0 = drive.Rows[i]; }
+                else { x0 = rnd.NextDouble() * (cols - 1); y0 = rnd.NextDouble() * (rows - 1); }
                 double perMs = s.VelocityMps * 1000 / p;   // electrodes per ms
                 if (s.VelocitySpread > 0) { perMs *= 1 + s.VelocitySpread * (2 * rnd.NextDouble() - 1); }
                 var axon = new Tree();
@@ -213,8 +301,13 @@ namespace DeviceSimulator
                 }
                 neurons[i] = new SimulatedNeuron(i, unit.Type, y0, x0, unit.Amplitude, axon.Points(), dendrites.Points(), perMs, s.AisLengthUm / p);
 
-                List<Spike> spikes = FiringTimes(rnd, s, new[] { unit }, s.Samples);
-                if (bursts.Length > 0) { spikes = WithBursts(s, i, unit, spikes, bursts); }
+                List<Spike> spikes;
+                if (drive != null) { spikes = CultureTimes(rnd, s, unit, drive.TimesMs[i]); }
+                else
+                {
+                    spikes = FiringTimes(rnd, s, new[] { unit }, s.Samples);
+                    if (bursts.Length > 0) { spikes = WithBursts(s, i, unit, spikes, bursts); }
+                }
                 int home = (int)Math.Round(y0) * cols + (int)Math.Round(x0);
                 truth[home].AddRange(spikes.Select(sp => (home, sp.Start + unit.Trough, i, unit.Type)));
                 double[] inverted = unit.Waveform.Select(v => -v).ToArray();
@@ -546,6 +639,25 @@ namespace DeviceSimulator
                     spikes.Add(new Spike(start, u, units[u].Amplitude * jitter));
                     t += RefractoryS - Math.Log(1 - rnd.NextDouble()) * meanFree;
                 }
+            }
+            spikes.Sort((a, b) => a.Start.CompareTo(b.Start));
+            return spikes;
+        }
+
+        /// <summary>
+        /// A culture neuron's spikes: the trough at a random moment within each millisecond it
+        /// fired in; whole waveforms within the recording, ordered by start.
+        /// </summary>
+        private static List<Spike> CultureTimes(Random rnd, SimulatorSettings s, Unit unit, List<long> timesMs)
+        {
+            double fs = s.SamplingRate;
+            long last = s.Samples - unit.Waveform.Length;
+            var spikes = new List<Spike>(timesMs.Count);
+            foreach (long t in timesMs)
+            {
+                long start = (long)Math.Floor((t + rnd.NextDouble()) * fs / 1000) - unit.Trough;
+                double jitter = 1 + AmplitudeJitter * (2 * rnd.NextDouble() - 1);
+                if (start >= 0 && start <= last) { spikes.Add(new Spike(start, 0, unit.Amplitude * jitter)); }
             }
             spikes.Sort((a, b) => a.Start.CompareTo(b.Start));
             return spikes;

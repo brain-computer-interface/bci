@@ -11,9 +11,11 @@ namespace DeviceSimulator
         private readonly ushort[][] _raw;
         private readonly double _lsb;
 
-        internal SimulatedRecording(SimulatorSettings settings, ushort[][] raw, GroundTruth truth, IReadOnlyList<SimulatedNeuron> neurons)
+        internal SimulatedRecording(SimulatorSettings settings, ushort[][] raw, GroundTruth truth, IReadOnlyList<SimulatedNeuron> neurons,
+            CultureSource? culture = null)
         {
             Settings = settings;
+            Culture = culture;
             _raw = raw;
             Truth = truth;
             Neurons = neurons;
@@ -41,8 +43,12 @@ namespace DeviceSimulator
         /// <summary>The morphology of <see cref="Neurons"/>, to check a reconstruction against.</summary>
         public MorphologyTruth Morphology => new(Settings.Rows, Settings.Cols, Settings.PitchUm, Neurons.Select(n => n.ToTruth()).ToArray());
 
+        /// <summary>The culture whose spikes the neurons fire, or null for the simulator's own firing.</summary>
+        public CultureSource? Culture { get; }
+
         /// <inheritdoc />
-        public string TruthDescription => SimulatorControl.Comment(Settings);
+        public string TruthDescription => Culture == null ? SimulatorControl.Comment(Settings)
+            : SimulatorControl.Comment(Settings) + "; firing of a " + Culture.Description;
 
         /// <inheritdoc />
         TrueSpikes? ISimulationTruth.TrueSpikes => new(Truth.Channels, Truth.Peaks, Truth.Units, Truth.Types);
@@ -151,6 +157,11 @@ namespace DeviceSimulator
         /// <summary>The neuron as a reconstruction is checked against.</summary>
         public TrueNeuron ToTruth() => new(Index, Type, SomaRow, SomaCol, AmplitudeUv, VelocityElectrodesPerMs, Axon, Dendrites);
     }
+
+    /// <summary>The culture a recording was made of.</summary>
+    /// <param name="Description">the culture, its settings and when the recording started in its time</param>
+    /// <param name="Neurons">the culture's neuron of each <see cref="SimulatedNeuron.Index"/></param>
+    public sealed record CultureSource(string Description, IReadOnlyList<int> Neurons);
 
     /// <summary>
     /// Spikes of a simulated recording, ordered by peak and channel; the peak is the trough
