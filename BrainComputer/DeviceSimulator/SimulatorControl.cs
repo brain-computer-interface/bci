@@ -33,6 +33,7 @@ namespace DeviceSimulator
         private readonly NumericUpDown _burstRate = Number(0, 10, 2, 0);
         private readonly NumericUpDown _burstMs = Number(1, 2000, 0, 100);
         private readonly NumericUpDown _burstSpikes = Number(0, 50, 1, 3);
+        private readonly NumericUpDown _speed = Number(0, 100, 1, 1);
         private readonly Button _culture = new() { AutoSize = true, Text = "Culture..." };
         private readonly Button _noCulture = new() { AutoSize = true, Text = "None", Enabled = false };
         private readonly Label _cultureName = new() { AutoSize = true, Text = "Own firing (no culture)", Anchor = AnchorStyles.Left };
@@ -83,6 +84,7 @@ namespace DeviceSimulator
             cultureButtons.Controls.Add(_culture);
             cultureButtons.Controls.Add(_noCulture);
             Add(table, "Firing of a saved culture", cultureButtons);
+            Add(table, "Live: speed × real time (0 = fastest)", _speed);
             table.Controls.Add(_cultureName);
             table.SetColumnSpan(_cultureName, 2);
             _culture.Click += Culture_Click;
@@ -102,6 +104,9 @@ namespace DeviceSimulator
             AutoSize = true;
             AutoSizeMode = AutoSizeMode.GrowAndShrink;
         }
+
+        /// <summary>Live recording: real time times this; 0 for as fast as it can.</summary>
+        public double LiveSpeed => (double)_speed.Value;
 
         /// <summary>Settings as entered.</summary>
         public SimulatorSettings ReadSettings() => new()

@@ -181,6 +181,32 @@ same density and rate gave 36 of 50; the axon electrodes were less often right (
 91 %), since neurons of a culture fire with their synaptic partners, whose somata the
 average then shows too.
 
+### Live recording
+
+A device that can stream (`IStreamingDevice`: chunks of samples as they are recorded) gets
+a *live* item in the Device menu. Its window shows, while it records, each electrode's
+spike rate over the last second and a raster of the last 5 s, from an online detector: a
+detector plugin that implements `IOnlineDetection` gives one with the parameters of its
+own window. Stop opens the recording as a recorded one, with the spikes found given to that
+detector's window, so the morphology is reconstructed from them as from any detection.
+
+- **Online RMS detector.** As the RMS detector, but the high-pass runs forward only (a
+  zero-phase filter needs samples not yet recorded), the threshold is k × the RMS of the last
+  whole block (of all samples so far until then, after 20 windows), and a spike is reported
+  when its peak search ends: at most the post-peak part of the window (2 ms by default)
+  after its peak. How the stream is cut into chunks does not change what it finds. On the
+  simulator (16 electrodes, 20 s) it found 99.6 % of the true spikes, 99.9 % of what it
+  found true.
+- **The simulator streams a saved culture** (`CultureStream`): the signal is made chunk
+  by chunk as the culture runs, as a recording of the culture makes it, in real time ×
+  a speed (0: as fast as it can; 12×12 electrodes ran about 8× real time). The culture
+  runs 2 ms ahead of the samples given out, since a spike's waveform starts before its
+  trough. Chunk size does not change the signal.
+
+Culture → live stream → online RMS → morphology, on the culture above: 32 neurons, none
+extra, out of 47 electrodes nearest a soma, velocity within 2 %; fewer axon electrodes
+were right (52 % against 71 % from the whole recording).
+
 ### Network activity
 
 - Raster plot of the detected spikes.
@@ -254,13 +280,13 @@ Tests generate small synthetic BRW files, so no real recordings are needed.
 |---|---|
 | `BrainComputer` | WinForms application; BRW, NWB and EDF import, BRW and NWB export |
 | `NwbFormat` | NWB 2.x files (HDF5): recordings, detections, units, morphology, simulation truth, closed-loop sessions |
-| `NeuroInterfaces` | Plugin contracts (`IBrainRawData`, `IDetectedSpikes`, ...) |
+| `NeuroInterfaces` | Plugin contracts (`IBrainRawData`, `IDetectedSpikes`, `IStreamingDevice`, `IOnlineDetection`, ...) |
 | `ControlsUI` | Shared UI controls, incl. the spike detector window (`SpikeDetectionView`) that every detector plugin fills with its own parameters |
 | `SpikeDetectorRMS`, `SpikeDetectorEmphasizer`, `SpikeDetectorFIR` | Spike detector plugins |
 | `SignalFilters` | IIR / FIR filter design and filtering (`FilterSpec` → `SignalFilter`) |
 | `SpikeClustering` | Spike classification plugin (PCA / wavelet features, k-means) |
 | `MorphologyReconstruction` | Morphology reconstruction plugin (soma and axon from spike-triggered footprints, or by a search on each spike), and its score against a true morphology |
-| `DeviceSimulator` | Device plugin that records synthetic spikes with known times, for testing detectors; either neurons of each electrode, or neurons placed over the array with a soma, an axon of known conduction velocity (optionally branched, with an initial segment), dendrites and network bursts, or the neurons of a saved culture firing as it does; it saves their true morphology as JSON |
+| `DeviceSimulator` | Device plugin that records synthetic spikes with known times, for testing detectors; either neurons of each electrode, or neurons placed over the array with a soma, an axon of known conduction velocity (optionally branched, with an initial segment), dendrites and network bursts, or the neurons of a saved culture firing as it does, also streamed live; it saves their true morphology as JSON |
 | `CultureTraining` | Closed-loop training on a culture: Pong, experiments of arms × cultures, rank tests |
 | `BrainComputer.Tests` | Unit tests |
 

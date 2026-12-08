@@ -1,4 +1,4 @@
-﻿namespace NeuroInterfaces
+namespace NeuroInterfaces
 {
     /// <summary>
     /// Recording device, loaded as a plugin: the application lists it in the Device menu,

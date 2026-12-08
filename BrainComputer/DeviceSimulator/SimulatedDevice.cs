@@ -5,7 +5,7 @@ namespace DeviceSimulator
     /// <summary>
     /// Test device: records synthetic spikes whose times are known (<see cref="SpikeSimulator"/>).
     /// </summary>
-    public sealed class SimulatedDevice : IBrainDevice
+    public sealed class SimulatedDevice : IStreamingDevice
     {
         private SimulatorControl? _control;
 
@@ -29,6 +29,15 @@ namespace DeviceSimulator
             }
             settings.Validate();
             return (progress, cancel) => SpikeSimulator.Record(settings, progress, cancel);
+        }
+
+        /// <inheritdoc />
+        /// <remarks>Live recording is of a saved culture (<see cref="CultureStream"/>).</remarks>
+        public IBrainStream OpenStream()
+        {
+            SimulatorSettings settings = Panel.ReadSettings();
+            string path = Panel.CulturePath ?? throw new InvalidOperationException("Live recording is of a saved culture: choose one under Firing of a saved culture.");
+            return new CultureStream(settings, CultureNetwork.Load(path), Panel.LiveSpeed);
         }
 
         /// <inheritdoc />

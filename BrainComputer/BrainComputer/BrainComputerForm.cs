@@ -585,6 +585,38 @@ namespace BrainComputer
                 var item = new ToolStripMenuItem { Name = device.Name, Text = device.Name + "...", Tag = device };
                 item.Click += DeviceToolStripMenuItem_Click;
                 deviceToolStripMenuItem.DropDownItems.Add(item);
+                if (device is IStreamingDevice streaming)
+                {
+                    var live = new ToolStripMenuItem { Name = device.Name + "Live", Text = device.Name + " live...", Tag = streaming };
+                    live.Click += LiveToolStripMenuItem_Click;
+                    deviceToolStripMenuItem.DropDownItems.Add(live);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Live recording: the recording is opened as a recorded one, and the spikes found while
+        /// it ran go to the detector that found them, as if loaded from a file.
+        /// </summary>
+        private void LiveToolStripMenuItem_Click(object? sender, EventArgs e)
+        {
+            if (sender is not ToolStripMenuItem { Tag: IStreamingDevice device }) { return; }
+            try
+            {
+                using var form = new LiveForm(device, _spikeDetectors.Cast<IDetectedSpikes>());
+                if (form.ShowDialog(this) != DialogResult.OK || form.Recording == null) { return; }
+                IBrainRawData raw = form.Recording;
+                OpenRecording(raw, "Recorded live: " + device.Name);
+                device.Recorded(raw);
+                if (form.Detector is { Control: ControlsUI.SpikeDetectionView view } d && d.BrainRawData == raw)
+                {
+                    view.Panel.ApplySpikeTimes(raw, form.Channels, form.Peaks);
+                    Logging.Logging.Instance.LogInfo($"Live: {form.Peaks.Length} spikes found online given to {d.MethodName}.");
+                }
+            }
+            catch (Exception ex)
+            {
+                ShowError(device.Name, ex);
             }
         }
 

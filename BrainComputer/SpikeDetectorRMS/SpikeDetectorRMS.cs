@@ -33,7 +33,7 @@ namespace SpikeDetectorRMS
     /// <summary>
     /// Spike detector: threshold at k·RMS of the (high-pass filtered) signal, RMS estimated per block.
     /// </summary>
-    public class SpikeDetectorRMS : IDetectedSpikes, ISignalLevels, ISignalFilter
+    public class SpikeDetectorRMS : IDetectedSpikes, ISignalLevels, ISignalFilter, IOnlineDetection
     {
         private Dictionary<int, SignalLevel[]> _levels = new();
 
@@ -228,6 +228,12 @@ namespace SpikeDetectorRMS
             return RmsSettings.FromUserUnits(Threshold, WindowMs, BlockWindows, PeekRelation, raw.SamplingRate,
                 filter: HighPassEnabled ? HighPass : null);
         }
+
+        /// <inheritdoc />
+        /// <remarks>The parameters of the window; the high-pass runs forward only (<see cref="OnlineRmsDetector"/>).</remarks>
+        public IOnlineSpikeDetector CreateOnline(StreamFormat format) =>
+            new OnlineRmsDetector(RmsSettings.FromUserUnits(Threshold, WindowMs, BlockWindows, PeekRelation, format.SamplingRate,
+                filter: HighPassEnabled ? HighPass : null), format);
 
         #region ISignalFilter
         /// <inheritdoc />

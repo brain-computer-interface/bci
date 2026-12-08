@@ -57,12 +57,12 @@ namespace DeviceSimulator
         /// <param name="Trough">trough sample within the waveform</param>
         /// <param name="Amplitude">trough amplitude, µV</param>
         /// <param name="Type">kind, -1 for a random waveform</param>
-        private sealed record Unit(double[] Waveform, int Trough, double Amplitude, int Type);
+        internal sealed record Unit(double[] Waveform, int Trough, double Amplitude, int Type);
 
-        private readonly record struct Spike(long Start, int Unit, double Amplitude);
+        internal readonly record struct Spike(long Start, int Unit, double Amplitude);
 
         /// <summary>A waveform added to an electrode's signal; it may start before or end after the recording.</summary>
-        private readonly record struct Event(long Start, double[] Waveform, double Amplitude);
+        internal readonly record struct Event(long Start, double[] Waveform, double Amplitude);
 
         /// <summary>
         /// Distance from the soma at which its spike falls to half, µm: amplitude
@@ -270,36 +270,16 @@ namespace DeviceSimulator
             List<(int Ch, long Peak, int Unit, int Type)>[] truth, CultureDrive? drive)
         {
             var rnd = new Random(unchecked(s.Seed * 7_368_787 + 101));
-            double fs = s.SamplingRate, p = s.PitchUm;
-            int rows = s.Rows, cols = s.Cols, channels = s.Channels;
+            int cols = s.Cols, channels = s.Channels;
             for (int ch = 0; ch < channels; ++ch) { truth[ch] = new(); }
             var events = Enumerable.Range(0, channels).Select(_ => new List<Event>()).ToArray();
             var neurons = new SimulatedNeuron[s.Neurons];
-            double step = Math.Min(0.1, 5 / p);   // electrodes
-            double aisLength = s.AisLengthUm / p;
-            double lead = s.AisLengthUm > 0 ? AisLeadS : 0;
-
-            int axBefore = (int)Math.Ceiling(AxonBeforeS * fs), axAfter = (int)Math.Ceiling(AxonAfterS * fs);
             long[] bursts = BurstStarts(s);
             for (int i = 0; i < s.Neurons; ++i)
             {
-                Unit unit = MakeUnit(rnd, fs, s.SpikeAmplitudeUv * (0.5 + 0.5 * rnd.NextDouble()), s.NeuronTypes);
-                // Soma and trees in electrode units: column x, row y.
-                double x0, y0;
-                if (drive != null) { x0 = drive.Cols[i]; y0 = drive.Rows[i]; }
-                else { x0 = rnd.NextDouble() * (cols - 1); y0 = rnd.NextDouble() * (rows - 1); }
-                double perMs = s.VelocityMps * 1000 / p;   // electrodes per ms
-                if (s.VelocitySpread > 0) { perMs *= 1 + s.VelocitySpread * (2 * rnd.NextDouble() - 1); }
-                var axon = new Tree();
-                axon.Grow(rnd, -1, x0, y0, 2 * Math.PI * rnd.NextDouble(), s.AxonLengthUm / p, rows, cols, step, p,
-                    s.BranchesPerMm * step * p / 1000, depth: 0, withSoma: true);
-                var dendrites = new Tree();
-                for (int d = 0; d < s.Dendrites; ++d)
-                {
-                    dendrites.Grow(rnd, -1, x0, y0, 2 * Math.PI * rnd.NextDouble(), s.DendriteLengthUm / p * (0.5 + 0.5 * rnd.NextDouble()),
-                        rows, cols, step, p, 0, depth: 0, withSoma: false);
-                }
-                neurons[i] = new SimulatedNeuron(i, unit.Type, y0, x0, unit.Amplitude, axon.Points(), dendrites.Points(), perMs, s.AisLengthUm / p);
+                PlacedNeuron placed = Place(rnd, s, i, drive == null ? null : (drive.Rows[i], drive.Cols[i]));
+                neurons[i] = placed.Neuron;
+                Unit unit = placed.Unit;
 
                 List<Spike> spikes;
                 if (drive != null) { spikes = CultureTimes(rnd, s, unit, drive.TimesMs[i]); }
@@ -308,44 +288,85 @@ namespace DeviceSimulator
                     spikes = FiringTimes(rnd, s, new[] { unit }, s.Samples);
                     if (bursts.Length > 0) { spikes = WithBursts(s, i, unit, spikes, bursts); }
                 }
-                int home = (int)Math.Round(y0) * cols + (int)Math.Round(x0);
+                int home = placed.Home;
                 truth[home].AddRange(spikes.Select(sp => (home, sp.Start + unit.Trough, i, unit.Type)));
-                double[] inverted = unit.Waveform.Select(v => -v).ToArray();
-
-                for (int ch = 0; ch < channels; ++ch)
+                foreach (Part part in placed.Parts)
                 {
-                    double ex = ch % cols, ey = ch / cols;
-                    double soma = unit.Amplitude * Falloff(Math.Sqrt((ex - x0) * (ex - x0) + (ey - y0) * (ey - y0)) * p, SomaFalloffUm);
-                    if (soma >= SmallestUv)
-                    {
-                        double a = soma / unit.Amplitude;
-                        events[ch].AddRange(spikes.Select(sp => new Event(sp.Start, unit.Waveform, sp.Amplitude * a)));
-                    }
-                    // Within the soma's own reach its spike stands for the dendrites' return current too.
-                    foreach ((int near, double distance) in dendrites.Nearest(ex, ey, SomaFalloffUm / p))
-                    {
-                        double a = DendriteAmplitudeRatio * Falloff(distance * p, AxonFalloffUm);
-                        if (a * unit.Amplitude < SmallestUv) { continue; }
-                        events[ch].AddRange(spikes.Select(sp => new Event(sp.Start, inverted, sp.Amplitude * a)));
-                    }
-                    if (s.AxonAmplitudeUv <= 0 && aisLength <= 0) { continue; }
-                    foreach ((int near, double distance) in axon.Nearest(ex, ey))
-                    {
-                        double path = axon.Path[near];
-                        double peak = path < aisLength ? AisAmplitudeRatio * unit.Amplitude : s.AxonAmplitudeUv;
-                        double amplitude = peak * Falloff(distance * p, AxonFalloffUm);
-                        if (amplitude < SmallestUv) { continue; }
-                        // Delay in samples from the soma's trough; its fraction goes into the waveform.
-                        double delay = (path / perMs / 1000 - lead) * fs;
-                        int whole = (int)Math.Floor(delay);
-                        double[] w = AxonWaveform(axBefore, axAfter, delay - whole, fs);
-                        double a = amplitude / unit.Amplitude;
-                        events[ch].AddRange(spikes.Select(sp => new Event(sp.Start + unit.Trough + whole - axBefore, w, sp.Amplitude * a)));
-                    }
+                    events[part.Channel].AddRange(spikes.Select(sp => new Event(sp.Start + part.Offset, part.Waveform, sp.Amplitude * part.Factor)));
                 }
             }
             foreach (List<Event> list in events) { list.Sort((a, b) => a.Start.CompareTo(b.Start)); }
             return (neurons, events);
+        }
+
+        /// <summary>What an electrode gets of each spike of a neuron: a waveform, starting this many samples after the spike's start, this part of its amplitude.</summary>
+        internal readonly record struct Part(int Channel, int Offset, double[] Waveform, double Factor);
+
+        /// <summary>A neuron over the array, its waveform, the electrode nearest its soma and what each electrode gets of its spikes.</summary>
+        internal sealed record PlacedNeuron(SimulatedNeuron Neuron, Unit Unit, int Home, Part[] Parts);
+
+        /// <summary>
+        /// A neuron as <see cref="SpreadNeurons"/> describes it: its waveform, soma (at
+        /// <paramref name="at"/>, row and column, or at random), axon and dendrites, and the
+        /// parts of its spike each electrode gets, in electrode order: soma, dendrites, axon.
+        /// </summary>
+        internal static PlacedNeuron Place(Random rnd, SimulatorSettings s, int i, (double Row, double Col)? at)
+        {
+            double fs = s.SamplingRate, p = s.PitchUm;
+            int rows = s.Rows, cols = s.Cols, channels = s.Channels;
+            double step = Math.Min(0.1, 5 / p);   // electrodes
+            double aisLength = s.AisLengthUm / p;
+            double lead = s.AisLengthUm > 0 ? AisLeadS : 0;
+            int axBefore = (int)Math.Ceiling(AxonBeforeS * fs), axAfter = (int)Math.Ceiling(AxonAfterS * fs);
+
+            Unit unit = MakeUnit(rnd, fs, s.SpikeAmplitudeUv * (0.5 + 0.5 * rnd.NextDouble()), s.NeuronTypes);
+            // Soma and trees in electrode units: column x, row y.
+            double x0, y0;
+            if (at is { } place) { x0 = place.Col; y0 = place.Row; }
+            else { x0 = rnd.NextDouble() * (cols - 1); y0 = rnd.NextDouble() * (rows - 1); }
+            double perMs = s.VelocityMps * 1000 / p;   // electrodes per ms
+            if (s.VelocitySpread > 0) { perMs *= 1 + s.VelocitySpread * (2 * rnd.NextDouble() - 1); }
+            var axon = new Tree();
+            axon.Grow(rnd, -1, x0, y0, 2 * Math.PI * rnd.NextDouble(), s.AxonLengthUm / p, rows, cols, step, p,
+                s.BranchesPerMm * step * p / 1000, depth: 0, withSoma: true);
+            var dendrites = new Tree();
+            for (int d = 0; d < s.Dendrites; ++d)
+            {
+                dendrites.Grow(rnd, -1, x0, y0, 2 * Math.PI * rnd.NextDouble(), s.DendriteLengthUm / p * (0.5 + 0.5 * rnd.NextDouble()),
+                    rows, cols, step, p, 0, depth: 0, withSoma: false);
+            }
+            var neuron = new SimulatedNeuron(i, unit.Type, y0, x0, unit.Amplitude, axon.Points(), dendrites.Points(), perMs, s.AisLengthUm / p);
+            int home = (int)Math.Round(y0) * cols + (int)Math.Round(x0);
+            double[] inverted = unit.Waveform.Select(v => -v).ToArray();
+
+            var parts = new List<Part>();
+            for (int ch = 0; ch < channels; ++ch)
+            {
+                double ex = ch % cols, ey = ch / cols;
+                double soma = unit.Amplitude * Falloff(Math.Sqrt((ex - x0) * (ex - x0) + (ey - y0) * (ey - y0)) * p, SomaFalloffUm);
+                if (soma >= SmallestUv) { parts.Add(new Part(ch, 0, unit.Waveform, soma / unit.Amplitude)); }
+                // Within the soma's own reach its spike stands for the dendrites' return current too.
+                foreach ((int near, double distance) in dendrites.Nearest(ex, ey, SomaFalloffUm / p))
+                {
+                    double a = DendriteAmplitudeRatio * Falloff(distance * p, AxonFalloffUm);
+                    if (a * unit.Amplitude < SmallestUv) { continue; }
+                    parts.Add(new Part(ch, 0, inverted, a));
+                }
+                if (s.AxonAmplitudeUv <= 0 && aisLength <= 0) { continue; }
+                foreach ((int near, double distance) in axon.Nearest(ex, ey))
+                {
+                    double path = axon.Path[near];
+                    double peak = path < aisLength ? AisAmplitudeRatio * unit.Amplitude : s.AxonAmplitudeUv;
+                    double amplitude = peak * Falloff(distance * p, AxonFalloffUm);
+                    if (amplitude < SmallestUv) { continue; }
+                    // Delay in samples from the soma's trough; its fraction goes into the waveform.
+                    double delay = (path / perMs / 1000 - lead) * fs;
+                    int whole = (int)Math.Floor(delay);
+                    double[] w = AxonWaveform(axBefore, axAfter, delay - whole, fs);
+                    parts.Add(new Part(ch, unit.Trough + whole - axBefore, w, amplitude / unit.Amplitude));
+                }
+            }
+            return new PlacedNeuron(neuron, unit, home, parts.ToArray());
         }
 
         /// <summary>Starts of the network bursts, samples; a generator of their own, so other draws stay as they were.</summary>
@@ -500,24 +521,8 @@ namespace DeviceSimulator
         /// <summary>A channel's signal: noise, LFP and the given waveforms.</summary>
         private static ushort[] RecordChannel(SimulatorSettings s, Random rnd, List<Event> spikes, CancellationToken cancel, Action blockDone)
         {
-            double fs = s.SamplingRate;
             long n = s.Samples;
-
-            // LFP: three sinusoids of 1..10 Hz.
-            const int lfpParts = 3;
-            var lfpW = new double[lfpParts];
-            var lfpPhase = new double[lfpParts];
-            for (int i = 0; i < lfpParts; ++i)
-            {
-                lfpW[i] = 2 * Math.PI * (1 + 9 * rnd.NextDouble()) / fs;
-                lfpPhase[i] = 2 * Math.PI * rnd.NextDouble();
-            }
-            double lfpA = s.LfpAmplitudeUv / lfpParts;
-
-            double min = -s.RangeUv;
-            int maxDigit = (1 << s.BitsAdc) - 1;
-            double perUv = maxDigit / (2 * s.RangeUv);
-
+            var signal = new ChannelSignal(s, rnd);
             var raw = new ushort[n];
             var x = new double[Block];
             int first = 0;
@@ -525,16 +530,8 @@ namespace DeviceSimulator
             {
                 cancel.ThrowIfCancellationRequested();
                 int len = (int)Math.Min(Block, n - start);
-                for (int i = 0; i < len; ++i)
-                {
-                    long t = start + i;
-                    double v = s.NoiseRmsUv * Gaussian(rnd);
-                    for (int k = 0; k < lfpParts; ++k)
-                    {
-                        v += lfpA * Math.Sin(lfpW[k] * t + lfpPhase[k]);
-                    }
-                    x[i] = v;
-                }
+                Span<double> part = x.AsSpan(0, len);
+                signal.Background(start, part);
 
                 // Spikes overlapping this block; they are ordered by start.
                 // Waveforms are at most a few ms long: skip those that ended a block ago.
@@ -544,33 +541,87 @@ namespace DeviceSimulator
                 }
                 for (int j = first; j < spikes.Count && spikes[j].Start < start + len; ++j)
                 {
-                    Event sp = spikes[j];
-                    double[] w = sp.Waveform;
-                    if (sp.Start + w.Length <= start) { continue; }
-                    int from = (int)Math.Max(0, start - sp.Start);
-                    int to = (int)Math.Min(w.Length, start + len - sp.Start);
-                    for (int k = from; k < to; ++k)
-                    {
-                        x[sp.Start + k - start] += sp.Amplitude * w[k];
-                    }
+                    Add(spikes[j], start, part);
                 }
-
-                for (int i = 0; i < len; ++i)
-                {
-                    raw[start + i] = (ushort)Math.Clamp(Math.Round((x[i] - min) * perUv), 0, maxDigit);
-                }
+                signal.Digitize(part, raw.AsSpan((int)start, len));
                 blockDone();
             }
             return raw;
         }
 
+        /// <summary>Add the part of a waveform that falls on samples <paramref name="start"/>.. of <paramref name="x"/>.</summary>
+        internal static void Add(Event sp, long start, Span<double> x)
+        {
+            double[] w = sp.Waveform;
+            if (sp.Start + w.Length <= start || sp.Start >= start + x.Length) { return; }
+            int from = (int)Math.Max(0, start - sp.Start);
+            int to = (int)Math.Min(w.Length, start + x.Length - sp.Start);
+            for (int k = from; k < to; ++k)
+            {
+                x[(int)(sp.Start + k - start)] += sp.Amplitude * w[k];
+            }
+        }
+
+        /// <summary>
+        /// The background of a channel, white noise and LFP (three sinusoids of 1..10 Hz), and
+        /// its ADC; one generator, drawn in sample order, so a channel made in pieces is the same
+        /// as one made whole.
+        /// </summary>
+        internal sealed class ChannelSignal
+        {
+            private const int LfpParts = 3;
+            private readonly Random _rnd;
+            private readonly double _noise, _lfpA, _min, _perUv;
+            private readonly double[] _lfpW = new double[LfpParts], _lfpPhase = new double[LfpParts];
+            private readonly int _maxDigit;
+
+            public ChannelSignal(SimulatorSettings s, Random rnd)
+            {
+                _rnd = rnd;
+                double fs = s.SamplingRate;
+                for (int i = 0; i < LfpParts; ++i)
+                {
+                    _lfpW[i] = 2 * Math.PI * (1 + 9 * rnd.NextDouble()) / fs;
+                    _lfpPhase[i] = 2 * Math.PI * rnd.NextDouble();
+                }
+                _lfpA = s.LfpAmplitudeUv / LfpParts;
+                _noise = s.NoiseRmsUv;
+                _min = -s.RangeUv;
+                _maxDigit = (1 << s.BitsAdc) - 1;
+                _perUv = _maxDigit / (2 * s.RangeUv);
+            }
+
+            /// <summary>Noise and LFP of samples <paramref name="start"/>.., µV; the next call goes on from where this one ended.</summary>
+            public void Background(long start, Span<double> x)
+            {
+                for (int i = 0; i < x.Length; ++i)
+                {
+                    long t = start + i;
+                    double v = _noise * Gaussian(_rnd);
+                    for (int k = 0; k < LfpParts; ++k)
+                    {
+                        v += _lfpA * Math.Sin(_lfpW[k] * t + _lfpPhase[k]);
+                    }
+                    x[i] = v;
+                }
+            }
+
+            /// <summary>Through the ADC.</summary>
+            public void Digitize(ReadOnlySpan<double> x, Span<ushort> raw)
+            {
+                for (int i = 0; i < x.Length; ++i)
+                {
+                    raw[i] = (ushort)Math.Clamp(Math.Round((x[i] - _min) * _perUv), 0, _maxDigit);
+                }
+            }
+        }
         /// <summary>
         /// A neuron. Without kinds (<paramref name="types"/> 0) its waveform is random: trough of
         /// 0.1..0.25 ms half-width and a repolarization of 0.25..0.45 of its depth, 0.3..0.6 ms
         /// later. With kinds, it takes one of the first <paramref name="types"/> at random and
         /// varies each shape parameter by up to <see cref="TypeJitter"/>.
         /// </summary>
-        private static Unit MakeUnit(Random rnd, double fs, double amplitude, int types)
+        internal static Unit MakeUnit(Random rnd, double fs, double amplitude, int types)
         {
             double width, repolWidth, repolDelay, repol, pre = 0;
             int type = -1;
@@ -648,7 +699,7 @@ namespace DeviceSimulator
         /// A culture neuron's spikes: the trough at a random moment within each millisecond it
         /// fired in; whole waveforms within the recording, ordered by start.
         /// </summary>
-        private static List<Spike> CultureTimes(Random rnd, SimulatorSettings s, Unit unit, List<long> timesMs)
+        internal static List<Spike> CultureTimes(Random rnd, SimulatorSettings s, Unit unit, List<long> timesMs)
         {
             double fs = s.SamplingRate;
             long last = s.Samples - unit.Waveform.Length;
