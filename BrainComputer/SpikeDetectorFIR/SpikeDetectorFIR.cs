@@ -32,7 +32,7 @@ namespace SpikeDetectorFIR
     /// Spike detector with an optimal linear (FIR) filter learned for each channel
     /// (Franke et al. 2010, doi 10.1007/s10827-009-0163-5); see <see cref="FirDetection"/>.
     /// </summary>
-    public class SpikeDetectorFIR : IDetectedSpikes, ISignalFilter
+    public class SpikeDetectorFIR : IDetectedSpikes, ISignalFilter, IOnlineDetection
     {
         /// <summary>Default template length, ms: the paper's 47 samples at 32 kHz.</summary>
         public const double DefaultTemplateMs = 1.5;
@@ -257,6 +257,12 @@ namespace SpikeDetectorFIR
             return FirSettings.FromUserUnits(TemplateMs, TrainingS, Refinements, MteoMultiplier, MinSnr, FixedThresholdEnabled ? FixedThreshold : 0,
                 0, WindowMs, RefractoryMs, PeekRelation, raw.SamplingRate, HighPassEnabled ? HighPass : null);
         }
+
+        /// <inheritdoc />
+        /// <exception cref="ArgumentException">the stream has more than <see cref="OnlineFirDetector.MaxChannels"/> channels</exception>
+        public IOnlineSpikeDetector CreateOnline(StreamFormat format) =>
+            new OnlineFirDetector(FirSettings.FromUserUnits(TemplateMs, TrainingS, Refinements, MteoMultiplier, MinSnr, FixedThresholdEnabled ? FixedThreshold : 0,
+                0, WindowMs, RefractoryMs, PeekRelation, format.SamplingRate, HighPassEnabled ? HighPass : null), format);
 
         /// <summary>
         /// Store a detection result in this detector and raise <see cref="OnDetectedSpikes"/>.

@@ -199,8 +199,8 @@ velocity was measured on 12–14 neurons instead of 6–9. From the spikes found
 A device that can stream (`IStreamingDevice`: chunks of samples as they are recorded) gets
 a *live* item in the Device menu. Its window shows, while it records, each electrode's
 spike rate over the last second and a raster of the last 5 s, from an online detector: a
-detector plugin that implements `IOnlineDetection` gives one with the parameters of its
-own window. Stop opens the recording as a recorded one, with the spikes found given to that
+detector plugin that implements `IOnlineDetection` (RMS, Emphasizer, FIR) gives one with
+the parameters of its own window. Stop opens the recording as a recorded one, with the spikes found given to that
 detector's window, so the morphology is reconstructed from them as from any detection.
 
 - **Online RMS detector.** As the RMS detector, but the high-pass runs forward only (a
@@ -210,6 +210,18 @@ detector's window, so the morphology is reconstructed from them as from any dete
   after its peak. How the stream is cut into chunks does not change what it finds. On the
   simulator (16 electrodes, 20 s) it found 99.6 % of the true spikes, 99.9 % of what it
   found true.
+- **Online Emphasizer detector.** Sample by sample, with a causal high-pass. The mean and
+  median thresholds read only the samples before a crossing, so live it finds exactly what
+  the whole recording does with the same filter. The block median and the MTEO's noise
+  levels come from the last whole block (of the samples so far until then). A spike is
+  reported once its peak search is over. MTEO with the block median: 99.8 % of the true
+  spikes, 97 % of what it found true (98 % on the whole recording); 256 electrodes at
+  about 2× real time.
+- **Online FIR detector**, on at most 8 channels: each channel learns its filter from its
+  first seconds (nothing is reported before), then runs it on every sample; a spike is
+  reported at most two template lengths after its peak. On the simulator it found all the
+  true spikes after training, none false. A stream with more channels gets a message to use
+  RMS or Emphasizer.
 - **The simulator streams a saved culture** (`CultureStream`): the signal is made chunk
   by chunk as the culture runs, as a recording of the culture makes it, in real time ×
   a speed (0: as fast as it can; 12×12 electrodes ran about 8× real time). The culture

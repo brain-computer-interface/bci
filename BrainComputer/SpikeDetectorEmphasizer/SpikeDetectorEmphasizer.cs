@@ -29,7 +29,7 @@ namespace SpikeDetectorEmphasizer
     /// multiple of the mean or the median approximation of the emphasized signal
     /// (Oprea, Zhang, Constandinou 2022, doi 10.1101/2022.06.23.497414).
     /// </summary>
-    public class SpikeDetectorEmphasizer : IDetectedSpikes, ISignalFilter
+    public class SpikeDetectorEmphasizer : IDetectedSpikes, ISignalFilter, IOnlineDetection
     {
         /// <summary>
         /// Default emphasizer. The paper found ED the most accurate, but on simulated recordings
@@ -285,6 +285,11 @@ namespace SpikeDetectorEmphasizer
             return EmphasizerSettings.FromUserUnits(Operator, Method, Multiplier, ThresholdMs, 0,
                 WindowMs, RefractoryMs, PeekRelation, raw.SamplingRate, HighPassEnabled ? HighPass : null);
         }
+
+        /// <inheritdoc />
+        public IOnlineSpikeDetector CreateOnline(StreamFormat format) =>
+            new OnlineEmphasizerDetector(EmphasizerSettings.FromUserUnits(Operator, Method, Multiplier, ThresholdMs, 0,
+                WindowMs, RefractoryMs, PeekRelation, format.SamplingRate, HighPassEnabled ? HighPass : null), format);
 
         /// <summary>
         /// Store a detection result in this detector and raise <see cref="OnDetectedSpikes"/>.
