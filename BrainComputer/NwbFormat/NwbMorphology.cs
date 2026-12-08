@@ -1,13 +1,13 @@
 using HDF.PInvoke;
 using NeuroInterfaces;
 
-namespace BrainComputer.BrainRaw.Nwb
+namespace NwbFormat
 {
     /// <summary>Neurons reconstructed from the spikes of one detector, as saved in or read from an NWB file.</summary>
     /// <param name="Detector">detector whose spikes they were reconstructed from</param>
     /// <param name="Description">how they were reconstructed</param>
     /// <param name="Neurons">the neurons, in electrode units</param>
-    internal sealed record NwbMorphology(string Detector, string Description, IReadOnlyList<ReconstructedNeuron> Neurons);
+    public sealed record NwbMorphology(string Detector, string Description, IReadOnlyList<ReconstructedNeuron> Neurons);
 
     /// <summary>
     /// Morphology and simulation truth in NWB, under <c>/analysis</c>, in electrode units

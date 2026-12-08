@@ -1,7 +1,7 @@
-namespace BrainComputer.BrainRaw.Nwb
+namespace NwbFormat
 {
     /// <summary>Asks for what an NWB file should say about the session, device and electrodes.</summary>
-    internal static class NwbInfoDialog
+    public static class NwbInfoDialog
     {
         /// <summary>Client size at 96 dpi; scaled to the screen's.</summary>
         private const int Width96 = 480, Height96 = 560;

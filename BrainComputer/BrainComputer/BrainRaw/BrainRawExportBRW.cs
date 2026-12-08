@@ -1,6 +1,7 @@
-﻿using System.Runtime.InteropServices;
+using System.Runtime.InteropServices;
 using HDF.PInvoke;
 using NeuroInterfaces;
+using NwbFormat;
 
 namespace BrainComputer.BrainRaw
 {
@@ -234,14 +235,5 @@ namespace BrainComputer.BrainRaw
         {
             if (result < 0) { throw new IOException($"HDF5 write failed: {what}"); }
         }
-    }
-
-    /// <summary>
-    /// The HDF5 library may be built without thread safety: every HDF5 call of the application
-    /// is made under this lock.
-    /// </summary>
-    internal static class Hdf5
-    {
-        public static readonly object Sync = new();
     }
 }

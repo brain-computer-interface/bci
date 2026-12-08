@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 using HDF.PInvoke;
 using NeuroInterfaces;
 
-namespace BrainComputer.BrainRaw.Nwb
+namespace NwbFormat
 {
     /// <summary>
     /// Recording in an NWB 2.x file: the first ElectricalSeries of <c>/acquisition</c>, read from the
@@ -19,7 +19,7 @@ namespace BrainComputer.BrainRaw.Nwb
     /// <item>A series with timestamps instead of a rate is taken as evenly sampled.</item>
     /// </list>
     /// </remarks>
-    internal sealed class NwbRecording : IBrainRawData, ISimulationTruth, IDisposable
+    public sealed class NwbRecording : IBrainRawData, ISimulationTruth, IDisposable
     {
         private long _file = -1, _data = -1;
         private readonly int _width;

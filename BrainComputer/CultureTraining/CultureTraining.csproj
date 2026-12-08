@@ -13,6 +13,7 @@
     <ProjectReference Include="..\ControlsUI\ControlsUI.csproj" />
     <ProjectReference Include="..\NeuroInterfaces\NeuroInterfaces.csproj" />
     <ProjectReference Include="..\DeviceSimulator\DeviceSimulator.csproj" />
+    <ProjectReference Include="..\NwbFormat\NwbFormat.csproj" />
   </ItemGroup>
 
 </Project>

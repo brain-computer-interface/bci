@@ -1,7 +1,7 @@
 using System.Text;
 using HDF.PInvoke;
 
-namespace BrainComputer.BrainRaw.Nwb
+namespace NwbFormat
 {
     /// <summary>Spikes of one detector, as saved in or read from an NWB file.</summary>
     /// <param name="Method">detector (its method name), to give the spikes back to it</param>
@@ -11,11 +11,11 @@ namespace BrainComputer.BrainRaw.Nwb
     /// <param name="Processed">grid channels the detector processed</param>
     /// <param name="Clusters">cluster of each spike, -1 for none; null when not classified</param>
     /// <param name="ClusterNames">name of each cluster, or null</param>
-    internal sealed record NwbDetections(string Method, string Description, int[] Channels, long[] Peaks, int[] Processed,
+    public sealed record NwbDetections(string Method, string Description, int[] Channels, long[] Peaks, int[] Processed,
         int[]? Clusters = null, string[]? ClusterNames = null);
 
     /// <summary>A unit of the NWB units table: the spikes of one cluster on one electrode.</summary>
-    internal sealed record NwbUnit(string Detector, int Cluster, string ClusterName, int Channel, double[] SpikeTimes);
+    public sealed record NwbUnit(string Detector, int Cluster, string ClusterName, int Channel, double[] SpikeTimes);
 
     /// <summary>
     /// Detections and units in NWB:

@@ -59,8 +59,13 @@ new algorithm can be added as a separate DLL without changing the application.
   electrode each was reached from, velocity, in electrode units). A simulated recording
   also saves what it truly contains: `/analysis/simulation_true_spikes` and
   `/analysis/simulation_true_neurons` (somata, axon and dendrite trees). A reconstruction
-  from an opened file is then scored against its saved truth. The files pass the pynwb
-  validator. From other writers, the first
+  from an opened file is then scored against its saved truth. The Pong window saves a
+  whole session as NWB (*Save session (NWB)…*): the spikes the electrodes saw (to the
+  millisecond), every stimulation pulse with its electrodes and what it was for
+  (`/intervals/stimulation`: sensory, hit or miss), the hits and rallies
+  (`/intervals/pong_hits`, `/intervals/pong_rallies`), the ball, paddle and motor signal
+  tick by tick (`/processing/behavior`), and the game's and culture's settings. The files
+  pass the pynwb validator. From other writers, the first
   `ElectricalSeries` of 8- or 16-bit integers is read.
 - Heat map of all electrodes at a selected time point, with a timeline slider.
 - Heat map modes: spike rate (whole recording or signal window), voltage at the slider
@@ -235,6 +240,7 @@ Tests generate small synthetic BRW files, so no real recordings are needed.
 | Project | Purpose |
 |---|---|
 | `BrainComputer` | WinForms application; BRW, NWB and EDF import, BRW and NWB export |
+| `NwbFormat` | NWB 2.x files (HDF5): recordings, detections, units, morphology, simulation truth, closed-loop sessions |
 | `NeuroInterfaces` | Plugin contracts (`IBrainRawData`, `IDetectedSpikes`, ...) |
 | `ControlsUI` | Shared UI controls, incl. the spike detector window (`SpikeDetectionView`) that every detector plugin fills with its own parameters |
 | `SpikeDetectorRMS`, `SpikeDetectorEmphasizer`, `SpikeDetectorFIR` | Spike detector plugins |

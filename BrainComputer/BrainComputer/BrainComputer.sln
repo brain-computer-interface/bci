@@ -32,6 +32,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MorphologyReconstruction", 
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CultureTraining", "..\CultureTraining\CultureTraining.csproj", "{B587480D-8500-490E-9830-BEC1B47069A1}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NwbFormat", "..\NwbFormat\NwbFormat.csproj", "{074D6A3E-893A-4A18-A811-3AA6E83506C6}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -186,6 +188,18 @@ Global
 		{B587480D-8500-490E-9830-BEC1B47069A1}.Release|x64.Build.0 = Release|Any CPU
 		{B587480D-8500-490E-9830-BEC1B47069A1}.Release|x86.ActiveCfg = Release|Any CPU
 		{B587480D-8500-490E-9830-BEC1B47069A1}.Release|x86.Build.0 = Release|Any CPU
+		{074D6A3E-893A-4A18-A811-3AA6E83506C6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{074D6A3E-893A-4A18-A811-3AA6E83506C6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{074D6A3E-893A-4A18-A811-3AA6E83506C6}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{074D6A3E-893A-4A18-A811-3AA6E83506C6}.Debug|x64.Build.0 = Debug|Any CPU
+		{074D6A3E-893A-4A18-A811-3AA6E83506C6}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{074D6A3E-893A-4A18-A811-3AA6E83506C6}.Debug|x86.Build.0 = Debug|Any CPU
+		{074D6A3E-893A-4A18-A811-3AA6E83506C6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{074D6A3E-893A-4A18-A811-3AA6E83506C6}.Release|Any CPU.Build.0 = Release|Any CPU
+		{074D6A3E-893A-4A18-A811-3AA6E83506C6}.Release|x64.ActiveCfg = Release|Any CPU
+		{074D6A3E-893A-4A18-A811-3AA6E83506C6}.Release|x64.Build.0 = Release|Any CPU
+		{074D6A3E-893A-4A18-A811-3AA6E83506C6}.Release|x86.ActiveCfg = Release|Any CPU
+		{074D6A3E-893A-4A18-A811-3AA6E83506C6}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

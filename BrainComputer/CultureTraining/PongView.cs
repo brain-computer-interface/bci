@@ -22,8 +22,9 @@ namespace CultureTraining
     /// A culture between the program and the game that remembers what passed: the spikes on
     /// each electrode and the electrodes pulsed, for drawing.
     /// </summary>
-    internal sealed class RecordingLoop(IClosedLoop inner) : IClosedLoop
+    internal sealed class RecordingLoop(IClosedLoop inner) : IWrappingLoop
     {
+        public IClosedLoop Inner => inner;
         public int Rows => inner.Rows;
         public int Cols => inner.Cols;
         public long TimeMs => inner.TimeMs;
@@ -77,6 +78,7 @@ namespace CultureTraining
         private readonly Button _reset = new() { Text = "New culture", AutoSize = true };
         private readonly Button _save = new() { Text = "Save culture…", AutoSize = true };
         private readonly Button _load = new() { Text = "Load culture…", AutoSize = true };
+        private readonly Button _saveSession = new() { Text = "Save session (NWB)…", AutoSize = true };
         private readonly Canvas _field = new(), _array = new();
         private readonly Label _stats = new() { Dock = DockStyle.Fill, Font = new Font(FontFamily.GenericMonospace, 9), AutoSize = false };
         private readonly System.Windows.Forms.Timer _timer = new() { Interval = 33 };
@@ -89,6 +91,9 @@ namespace CultureTraining
         // Shared with the simulation thread, under _lock.
         private CultureNetwork? _net;
         private RecordingLoop? _loop;
+        private PongLog? _session;
+        private PongCondition _playing;
+        private NwbFormat.NwbInfo? _nwbInfo;
         private PongGame? _game;
         private PongSettings _settings = PongSettings.For(Rows, Cols);
         private long _playFrom;
@@ -151,6 +156,7 @@ namespace CultureTraining
             top.Controls.Add(_reset);
             top.Controls.Add(_save);
             top.Controls.Add(_load);
+            top.Controls.Add(_saveSession);
 
             var split = new SplitContainer { Dock = DockStyle.Fill };
             split.SizeChanged += (_, _) => { if (split.Width > 100) { split.SplitterDistance = split.Width / 2; } };
@@ -172,6 +178,7 @@ namespace CultureTraining
 
             _save.Click += (_, _) => SaveCulture();
             _load.Click += (_, _) => LoadCulture();
+            _saveSession.Click += async (_, _) => await SaveSessionAsync();
             _start.Click += (_, _) => StartOrPause();
             _reset.Click += (_, _) => Restart(run: !_paused && _task != null);
             _timer.Tick += (_, _) => Refresh_();
@@ -252,6 +259,53 @@ namespace CultureTraining
             Restart(run: true, loaded: net);
         }
 
+        /// <summary>
+        /// Save the session so far as NWB: the spikes the electrodes saw, the pulses and what each
+        /// was for, the ball, paddle and motor signal tick by tick, the hits and rallies.
+        /// </summary>
+        private async Task SaveSessionAsync()
+        {
+            NwbFormat.NwbClosedLoopSession content;
+            lock (_lock)
+            {
+                if (_session == null || _net == null) { MessageBox.Show(this, "No session yet: press Start.", "Save session"); return; }
+            }
+            bool wasPaused = _paused;
+            _paused = true;
+            try
+            {
+                using var dialog = new SaveFileDialog { Filter = "Neurodata Without Borders (*.nwb)|*.nwb", FileName = "pong.nwb" };
+                if (dialog.ShowDialog(this) != DialogResult.OK) { return; }
+                NwbFormat.NwbInfo info = _nwbInfo ?? new NwbFormat.NwbInfo
+                {
+                    SessionDescription = "Pong played by a simulated culture",
+                    DeviceName = "simulated array",
+                    Location = "simulated culture",
+                };
+                info.Identifier = "";
+                info.SessionStart = DateTimeOffset.Now;
+                if (!NwbFormat.NwbInfoDialog.Edit(this, info)) { return; }
+                _nwbInfo = info;
+                lock (_lock)
+                {
+                    if (_session == null || _net == null) { return; }
+                    content = _session.ToNwb(_settings, _playing, _net.Settings);
+                }
+                string file = dialog.FileName;
+                UseWaitCursor = true;
+                await Task.Run(() => NwbFormat.NwbExport.ExportSession(content, file, info));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
+            {
+                MessageBox.Show(this, ex.Message, "Save session", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                UseWaitCursor = false;
+                _paused = wasPaused;
+            }
+        }
+
         private void StartOrPause()
         {
             if (_task == null) { Restart(run: true); return; }
@@ -276,7 +330,7 @@ namespace CultureTraining
             int seed = (int)_seed.Value;
             lock (_lock)
             {
-                _net = null; _game = null; _loop = null;
+                _net = null; _game = null; _loop = null; _session = null;
                 _minuteTracking.Clear();
                 Array.Clear(_minuteSums);
                 _status = "Making the culture…";
@@ -308,8 +362,11 @@ namespace CultureTraining
                     lock (_lock) { _status = "Letting it settle…"; }
                     net.Advance(SettleMs);
                 }
-                var loop = new RecordingLoop(net);
+                // The session keeps everything from here on, for an NWB file.
+                var session = new PongLog(net);
+                var loop = new RecordingLoop(session);
                 var game = new PongGame(loop, settings, condition);
+                session.Attach(game);
                 double sxy = 0, sxx = 0, syy = 0;
                 long minuteEnd = net.TimeMs + 60000;
                 game.Ticked += (_, y, signal) =>
@@ -327,7 +384,7 @@ namespace CultureTraining
                 };
                 lock (_lock)
                 {
-                    _net = net; _loop = loop; _game = game; _settings = settings; _playFrom = net.TimeMs;
+                    _net = net; _loop = loop; _game = game; _session = session; _playing = condition; _settings = settings; _playFrom = net.TimeMs;
                     _status = "";
                 }
 

@@ -1,5 +1,5 @@
 using BrainComputer.BrainRaw;
-using BrainComputer.BrainRaw.Nwb;
+using NwbFormat;
 using BrainComputer.Collections;
 using NeuroInterfaces;
 using ScottPlot;

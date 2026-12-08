@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 using HDF.PInvoke;
 using NeuroInterfaces;
 
-namespace BrainComputer.BrainRaw.Nwb
+namespace NwbFormat
 {
     /// <summary>
     /// Writes a recording as NWB 2.x (HDF5), readable by pynwb and MatNWB:
@@ -17,7 +17,7 @@ namespace BrainComputer.BrainRaw.Nwb
     /// <item>Reconstructed neurons, and a simulated recording's true spikes and neurons (<see cref="NwbAnalysis"/>).</item>
     /// </list>
     /// </summary>
-    internal static class NwbExport
+    public static partial class NwbExport
     {
         public const string NwbVersion = "2.7.0";
         public const string SeriesPath = "/acquisition/ElectricalSeries";
@@ -108,7 +108,7 @@ namespace BrainComputer.BrainRaw.Nwb
                 created = true;
                 try
                 {
-                    WriteFile(file, data, channels, info);
+                    WriteFile(file, (int)data.C, data.GUIG, channels, info);
                     var rowOf = channels.Select((ch, row) => (ch, row)).ToDictionary(x => x.ch, x => x.row);
                     NwbSpikes.Write(file, detections, rowOf, data.SamplingRate);
                     NwbAnalysis.Write(file, morphologies, data as ISimulationTruth, rowOf, data.SamplingRate);
@@ -159,14 +159,19 @@ namespace BrainComputer.BrainRaw.Nwb
         }
 
         /// <summary>Everything but the samples: root, metadata, device, electrodes.</summary>
-        private static void WriteFile(long file, IBrainRawData data, int[] channels, NwbInfo info)
+        /// <param name="cols">electrode columns: channel ch is at row ch / cols, column ch % cols</param>
+        /// <param name="fallbackId">identifier when the user gave none, or null for a new one</param>
+        /// <param name="notes">text for /general/notes, or null</param>
+        /// <param name="stimulus">text for /general/stimulus (what was stimulated and how), or null</param>
+        private static void WriteFile(long file, int cols, string? fallbackId, int[] channels, NwbInfo info,
+            string? notes = null, string? stimulus = null)
         {
             string start = IsoTime(info.SessionStart);
             H5io.Attribute(file, "nwb_version", NwbVersion);
             Typed(file, "NWBFile");
             H5io.Text(file, "file_create_date", new[] { IsoTime(DateTimeOffset.Now) }, true);
             string identifier = !string.IsNullOrWhiteSpace(info.Identifier) ? info.Identifier.Trim()
-                : !string.IsNullOrWhiteSpace(data.GUIG) ? data.GUIG : Guid.NewGuid().ToString();
+                : !string.IsNullOrWhiteSpace(fallbackId) ? fallbackId : Guid.NewGuid().ToString();
             H5io.Text(file, "identifier", identifier);
             H5io.Text(file, "session_description", info.SessionDescription.Trim());
             H5io.Text(file, "session_start_time", start);
@@ -191,6 +196,8 @@ namespace BrainComputer.BrainRaw.Nwb
                 Optional("institution", info.Institution);
                 Optional("lab", info.Lab);
                 Optional("session_id", info.SessionId);
+                Optional("notes", notes ?? "");
+                Optional("stimulus", stimulus ?? "");
             }
             finally
             {
@@ -227,15 +234,15 @@ namespace BrainComputer.BrainRaw.Nwb
                 H5G.close(group);
             }
 
-            WriteElectrodes(file, data, channels, groupPath, deviceName, location, info.PitchMicrometers);
+            WriteElectrodes(file, cols, channels, groupPath, deviceName, location, info.PitchMicrometers);
         }
 
-        private static void WriteElectrodes(long file, IBrainRawData data, int[] channels, string groupPath, string groupName,
+        private static void WriteElectrodes(long file, int c, int[] channels, string groupPath, string groupName,
             string location, double pitch)
         {
             int w = channels.Length;
-            int[] rows = channels.Select(ch => ch / (int)data.C).ToArray();
-            int[] cols = channels.Select(ch => ch % (int)data.C).ToArray();
+            int[] rows = channels.Select(ch => ch / c).ToArray();
+            int[] cols = channels.Select(ch => ch % c).ToArray();
             bool positions = pitch > 0 && double.IsFinite(pitch);
             var columns = new List<string> { "location", "group", "group_name", "label", "row", "col" };
             if (positions) { columns.InsertRange(3, new[] { "rel_x", "rel_y" }); }

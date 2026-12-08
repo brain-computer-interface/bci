@@ -1,6 +1,7 @@
 using BrainComputer.BrainRaw;
-using BrainComputer.BrainRaw.Nwb;
+using NwbFormat;
 using DeviceSimulator;
+using CultureTraining;
 using MorphologyReconstruction;
 using NeuroInterfaces;
 
@@ -337,6 +338,64 @@ namespace BrainComputer.Tests
             Assert.Null(nwb.TrueSpikes);
             Assert.Null(nwb.TrueMorphology);
             Assert.Empty(nwb.Morphologies);
+        }
+
+        /// <summary>A short Pong session of a small simulated culture, kept whole.</summary>
+        internal static (PongLog Session, PongSettings Settings, CultureNetwork Net) PlayedPong(int seconds = 20)
+        {
+            var net = new CultureNetwork(new CultureSettings { Rows = 8, Cols = 8, Neurons = 300, SynapsesPerNeuron = 40, Seed = 3 });
+            net.Advance(1000);
+            PongSettings settings = PongSettings.For(8, 8) with { MissMs = 500 };
+            var session = new PongLog(net);
+            var game = new PongGame(session, settings, PongCondition.Feedback);
+            session.Attach(game);
+            game.Play(seconds * 1000);
+            return (session, settings, net);
+        }
+
+        [Fact]
+        public void ExportSession_PongWritesSpikesPulsesGameAndEvents()
+        {
+            var (session, settings, net) = PlayedPong();
+            NwbClosedLoopSession content = session.ToNwb(settings, PongCondition.Feedback, net.Settings);
+            Assert.NotEmpty(content.SpikeTimesMs);
+            Assert.Contains(content.Stimuli, p => p.Kind == "sensory");
+            Assert.Contains(content.Stimuli, p => p.Kind == "miss");
+            string path = NewPath();
+
+            NwbExport.ExportSession(content, path, new NwbInfo { SessionDescription = "pong" });
+
+            lock (Hdf5.Sync)
+            {
+                long file = HDF.PInvoke.H5F.open(path, HDF.PInvoke.H5F.ACC_RDONLY, HDF.PInvoke.H5P.DEFAULT);
+                try
+                {
+                    string spikes = "/processing/ecephys/spikes_culture";
+                    Assert.Equal(content.SpikeTimesMs, H5io.IntegerDataset(file, spikes + "/peak_sample"));
+                    Assert.Equal(content.SpikeChannels.Select(c => (long)c), H5io.IntegerDataset(file, spikes + "/electrodes"));
+                    Assert.Equal(64, H5io.IntegerDataset(file, NwbExport.ElectrodesPath + "/id")!.Length);
+
+                    string stim = NwbExport.StimulationPath;
+                    Assert.Equal(content.Stimuli.Select(p => p.TimeMs / 1000.0), H5io.NumberDataset(file, stim + "/start_time"));
+                    Assert.Equal(content.Stimuli.Select(p => p.Kind), H5io.TextDataset(file, stim + "/kind"));
+                    Assert.Equal(content.Stimuli.SelectMany(p => p.Channels).Select(c => (long)c), H5io.IntegerDataset(file, stim + "/electrodes"));
+                    Assert.Equal((long)content.Stimuli.Sum(p => p.Channels.Length), H5io.IntegerDataset(file, stim + "/electrodes_index")![^1]);
+
+                    double[] ballY = H5io.NumberDataset(file, NwbExport.BehaviorPath + "/ball_y/data")!;
+                    Assert.Equal(20 * 1000 / settings.TickMs, ballY.Length);
+                    Assert.Equal(1000.0 / settings.TickMs, H5io.NumberAttribute(file, NwbExport.BehaviorPath + "/ball_y/starting_time", "rate"));
+
+                    NwbEvents rallies = content.Events.Single(e => e.Name == "pong_rallies");
+                    Assert.Equal(rallies.StopS, H5io.NumberDataset(file, "/intervals/pong_rallies/stop_time"));
+                    Assert.Equal(rallies.Columns[0].Values.Select(v => (double)v), H5io.NumberDataset(file, "/intervals/pong_rallies/hits"));
+                    Assert.Contains("Pong, condition Feedback", H5io.TextDataset(file, "/general/stimulus")![0]);
+                    Assert.Contains("\"Neurons\":300", H5io.TextDataset(file, "/general/notes")![0]);
+                }
+                finally
+                {
+                    HDF.PInvoke.H5F.close(file);
+                }
+            }
         }
 
         [Fact]

@@ -1,12 +1,12 @@
 using System.ComponentModel;
 
-namespace BrainComputer.BrainRaw.Nwb
+namespace NwbFormat
 {
     /// <summary>
     /// What an NWB file says about the session, the device and the electrodes. Only what the user
     /// enters is written: empty fields are left out of the file.
     /// </summary>
-    internal sealed class NwbInfo
+    public sealed class NwbInfo
     {
         [Category("Session"), DisplayName("Description"), Description("What was recorded (NWB session_description; required).")]
         public string SessionDescription { get; set; } = "Recording";

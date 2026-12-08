@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using HDF.PInvoke;
 
-namespace BrainComputer.BrainRaw.Nwb
+namespace NwbFormat
 {
     /// <summary>
     /// Small HDF5 helpers for NWB: text is variable-length UTF-8, as pynwb and MatNWB write it.

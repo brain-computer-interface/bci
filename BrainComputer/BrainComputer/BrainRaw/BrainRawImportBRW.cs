@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using HDF.PInvoke;
 using NeuroInterfaces;
+using NwbFormat;
 
 namespace BrainComputer.BrainRaw
 {

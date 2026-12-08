@@ -122,6 +122,13 @@ namespace CultureTraining
         }
     }
 
+    /// <summary>A culture that passes everything on to another one, e.g. to watch or keep what passes.</summary>
+    public interface IWrappingLoop : IClosedLoop
+    {
+        /// <summary>The culture it passes on to.</summary>
+        IClosedLoop Inner { get; }
+    }
+
     /// <summary>A rally: from a serve to the miss that ends it.</summary>
     /// <param name="EndMs">time of the miss</param>
     /// <param name="Hits">hits in it; 0 is an ace</param>
@@ -225,6 +232,12 @@ namespace CultureTraining
         /// </summary>
         public event Action<double, double, double>? Ticked;
 
+        /// <summary>
+        /// A pulse given: time (ms), electrodes, and what for: "sensory" (the ball), "hit" or
+        /// "miss" (the feedback after them).
+        /// </summary>
+        public event Action<long, IReadOnlyList<int>, string>? Pulsed;
+
         /// <summary>Ball position, 0..1 (x from the paddle's edge).</summary>
         public (double X, double Y) Ball => (_ballX, _ballY);
 
@@ -264,8 +277,13 @@ namespace CultureTraining
             {
                 long t = _culture.TimeMs;
                 pulse.Clear();
-                Pulses(t, pulse);
-                if (pulse.Count > 0) { _culture.Stimulate(pulse); _pulses += pulse.Count; }
+                string kind = Pulses(t, pulse);
+                if (pulse.Count > 0)
+                {
+                    _culture.Stimulate(pulse);
+                    _pulses += pulse.Count;
+                    Pulsed?.Invoke(t, pulse.ToArray(), kind);
+                }
                 bool read = _s.ReadWindowMs == 0 || t - _lastSensory < _s.ReadWindowMs;
                 foreach (ElectrodeSpike sp in _culture.Advance(1))
                 {
@@ -278,10 +296,10 @@ namespace CultureTraining
             Move(up, down);
         }
 
-        /// <summary>The electrodes to pulse at time <paramref name="t"/>.</summary>
-        private void Pulses(long t, List<int> pulse)
+        /// <summary>The electrodes to pulse at time <paramref name="t"/>; returns what for.</summary>
+        private string Pulses(long t, List<int> pulse)
         {
-            if (_condition == PongCondition.Silent) { return; }
+            if (_condition == PongCondition.Silent) { return ""; }
             if (t < _missUntil)
             {
                 if (t >= _nextMissPulse)
@@ -289,7 +307,7 @@ namespace CultureTraining
                     pulse.Add(_s.SensoryChannels[_rnd.Next(_s.SensoryChannels.Length)]);
                     _nextMissPulse = t + Math.Max(1, (long)Math.Round(-Math.Log(1 - _rnd.NextDouble()) * 1000 / Math.Max(1e-9, _s.MissRateHz)));
                 }
-                return;
+                return "miss";
             }
             if (t < _hitUntil)
             {
@@ -298,7 +316,7 @@ namespace CultureTraining
                     pulse.AddRange(_s.SensoryChannels);
                     _nextHitPulse = t + Math.Max(1, (long)Math.Round(1000 / Math.Max(1e-9, _s.HitRateHz)));
                 }
-                return;
+                return "hit";
             }
             if (t >= _nextSensory)
             {
@@ -308,6 +326,7 @@ namespace CultureTraining
                 double rate = _s.FarRateHz + (_s.NearRateHz - _s.FarRateHz) * (1 - Math.Clamp(_ballX, 0, 1));
                 _nextSensory = t + (rate > 0 ? Math.Max(1, (long)Math.Round(1000 / rate)) : long.MaxValue / 4);
             }
+            return "sensory";
         }
 
         private void Move(int up, int down)
@@ -343,7 +362,7 @@ namespace CultureTraining
                 {
                     _hitUntil = t + _s.HitMs;
                     _nextHitPulse = t;
-                    (_culture as DeviceSimulator.CultureNetwork)?.Reward(_s.HitReward);
+                    Network(_culture)?.Reward(_s.HitReward);
                 }
                 return;
             }
@@ -352,9 +371,16 @@ namespace CultureTraining
             {
                 _missUntil = t + _s.MissMs;
                 _nextMissPulse = t;
-                (_culture as DeviceSimulator.CultureNetwork)?.Reward(_s.MissReward);
+                Network(_culture)?.Reward(_s.MissReward);
             }
             Serve();
+        }
+
+        /// <summary>The simulated culture under any loops that wrap it, or null for another culture.</summary>
+        private static DeviceSimulator.CultureNetwork? Network(IClosedLoop culture)
+        {
+            while (culture is IWrappingLoop w) { culture = w.Inner; }
+            return culture as DeviceSimulator.CultureNetwork;
         }
 
         /// <summary>What happened so far.</summary>
