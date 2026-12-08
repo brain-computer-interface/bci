@@ -82,10 +82,15 @@ namespace CultureTraining
         private readonly Button _load = new() { Text = "Load culture…", AutoSize = true };
         private readonly Button _saveSession = new() { Text = "Save session (NWB)…", AutoSize = true };
         private readonly Canvas _field = new(), _array = new();
-        private readonly Label _stats = new() { Dock = DockStyle.Fill, Font = new Font(FontFamily.GenericMonospace, 9), AutoSize = false };
+        private readonly Label _stats = new StatsLabel { Dock = DockStyle.Fill, Font = new Font(FontFamily.GenericMonospace, 9), AutoSize = false };
         private readonly System.Windows.Forms.Timer _timer = new() { Interval = 33 };
 
         private readonly object _lock = new();
+
+        // The window waiting for _lock: the simulation lets it in before its next tick. Without this a
+        // simulation slower than the speed asked for (through the signal) takes the lock back at once,
+        // tick after tick, and the window hangs waiting.
+        private int _windowWaiting;
         private CancellationTokenSource? _cancel;
         private Task? _task;
         private volatile bool _paused;
@@ -163,6 +168,7 @@ namespace CultureTraining
             top.Controls.Add(_save);
             top.Controls.Add(_load);
             top.Controls.Add(_saveSession);
+            FitToText();
 
             var split = new SplitContainer { Dock = DockStyle.Fill };
             split.SizeChanged += (_, _) => { if (split.Width > 100) { split.SplitterDistance = split.Width / 2; } };
@@ -174,9 +180,12 @@ namespace CultureTraining
             split.Panel2.Controls.Add(_array);
 
             var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3 };
+            // The whole width, fixed: an autosized column follows the stats' text, and the window would lay itself out anew every frame.
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 85));
+            // Four lines of the stats' font, whatever the screen's scale; long lines wrap into the fourth.
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 4 * _stats.Font.Height + 10));
             layout.Controls.Add(top, 0, 0);
             layout.Controls.Add(split, 0, 1);
             layout.Controls.Add(_stats, 0, 2);
@@ -192,6 +201,64 @@ namespace CultureTraining
             Disposed += (_, _) => Stop();
             HandleDestroyed += (_, _) => Stop();
         }
+
+        /// <summary>
+        /// Widths from the text they show, in this font on this screen: set in pixels they cut the
+        /// text off on a screen scaled up.
+        /// </summary>
+        private void FitToText()
+        {
+            int arrows = SystemInformation.VerticalScrollBarWidth + 12;
+            int Measure(string text) => TextRenderer.MeasureText(text, Font).Width;
+            foreach (ComboBox box in new[] { _plasticity, _condition, _speed })
+            {
+                box.Width = box.Items.Cast<object>().Max(i => Measure(i.ToString() ?? "")) + arrows;
+            }
+            foreach (NumericUpDown number in new[] { _layers, _planted, _seed })
+            {
+                number.Width = Measure(new string('0', number.Maximum.ToString(CultureInfo.InvariantCulture).Length)) + arrows;
+            }
+        }
+
+        /// <inheritdoc />
+        protected override void OnFontChanged(EventArgs e)
+        {
+            base.OnFontChanged(e);
+            FitToText();
+        }
+
+        /// <inheritdoc />
+        protected override void OnDpiChangedAfterParent(EventArgs e)
+        {
+            base.OnDpiChangedAfterParent(e);
+            FitToText();
+        }
+
+        /// <summary>Take _lock from the window: the simulation stops before its next tick and lets it in.</summary>
+        private void Locked(Action action)
+        {
+            using (WindowTurn())
+            lock (_lock) { action(); }
+        }
+
+        /// <summary>The window's turn at _lock: until disposed, the simulation waits before its next tick.</summary>
+        private IDisposable WindowTurn()
+        {
+            Interlocked.Increment(ref _windowWaiting);
+            return new Turn(this);
+        }
+
+        private sealed class Turn(PongControl owner) : IDisposable
+        {
+            private int _done;
+
+            public void Dispose()
+            {
+                if (Interlocked.Exchange(ref _done, 1) == 0) { owner.EndTurn(); }
+            }
+        }
+
+        private void EndTurn() => Interlocked.Decrement(ref _windowWaiting);
 
         private CultureSettings Culture()
         {
@@ -223,11 +290,14 @@ namespace CultureTraining
             try
             {
                 if (dialog.ShowDialog(this) != DialogResult.OK) { return; }
-                lock (_lock)
+                bool saved = false;
+                Locked(() =>
                 {
-                    if (_net == null) { MessageBox.Show(this, "No culture yet.", "Save culture"); return; }
+                    if (_net == null) { return; }
                     _net.Save(dialog.FileName);
-                }
+                    saved = true;
+                });
+                if (!saved) { MessageBox.Show(this, "No culture yet.", "Save culture"); }
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -271,11 +341,10 @@ namespace CultureTraining
         /// </summary>
         private async Task SaveSessionAsync()
         {
-            NwbFormat.NwbClosedLoopSession content;
-            lock (_lock)
-            {
-                if (_session == null || _net == null) { MessageBox.Show(this, "No session yet: press Start.", "Save session"); return; }
-            }
+            NwbFormat.NwbClosedLoopSession? content = null;
+            bool any = false;
+            Locked(() => any = _session != null && _net != null);
+            if (!any) { MessageBox.Show(this, "No session yet: press Start.", "Save session"); return; }
             bool wasPaused = _paused;
             _paused = true;
             try
@@ -292,14 +361,14 @@ namespace CultureTraining
                 info.SessionStart = DateTimeOffset.Now;
                 if (!NwbFormat.NwbInfoDialog.Edit(this, info)) { return; }
                 _nwbInfo = info;
-                lock (_lock)
+                Locked(() =>
                 {
-                    if (_session == null || _net == null) { return; }
-                    content = _session.ToNwb(_settings, _playing, _net.Settings);
-                }
+                    if (_session != null && _net != null) { content = _session.ToNwb(_settings, _playing, _net.Settings); }
+                });
+                if (content is not { } session) { return; }
                 string file = dialog.FileName;
                 UseWaitCursor = true;
-                await Task.Run(() => NwbFormat.NwbExport.ExportSession(content, file, info));
+                await Task.Run(() => NwbFormat.NwbExport.ExportSession(session, file, info));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
             {
@@ -335,13 +404,13 @@ namespace CultureTraining
             bool wrong = _wrongWay.Checked;
             bool throughSignal = _throughSignal.Checked;
             int seed = (int)_seed.Value;
-            lock (_lock)
+            Locked(() =>
             {
                 _net = null; _game = null; _loop = null; _session = null; _live = null;
                 _minuteTracking.Clear();
                 Array.Clear(_minuteSums);
                 _status = "Making the culture…";
-            }
+            });
             Array.Clear(_activity);
             Array.Clear(_ring);
             _paused = !run;
@@ -419,6 +488,11 @@ namespace CultureTraining
                         Thread.Sleep(1);
                         continue;
                     }
+                    if (Volatile.Read(ref _windowWaiting) > 0)
+                    {
+                        var spin = new SpinWait();
+                        while (Volatile.Read(ref _windowWaiting) > 0 && !cancel.IsCancellationRequested) { spin.SpinOnce(); }
+                    }
                     lock (_lock) { game.Tick(); }
                     simulated += settings.TickMs;
                 }
@@ -437,6 +511,7 @@ namespace CultureTraining
         private void Refresh_()
         {
             Snapshot view;
+            using (WindowTurn())
             lock (_lock)
             {
                 if (_game == null || _loop == null || _net == null)
@@ -575,6 +650,19 @@ namespace CultureTraining
 
         private static Color Blend(Color a, Color b, double t) => Color.FromArgb(
             (int)(a.R + (b.R - a.R) * t), (int)(a.G + (b.G - a.G) * t), (int)(a.B + (b.B - a.B) * t));
+
+        /// <summary>
+        /// The stats, new text some 30 times a second: drawn off screen and shown whole, or the screen
+        /// catches it half drawn.
+        /// </summary>
+        private sealed class StatsLabel : Label
+        {
+            public StatsLabel()
+            {
+                DoubleBuffered = true;
+                ResizeRedraw = true;
+            }
+        }
 
         /// <summary>A panel that draws without flicker.</summary>
         private sealed class Canvas : Panel
