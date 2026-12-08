@@ -52,6 +52,12 @@ namespace MorphologyReconstruction
         private MorphologyTruth? _truth;
         private MorphologyScore? _score;
 
+        /// <summary>The last reconstruction; null when none, or when its detector's spikes changed.</summary>
+        internal ReconstructionResult? Result => _result;
+
+        /// <summary>The detector <see cref="Result"/> was reconstructed from.</summary>
+        internal IDetectedSpikes? ResultDetector => _resultDetector;
+
         public MorphologyControl()
         {
             var left = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, Padding = new Padding(4), AutoScroll = true };
@@ -282,6 +288,12 @@ namespace MorphologyReconstruction
                 CancellationToken token = _cts.Token;
                 _result = await Task.Run(() => Reconstructor.Reconstruct(input, settings, progress, token), token);
                 _resultDetector = detector;
+                // A recording that knows its neurons (a simulator's, or an NWB file that saved
+                // them) is scored against them without loading them from a file.
+                if (raw is ISimulationTruth { TrueMorphology: { } known })
+                {
+                    _truth = known;
+                }
                 btRun.Enabled = true;
                 btCancel.Enabled = false;
                 ShowResult(keepSelection: false);

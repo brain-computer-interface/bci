@@ -19,7 +19,7 @@ namespace BrainComputer.BrainRaw.Nwb
     /// <item>A series with timestamps instead of a rate is taken as evenly sampled.</item>
     /// </list>
     /// </remarks>
-    internal sealed class NwbRecording : IBrainRawData, IDisposable
+    internal sealed class NwbRecording : IBrainRawData, ISimulationTruth, IDisposable
     {
         private long _file = -1, _data = -1;
         private readonly int _width;
@@ -107,6 +107,8 @@ namespace BrainComputer.BrainRaw.Nwb
                     IReadOnlyList<int> channelOfRow = ChannelOfRow(tableRow);
                     Detections = NwbSpikes.ReadDetections(_file, channelOfRow, SamplingRate);
                     Units = NwbSpikes.ReadUnits(_file, channelOfRow);
+                    Morphologies = NwbAnalysis.ReadMorphologies(_file, channelOfRow);
+                    (TruthDescription, TrueSpikes, TrueMorphology) = NwbAnalysis.ReadTruth(_file, channelOfRow);
                 }
                 catch
                 {
@@ -148,6 +150,18 @@ namespace BrainComputer.BrainRaw.Nwb
 
         /// <summary>Units of the file (a cluster on an electrode).</summary>
         public IReadOnlyList<NwbUnit> Units { get; } = Array.Empty<NwbUnit>();
+
+        /// <summary>Neurons reconstructed and saved in the file.</summary>
+        public IReadOnlyList<NwbMorphology> Morphologies { get; } = Array.Empty<NwbMorphology>();
+
+        /// <inheritdoc />
+        public string TruthDescription { get; } = "";
+
+        /// <inheritdoc />
+        public TrueSpikes? TrueSpikes { get; }
+
+        /// <inheritdoc />
+        public MorphologyTruth? TrueMorphology { get; }
 
         /// <summary>What was changed or left out on reading, for the user.</summary>
         public List<string> Notes { get; } = new();

@@ -41,5 +41,11 @@
 
         /// <summary>Window content; created on first use, on the UI thread.</summary>
         System.Windows.Forms.Control Control { get; }
+
+        /// <summary>The last reconstruction, while it fits its detector's spikes; null if none.</summary>
+        IReconstructedMorphology? Result => null;
+
+        /// <summary>The detector whose spikes <see cref="Result"/> was reconstructed from.</summary>
+        IDetectedSpikes? ResultDetector => null;
     }
 }

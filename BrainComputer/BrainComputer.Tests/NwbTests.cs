@@ -1,6 +1,7 @@
 using BrainComputer.BrainRaw;
 using BrainComputer.BrainRaw.Nwb;
 using DeviceSimulator;
+using MorphologyReconstruction;
 using NeuroInterfaces;
 
 namespace BrainComputer.Tests
@@ -254,6 +255,88 @@ namespace BrainComputer.Tests
             using var nwb = NwbRecording.Open(path);
             Assert.Empty(nwb.Detections);
             Assert.Empty(nwb.Units);
+        }
+
+        /// <summary>A simulated culture of neurons over the array, with its truth, and neurons reconstructed from it.</summary>
+        internal static (SimulatedRecording Recording, ReconstructionResult Result) Reconstructed()
+        {
+            var s = new SimulatorSettings
+            {
+                Rows = 12, Cols = 12, SamplingRate = 20000, DurationS = 5, Neurons = 4, FiringRateHz = 10,
+                SpikeAmplitudeUv = 150, LfpAmplitudeUv = 0, Dendrites = 2,
+            };
+            SimulatedRecording rec = SpikeSimulator.Record(s, null, CancellationToken.None);
+            var settings = new ReconstructionSettings();
+            SpikeInput input = MorphologyReconstructor.InputOf(rec, rec.Truth.Channels, rec.Truth.Peaks, null, settings);
+            return (rec, Reconstructor.Reconstruct(input, settings, null, CancellationToken.None));
+        }
+
+        [Fact]
+        public void Export_MorphologyAndTruth_ReadBackTheSame()
+        {
+            var (rec, result) = Reconstructed();
+            Assert.NotEmpty(result.Neurons);
+            Assert.Contains(result.Neurons, n => n.AxonChannels.Length > 0);
+            string path = NewPath();
+
+            NwbExport.Export(rec, path, new NwbInfo(), null, CancellationToken.None, null,
+                new[] { new NwbMorphology("RMS", result.AlgorithmInfo, result.Neurons) });
+
+            using var nwb = NwbRecording.Open(path);
+            NwbMorphology m = Assert.Single(nwb.Morphologies);
+            Assert.Equal("RMS", m.Detector);
+            Assert.Equal(result.AlgorithmInfo, m.Description);
+            Assert.Equal(result.Neurons.Count, m.Neurons.Count);
+            for (int i = 0; i < m.Neurons.Count; ++i)
+            {
+                ReconstructedNeuron e = result.Neurons[i], a = m.Neurons[i];
+                Assert.Equal(e with { AxonChannels = a.AxonChannels, AxonParents = a.AxonParents }, a);
+                Assert.Equal(e.AxonChannels, a.AxonChannels);
+                Assert.Equal(e.AxonParents, a.AxonParents);
+            }
+
+            ISimulationTruth truth = rec;
+            Assert.Equal(truth.TruthDescription, nwb.TruthDescription.Substring(nwb.TruthDescription.Length - truth.TruthDescription.Length));
+            Assert.Equal(truth.TrueSpikes!.Channels, nwb.TrueSpikes!.Channels);
+            Assert.Equal(truth.TrueSpikes.Peaks, nwb.TrueSpikes.Peaks);
+            Assert.Equal(truth.TrueSpikes.Units, nwb.TrueSpikes.Units);
+            Assert.Equal(truth.TrueSpikes.Types, nwb.TrueSpikes.Types);
+            MorphologyTruth e2 = truth.TrueMorphology!, a2 = nwb.TrueMorphology!;
+            Assert.Equal((e2.Rows, e2.Cols, e2.PitchUm), (a2.Rows, a2.Cols, a2.PitchUm));
+            Assert.Equal(e2.Neurons.Length, a2.Neurons.Length);
+            for (int i = 0; i < e2.Neurons.Length; ++i)
+            {
+                TrueNeuron x = e2.Neurons[i], y = a2.Neurons[i];
+                Assert.Equal((x.Index, x.Type, x.SomaRow, x.SomaCol, x.AmplitudeUv, x.VelocityElectrodesPerMs),
+                    (y.Index, y.Type, y.SomaRow, y.SomaCol, y.AmplitudeUv, y.VelocityElectrodesPerMs));
+                foreach (var (tx, ty) in new[] { (x.Axon, y.Axon), (x.Dendrites, y.Dendrites) })
+                {
+                    Assert.Equal(tx.Rows, ty.Rows);
+                    Assert.Equal(tx.Cols, ty.Cols);
+                    Assert.Equal(tx.Parents, ty.Parents);
+                    Assert.Equal(tx.Path, ty.Path);
+                }
+            }
+
+            // Scored against the saved truth as against the simulator's.
+            Assert.Equal(MorphologyScore.Compare(e2, result.Neurons).ToString(), MorphologyScore.Compare(a2, m.Neurons).ToString());
+        }
+
+        [Fact]
+        public void Export_RecordingWithoutTruth_HasNone()
+        {
+            string source = NewPath(".brw");
+            SyntheticBrw.Write(source, 2, 2, 100);
+            using var brw = new BrainRawImportBRW();
+            brw.Open(source);
+            string path = NewPath();
+
+            NwbExport.Export(brw, path, new NwbInfo(), null, CancellationToken.None);
+
+            using var nwb = NwbRecording.Open(path);
+            Assert.Null(nwb.TrueSpikes);
+            Assert.Null(nwb.TrueMorphology);
+            Assert.Empty(nwb.Morphologies);
         }
 
         [Fact]

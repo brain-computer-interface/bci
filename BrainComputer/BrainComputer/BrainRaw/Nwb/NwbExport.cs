@@ -14,6 +14,7 @@ namespace BrainComputer.BrainRaw.Nwb
     /// and column of each channel on the grid (and positions when the pitch is given).</item>
     /// <item>Session metadata: only what <see cref="NwbInfo"/> holds.</item>
     /// <item>Spikes of detectors and units of their clusters, when given (<see cref="NwbSpikes"/>).</item>
+    /// <item>Reconstructed neurons, and a simulated recording's true spikes and neurons (<see cref="NwbAnalysis"/>).</item>
     /// </list>
     /// </summary>
     internal static class NwbExport
@@ -34,8 +35,10 @@ namespace BrainComputer.BrainRaw.Nwb
         /// </summary>
         /// <exception cref="InvalidDataException">the recording is empty or its samples cannot be read</exception>
         /// <param name="detections">spikes of detectors, with their clusters; null or empty for none</param>
+        /// <param name="morphologies">neurons reconstructed from them; null or empty for none</param>
+        /// <remarks>A recording that knows its true spikes and neurons (<see cref="ISimulationTruth"/>) saves them too.</remarks>
         public static void Export(IBrainRawData data, string fileName, NwbInfo info, IProgress<int>? progress, CancellationToken cancel,
-            IReadOnlyList<NwbDetections>? detections = null)
+            IReadOnlyList<NwbDetections>? detections = null, IReadOnlyList<NwbMorphology>? morphologies = null)
         {
             if (data.R == 0 || data.C == 0 || data.SamplesCnt == 0)
             {
@@ -56,7 +59,8 @@ namespace BrainComputer.BrainRaw.Nwb
             bool created = false;
             try
             {
-                Write(data, channels, fileName, info, detections ?? Array.Empty<NwbDetections>(), progress, cancel, ref created);
+                Write(data, channels, fileName, info, detections ?? Array.Empty<NwbDetections>(),
+                    morphologies ?? Array.Empty<NwbMorphology>(), progress, cancel, ref created);
             }
             catch when (created)
             {
@@ -83,7 +87,7 @@ namespace BrainComputer.BrainRaw.Nwb
         }
 
         private static void Write(IBrainRawData data, int[] channels, string fileName, NwbInfo info,
-            IReadOnlyList<NwbDetections> detections, IProgress<int>? progress,
+            IReadOnlyList<NwbDetections> detections, IReadOnlyList<NwbMorphology> morphologies, IProgress<int>? progress,
             CancellationToken cancel, ref bool created)
         {
             int w = channels.Length;
@@ -105,8 +109,9 @@ namespace BrainComputer.BrainRaw.Nwb
                 try
                 {
                     WriteFile(file, data, channels, info);
-                    NwbSpikes.Write(file, detections, channels.Select((ch, row) => (ch, row)).ToDictionary(x => x.ch, x => x.row),
-                        data.SamplingRate);
+                    var rowOf = channels.Select((ch, row) => (ch, row)).ToDictionary(x => x.ch, x => x.row);
+                    NwbSpikes.Write(file, detections, rowOf, data.SamplingRate);
+                    NwbAnalysis.Write(file, morphologies, data as ISimulationTruth, rowOf, data.SamplingRate);
                     raw = CreateSeries(file, data, w, frames, offset, lsb);
                 }
                 catch

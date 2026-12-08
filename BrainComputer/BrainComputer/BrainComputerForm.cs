@@ -22,6 +22,8 @@ namespace BrainComputer
         private NwbRecording? _nwb;
         /// <summary>What the user entered for the last NWB file saved.</summary>
         private NwbInfo? _nwbInfo;
+        /// <summary>Morphology reconstruction plugins, whose results go into an NWB file.</summary>
+        private readonly List<IMorphologyReconstructor> _reconstructors = new();
         /// <summary>BRW file being imported or opened by <see cref="brainRawImportBRW"/>.</summary>
         private string? _importFile;
         private CancellationTokenSource? _exportCts;
@@ -519,6 +521,12 @@ namespace BrainComputer
             }
             // Spikes of the detectors and their clusters go into the NWB file with the recording.
             IReadOnlyList<NwbDetections> detections = nwbInfo != null ? CollectDetections(data) : Array.Empty<NwbDetections>();
+            IReadOnlyList<NwbMorphology> morphologies = nwbInfo != null
+                ? _reconstructors
+                    .Where(r => r.Result != null && r.ResultDetector?.BrainRawData == data)
+                    .Select(r => new NwbMorphology(r.ResultDetector!.MethodName, r.Result!.AlgorithmInfo, r.Result.Neurons))
+                    .ToList()
+                : Array.Empty<NwbMorphology>();
 
             using var cts = new CancellationTokenSource();
             _exportCts = cts;
@@ -531,7 +539,7 @@ namespace BrainComputer
             {
                 if (nwbInfo != null)
                 {
-                    await Task.Run(() => NwbExport.Export(data, fileName, nwbInfo, progress, cts.Token, detections));
+                    await Task.Run(() => NwbExport.Export(data, fileName, nwbInfo, progress, cts.Token, detections, morphologies));
                     Logging.Logging.Instance.LogInfo($"Saved NWB {NwbExport.NwbVersion}: {fileName}"
                         + string.Concat(detections.Select(d => $"; {d.Method}: {d.Peaks.Length} spikes{(d.Clusters != null ? ", classified" : "")}")));
                 }
@@ -661,6 +669,7 @@ namespace BrainComputer
         {
             foreach (IMorphologyReconstructor reconstructor in reconstructors)
             {
+                _reconstructors.Add(reconstructor);
                 var item = new ToolStripMenuItem { Text = reconstructor.Name, Tag = reconstructor };
                 item.Click += (s, e) =>
                 {

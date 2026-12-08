@@ -40,6 +40,12 @@ namespace MorphologyReconstruction
             }
         }
 
+        /// <inheritdoc />
+        public IReconstructedMorphology? Result => _control?.Result;
+
+        /// <inheritdoc />
+        public IDetectedSpikes? ResultDetector => _control?.Result == null ? null : _control.ResultDetector;
+
         /// <summary>
         /// The spikes of a detector, with their groups if it has a classification, and the
         /// recording read through the zero-phase high-pass of the settings.

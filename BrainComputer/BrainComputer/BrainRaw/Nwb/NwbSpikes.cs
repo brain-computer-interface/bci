@@ -165,7 +165,7 @@ namespace BrainComputer.BrainRaw.Nwb
         }
 
         /// <summary>VectorIndex <c>&lt;column&gt;_index</c>: the end of each row in the column.</summary>
-        private static void Index(long file, long table, string tablePath, string column, ulong[] ends)
+        internal static void Index(long file, long table, string tablePath, string column, ulong[] ends)
         {
             long dset = H5io.Numbers(table, column + "_index", H5T.NATIVE_UINT64, ends, keepOpen: true);
             try

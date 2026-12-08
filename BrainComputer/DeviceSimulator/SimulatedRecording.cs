@@ -6,7 +6,7 @@ namespace DeviceSimulator
     /// Recording made by the simulator, held in memory, with the spikes it contains.
     /// Channel ch = r·C + c, as on a chip.
     /// </summary>
-    public sealed class SimulatedRecording : IBrainRawData
+    public sealed class SimulatedRecording : IBrainRawData, ISimulationTruth
     {
         private readonly ushort[][] _raw;
         private readonly double _lsb;
@@ -40,6 +40,15 @@ namespace DeviceSimulator
 
         /// <summary>The morphology of <see cref="Neurons"/>, to check a reconstruction against.</summary>
         public MorphologyTruth Morphology => new(Settings.Rows, Settings.Cols, Settings.PitchUm, Neurons.Select(n => n.ToTruth()).ToArray());
+
+        /// <inheritdoc />
+        public string TruthDescription => SimulatorControl.Comment(Settings);
+
+        /// <inheritdoc />
+        TrueSpikes? ISimulationTruth.TrueSpikes => new(Truth.Channels, Truth.Peaks, Truth.Units, Truth.Types);
+
+        /// <inheritdoc />
+        public MorphologyTruth? TrueMorphology => Neurons.Count > 0 ? Morphology : null;
 
         /// <inheritdoc />
         public uint R { get; set; }
