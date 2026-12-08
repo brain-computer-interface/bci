@@ -491,7 +491,8 @@ namespace CultureTraining
                     if (Volatile.Read(ref _windowWaiting) > 0)
                     {
                         var spin = new SpinWait();
-                        while (Volatile.Read(ref _windowWaiting) > 0 && !cancel.IsCancellationRequested) { spin.SpinOnce(); }
+                        // No Sleep(1) while spinning: on Windows it can last 15 ms, some 30 times a second.
+                        while (Volatile.Read(ref _windowWaiting) > 0 && !cancel.IsCancellationRequested) { spin.SpinOnce(sleep1Threshold: -1); }
                     }
                     lock (_lock) { game.Tick(); }
                     simulated += settings.TickMs;
