@@ -28,12 +28,16 @@ namespace CultureTraining.Seizures
     {
         private const int Rows = 16, Cols = 16, Electrodes = Rows * Cols, BinMs = 10, TraceBins = 2000, SettleMs = 5000;
 
-        private static readonly (string Name, double Inhibition, double Use, double Recovery, double Nmda, double Tau)[] Presets =
+        // Slow excitation keeps bursts going; slow inhibition holds them back, and weakening it (as in
+        // Dravet syndrome) brings seizure-like events: over 8 cultures, 2 min each, GABA 1.5 → 0 SLE/min,
+        // 1.0 → ~2, 0.5 → ~15.
+        private static readonly (string Name, double Inhibition, double Use, double Recovery, double Nmda, double Tau, double Gaba, double GabaTau)[] Presets =
         {
-            ("Healthy", -5, 0.6, 2000, 0, 100),
-            ("Long bursts", -5, 0.6, 2000, 0.4, 200),
-            ("Seizures", -5, 0.6, 2000, 0.6, 200),
-            ("Status epilepticus", -5, 0.6, 2000, 0.8, 200),
+            ("Fast synapses only", -5, 0.6, 2000, 0, 100, 0, 50),
+            ("Healthy", -5, 0.6, 2000, 0.6, 200, 1.5, 50),
+            ("Epileptic, mild", -5, 0.6, 2000, 0.6, 200, 1.0, 50),
+            ("Epileptic, severe", -5, 0.6, 2000, 0.6, 200, 0.5, 50),
+            ("Status epilepticus", -5, 0.6, 2000, 0.8, 200, 0, 50),
         };
 
         private readonly ComboBox _preset = new() { DropDownStyle = ComboBoxStyle.DropDownList };
@@ -42,6 +46,8 @@ namespace CultureTraining.Seizures
         private readonly NumericUpDown _recovery = new() { Minimum = 100, Maximum = 10000, Increment = 100 };
         private readonly NumericUpDown _nmda = new() { Minimum = 0, Maximum = 2, DecimalPlaces = 2, Increment = 0.05m };
         private readonly NumericUpDown _tau = new() { Minimum = 10, Maximum = 1000, Increment = 10 };
+        private readonly NumericUpDown _gaba = new() { Minimum = 0, Maximum = 5, DecimalPlaces = 2, Increment = 0.25m };
+        private readonly NumericUpDown _gabaTau = new() { Minimum = 2, Maximum = 500, Increment = 5 };
         private readonly ComboBox _plasticity = new() { DropDownStyle = ComboBoxStyle.DropDownList };
         private readonly NumericUpDown _seed = new() { Minimum = 1, Maximum = 100000, Value = 1 };
         private readonly ComboBox _speed = new() { DropDownStyle = ComboBoxStyle.DropDownList };
@@ -98,7 +104,7 @@ namespace CultureTraining.Seizures
                 Interlocked.Exchange(ref _speedChanged, 1);
             };
             _preset.SelectedIndexChanged += (_, _) => ApplyPreset();
-            foreach (NumericUpDown n in new[] { _inhibition, _use, _recovery, _nmda, _tau })
+            foreach (NumericUpDown n in new[] { _inhibition, _use, _recovery, _nmda, _tau, _gaba, _gabaTau })
             {
                 n.ValueChanged += (_, _) => { if (!_settingPreset) { _preset.SelectedIndex = Presets.Length; } };
             }
@@ -111,15 +117,21 @@ namespace CultureTraining.Seizures
                 var tt = new ToolTip();
                 tt.SetToolTip(label, tip);
                 tt.SetToolTip(c, tip);
-                top.Controls.Add(label);
-                top.Controls.Add(c);
+                // Caption and field together, so a narrow window wraps them as one.
+                var pair = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty };
+                pair.Controls.Add(label);
+                pair.Controls.Add(c);
+                top.Controls.Add(pair);
             }
-            Add("Culture", _preset, "Ready-made settings: a healthy culture, longer bursts, seizure-like events (SLE), or one that never stops.");
-            Add("Inhibition", _inhibition, "Weight of an inhibitory synapse (default −5). Inhibition here is as fast as excitation, so it changes little.");
+            Add("Culture", _preset, "Ready-made settings: fast synapses only (the default culture), a healthy one with slow excitation held back by slow inhibition, "
+                + "epileptic ones with that inhibition weakened (as in Dravet syndrome), and one that never stops.");
+            Add("Inhibition", _inhibition, "Weight of an inhibitory synapse (default −5): its 1 ms kick, and what the slow inhibition is a part of.");
             Add("Depression", _use, "Short-term depression: the part of a synapse's resources each spike uses (default 0.6). Less: bursts come more often.");
             Add("Recovery, ms", _recovery, "Short-term depression: how fast the resources come back (default 2000 ms).");
             Add("NMDA", _nmda, "Slow, NMDA-like excitation, as a part of each excitatory spike (0: none). It keeps a burst going: ~0.4 long bursts, ~0.6 seizure-like events, ~0.8 no end.");
             Add("NMDA τ, ms", _tau, "How long the slow excitation lasts (default 100 ms; the presets use 200).");
+            Add("GABA", _gaba, "Slow, GABA-like inhibition, as a part of each inhibitory spike (0: none). With NMDA 0.6: 1.5 healthy, 1.0 rare seizure-like events, 0.5 frequent ones.");
+            Add("GABA τ, ms", _gabaTau, "How long the slow inhibition lasts (default 20 ms; the presets use 50).");
             Add("Plasticity", _plasticity, "How the excitatory synapses change as it runs.");
             Add("Seed", _seed, "Which culture: equal seeds give equal cultures.");
             Add("Speed", _speed, "Simulated time against real time. Changes at once; the rest takes effect with a new culture.");
@@ -171,6 +183,8 @@ namespace CultureTraining.Seizures
                 _recovery.Value = (decimal)p.Recovery;
                 _nmda.Value = (decimal)p.Nmda;
                 _tau.Value = (decimal)p.Tau;
+                _gaba.Value = (decimal)p.Gaba;
+                _gabaTau.Value = (decimal)p.GabaTau;
             }
             finally { _settingPreset = false; }
         }
@@ -187,7 +201,7 @@ namespace CultureTraining.Seizures
             {
                 box.Width = box.Items.Cast<object>().Max(i => Measure(i.ToString() ?? "")) + arrows;
             }
-            foreach (NumericUpDown number in new[] { _inhibition, _use, _recovery, _nmda, _tau, _seed })
+            foreach (NumericUpDown number in new[] { _inhibition, _use, _recovery, _nmda, _tau, _gaba, _gabaTau, _seed })
             {
                 string widest = Math.Max(Math.Abs(number.Minimum), number.Maximum).ToString(CultureInfo.InvariantCulture);
                 number.Width = Measure("-" + new string('0', widest.Length + number.DecimalPlaces + 1)) + arrows;
@@ -218,6 +232,8 @@ namespace CultureTraining.Seizures
                 DepressionRecoveryMs = (double)_recovery.Value,
                 NmdaRatio = (double)_nmda.Value,
                 NmdaTauMs = (double)_tau.Value,
+                GabaRatio = (double)_gaba.Value,
+                GabaTauMs = (double)_gabaTau.Value,
             };
             return _plasticity.SelectedIndex switch
             {
@@ -396,6 +412,8 @@ namespace CultureTraining.Seizures
                 _recovery.Value = Fit(_recovery, s.DepressionRecoveryMs);
                 _nmda.Value = Fit(_nmda, s.NmdaRatio);
                 _tau.Value = Fit(_tau, s.NmdaTauMs);
+                _gaba.Value = Fit(_gaba, s.GabaRatio);
+                _gabaTau.Value = Fit(_gabaTau, s.GabaTauMs);
                 _seed.Value = Fit(_seed, s.Seed);
             }
             finally { _settingPreset = false; }

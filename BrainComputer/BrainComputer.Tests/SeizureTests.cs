@@ -53,10 +53,10 @@ namespace BrainComputer.Tests
             using var stream = new MemoryStream();
             culture.Save(stream);
             byte[] now = stream.ToArray();
-            // Version 1: the same without the slow excitation at the end; the version follows the magic string.
-            byte[] old = now[..^(4 + 8 * culture.NeuronCount)];
+            // Version 1: the same without the slow excitation and inhibition at the end; the version follows the magic string.
+            byte[] old = now[..^(2 * (4 + 8 * culture.NeuronCount))];
             int at = 1 + "BCI-CULTURE".Length;
-            Assert.Equal(2, BitConverter.ToInt32(old, at));
+            Assert.Equal(3, BitConverter.ToInt32(old, at));
             BitConverter.GetBytes(1).CopyTo(old, at);
 
             CultureNetwork loaded = CultureNetwork.Load(new MemoryStream(old));
@@ -66,10 +66,49 @@ namespace BrainComputer.Tests
         }
 
         [Fact]
-        public void CultureSettings_NegativeNmda_Throws()
+        public void Culture_WeakerGaba_MoreSeizureLikeEvents()
+        {
+            // Slow excitation held back by slow inhibition; weakened, as in Dravet syndrome, the culture seizes.
+            double Seizures(double gaba)
+            {
+                double sum = 0;
+                for (int seed = 1; seed <= 2; ++seed)
+                {
+                    var net = new CultureNetwork(Fixed with { NmdaRatio = 0.6, NmdaTauMs = 200, GabaRatio = gaba, GabaTauMs = 50, Seed = seed });
+                    net.Advance(5000);
+                    sum += BurstStats.Run(net, 30000).SeizuresPerMinute;
+                }
+                return sum / 2;
+            }
+
+            double healthy = Seizures(1.5), severe = Seizures(0.5);
+
+            Assert.True(healthy < 1, $"healthy {healthy}/min");
+            Assert.True(severe > 5, $"severe {severe}/min");
+        }
+
+        [Fact]
+        public void Culture_SavedWithGaba_KeepsItsSettingsAndState()
+        {
+            var culture = new CultureNetwork(Fixed with { NmdaRatio = 0.6, NmdaTauMs = 200, GabaRatio = 1, GabaTauMs = 50 });
+            culture.Advance(3000);
+            using var stream = new MemoryStream();
+
+            culture.Save(stream);
+            stream.Position = 0;
+            CultureNetwork loaded = CultureNetwork.Load(stream);
+
+            Assert.Equal(culture.Settings, loaded.Settings);
+            Assert.Equal(stream.Length, stream.Position);
+        }
+
+        [Fact]
+        public void CultureSettings_NegativeSlowCurrents_Throw()
         {
             Assert.Throws<ArgumentException>(() => new CultureNetwork(new CultureSettings { NmdaRatio = -0.1 }));
             Assert.Throws<ArgumentException>(() => new CultureNetwork(new CultureSettings { NmdaTauMs = 0 }));
+            Assert.Throws<ArgumentException>(() => new CultureNetwork(new CultureSettings { GabaRatio = -0.1 }));
+            Assert.Throws<ArgumentException>(() => new CultureNetwork(new CultureSettings { GabaTauMs = 0 }));
         }
 
         [Fact]
