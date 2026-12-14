@@ -68,6 +68,18 @@ namespace DeviceSimulator
         /// <summary>Short-term depression: the resources come back with this time constant, ms.</summary>
         public double DepressionRecoveryMs { get; init; } = 2000;
 
+        /// <summary>
+        /// Slow (NMDA-like) excitation: besides its 1 ms kick, a spike over an excitatory synapse
+        /// adds this part of what it passes on to a current that fades with <see cref="NmdaTauMs"/>
+        /// and is blocked by magnesium at rest, so it drives a neuron only while it is depolarised
+        /// (Jahr–Stevens, 1 mM). It keeps a burst going after its first wave: a model of the long,
+        /// self-sustained events of an epileptic culture. 0: none.
+        /// </summary>
+        public double NmdaRatio { get; init; }
+
+        /// <summary>Slow excitation: its current fades with this time constant, ms.</summary>
+        public double NmdaTauMs { get; init; } = 100;
+
         /// <summary>How excitatory synapses change.</summary>
         public PlasticityRule Plasticity { get; init; } = PlasticityRule.Stdp;
 
@@ -141,6 +153,7 @@ namespace DeviceSimulator
             Check(StdpDepressionRatio >= 0, "STDP depression ratio must not be negative.");
             Check(StdpAmplitude >= 0 && StdpCarryOver is >= 0 and < 1, "STDP amplitude must not be negative, its carry-over 0..1 (exclusive).");
             Check(DepressionUse is >= 0 and < 1 && DepressionRecoveryMs > 0, "Depression: use must be 0..1 (exclusive), recovery positive.");
+            Check(NmdaRatio >= 0 && NmdaTauMs > 0, "Slow excitation: ratio must not be negative, its time constant positive.");
         }
 
         private static void Check(bool ok, string message)
@@ -199,6 +212,8 @@ namespace DeviceSimulator
         // Spikes on their way: synapse and the part of its weight the spike carries.
         private readonly List<(int Syn, float Part)>[] _arriving;
         private readonly double[] _resources;
+        // Slow excitation of each neuron, before the magnesium block.
+        private readonly double[] _nmda;
         private readonly int[] _channelOf;
         private readonly (int Neuron, double Current)[][] _stimulated;
         private readonly List<int> _pending = new();
@@ -276,6 +291,7 @@ namespace DeviceSimulator
             _incoming = incoming.Select(l => l.ToArray()).ToArray();
             _arriving = Enumerable.Range(0, s.MaxDelayMs + 1).Select(_ => new List<(int, float)>()).ToArray();
             _resources = Enumerable.Repeat(1.0, _n).ToArray();
+            _nmda = new double[_n];
 
             // Which electrode sees each neuron, and which neurons each electrode stimulates.
             _channelOf = new int[_n];
@@ -465,10 +481,13 @@ namespace DeviceSimulator
 
             // Spikes arriving now.
             List<(int Syn, float Part)> now = _arriving[t % _arriving.Length];
+            int excitatorySynapses = _excitatory * _s.SynapsesPerNeuron;
+            bool slow = _s.NmdaRatio > 0;
             foreach ((int syn, float part) in now)
             {
                 int j = _target[syn];
                 _input[j] += _weight[syn] * part;
+                if (slow && syn < excitatorySynapses) { _nmda[j] += _s.NmdaRatio * _weight[syn] * part; }
                 if (_s.Plasticity != PlasticityRule.None && syn < _excitatory * _s.SynapsesPerNeuron)
                 {
                     // Arriving after the target fired: depression.
@@ -478,9 +497,16 @@ namespace DeviceSimulator
             }
             now.Clear();
 
+            double fade = slow ? Math.Exp(-1 / _s.NmdaTauMs) : 0;
             for (int i = 0; i < _n; ++i)
             {
                 double v = _v[i], u = _u[i], input = _input[i];
+                if (slow && _nmda[i] > 1e-6)
+                {
+                    // Magnesium block at 1 mM (Jahr & Stevens 1990): ~6% open at rest, most near 0 mV.
+                    input += _nmda[i] / (1 + Math.Exp(-0.062 * v) / 3.57);
+                    _nmda[i] *= fade;
+                }
                 // Two half steps for v, as Izhikevich does, for stability.
                 v += 0.5 * (0.04 * v * v + 5 * v + 140 - u + input);
                 v += 0.5 * (0.04 * v * v + 5 * v + 140 - u + input);
@@ -598,7 +624,8 @@ namespace DeviceSimulator
         }
 
         private const string FileMagic = "BCI-CULTURE";
-        private const int FileVersion = 1;
+        // 2: slow excitation saved after the pulses waiting; 1 has none.
+        private const int FileVersion = 2;
 
         /// <summary>
         /// Save the culture as it is now: its settings, which rebuild its structure, and all that
@@ -624,6 +651,7 @@ namespace DeviceSimulator
             }
             w.Write(_pending.Count);
             foreach (int ch in _pending) { w.Write(ch); }
+            WriteArray(w, _nmda);
         }
 
         /// <summary>Save to a file.</summary>
@@ -644,7 +672,7 @@ namespace DeviceSimulator
             using var r = new BinaryReader(stream, System.Text.Encoding.UTF8, leaveOpen: true);
             if (r.ReadString() != FileMagic) { throw new InvalidDataException("Not a saved culture."); }
             int version = r.ReadInt32();
-            if (version != FileVersion) { throw new InvalidDataException($"Saved culture of version {version}; this program reads {FileVersion}."); }
+            if (version is < 1 or > FileVersion) { throw new InvalidDataException($"Saved culture of version {version}; this program reads 1..{FileVersion}."); }
             CultureSettings s = System.Text.Json.JsonSerializer.Deserialize<CultureSettings>(r.ReadString())
                 ?? throw new InvalidDataException("The culture's settings are missing.");
             var net = new CultureNetwork(s);
@@ -665,6 +693,7 @@ namespace DeviceSimulator
             }
             int pending = r.ReadInt32();
             for (int k = 0; k < pending; ++k) { net._pending.Add(r.ReadInt32()); }
+            if (version >= 2) { ReadArray(r, net._nmda); }
             net._rnd = new Random(HashCode.Combine(s.Seed, net.TimeMs));
             return net;
         }
