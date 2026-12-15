@@ -15,6 +15,9 @@ namespace CultureTraining.Seizures
         /// <summary>Quieter bins a burst may have and still go on.</summary>
         public const int GapBins = 2;
 
+        /// <summary>The usual bin, ms.</summary>
+        public const int DefaultBinMs = 10;
+
         /// <param name="electrodes">electrodes of the array</param>
         /// <param name="binMs">bin, ms</param>
         /// <param name="minPercent">share of electrodes for the start of a burst, %</param>

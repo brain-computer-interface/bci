@@ -465,6 +465,22 @@ namespace DeviceSimulator
             }
         }
 
+        /// <summary>
+        /// A pulse that reaches only the inhibitory neurons around these electrodes, as light does
+        /// interneurons made to carry an opsin (optogenetics): the current of an electrical pulse,
+        /// at the start of the next step, but no artefact, so nothing is blanked. Not part of
+        /// <see cref="IClosedLoop"/>: an electrode cannot choose its neurons.
+        /// </summary>
+        public void StimulateInhibitory(IReadOnlyCollection<int> channels)
+        {
+            foreach (int ch in channels)
+            {
+                if (ch < 0 || ch >= Rows * Cols) { throw new ArgumentOutOfRangeException(nameof(channels), $"No electrode {ch}."); }
+                // Kept with the electrical pulses, as the complement of the electrode.
+                _pending.Add(~ch);
+            }
+        }
+
         /// <inheritdoc />
         public IReadOnlyList<ElectrodeSpike> Advance(int ms)
         {
@@ -486,12 +502,21 @@ namespace DeviceSimulator
             }
             if (_pending.Count > 0)
             {
-                foreach (int ch in _pending)
+                bool electrical = false;
+                foreach (int pending in _pending)
                 {
-                    foreach ((int i, double current) in _stimulated[ch]) { _input[i] += current; }
+                    if (pending >= 0)
+                    {
+                        electrical = true;
+                        foreach ((int i, double current) in _stimulated[pending]) { _input[i] += current; }
+                    }
+                    else
+                    {
+                        foreach ((int i, double current) in _stimulated[~pending]) { if (i >= _excitatory) { _input[i] += current; } }
+                    }
                 }
                 _pending.Clear();
-                _blankUntil = t + _s.BlankMs;
+                if (electrical) { _blankUntil = t + _s.BlankMs; }
             }
 
             // Spikes arriving now.

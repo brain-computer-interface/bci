@@ -162,6 +162,74 @@ namespace BrainComputer.Tests
         }
 
         [Fact]
+        public void Culture_StimulateInhibitory_FiresOnlyInterneurons_WithNoArtefact()
+        {
+            var net = new CultureNetwork(new CultureSettings { Rows = 8, Cols = 8, Neurons = 300, SynapsesPerNeuron = 40, BackgroundHz = 0, Plasticity = PlasticityRule.None });
+            net.Advance(200);
+            var fired = new List<int>();
+            net.NeuronFired = (i, _) => fired.Add(i);
+
+            net.StimulateInhibitory(Enumerable.Range(0, 64).ToArray());
+            IReadOnlyList<ElectrodeSpike> seen = net.Advance(3);
+
+            Assert.NotEmpty(fired);
+            // The first to fire are interneurons; excitatory ones only later, through synapses (none in 3 ms with inhibition only).
+            Assert.All(fired, i => Assert.True(i >= net.Excitatory, $"neuron {i} is excitatory"));
+            // Nothing blanked: the electrodes see them at once.
+            Assert.NotEmpty(seen);
+        }
+
+        [Fact]
+        public void Responsive_AllSham_NoPulses_EveryLongBurstTriggersOnce()
+        {
+            var net = new CultureNetwork(Fixed with { NmdaRatio = 0.6, NmdaTauMs = 200, GabaRatio = 0.5, GabaTauMs = 50 });
+            net.Advance(5000);
+            var r = new ResponsiveStimulator(net, new ResponsiveSettings { TriggerMs = 100, StimulatedShare = 0 });
+
+            r.Run(20000);
+
+            Assert.Equal(0, r.PulsesDelivered);
+            Assert.NotEmpty(r.Triggers);
+            Assert.All(r.Triggers, t => Assert.False(t.Stimulated));
+            Assert.All(r.Triggers.Where(t => t.BurstMs >= 0), t => Assert.True(t.BurstMs >= 100));
+            // One per burst: no two within a burst's length.
+            for (int k = 1; k < r.Triggers.Count; ++k)
+            {
+                Assert.True(r.Triggers[k].TimeMs - r.Triggers[k - 1].TimeMs >= r.Triggers[k - 1].BurstMs);
+            }
+            Assert.True(r.Tracker.Bursts >= r.Triggers.Count);
+        }
+
+        [Fact]
+        public void Responsive_AllStimulated_DeliversEveryTrain()
+        {
+            var net = new CultureNetwork(Fixed with { NmdaRatio = 0.6, NmdaTauMs = 200, GabaRatio = 0.5, GabaTauMs = 50 });
+            net.Advance(5000);
+            var r = new ResponsiveStimulator(net, new ResponsiveSettings
+            {
+                TriggerMs = 100, StimulatedShare = 1, Pulses = 3, PulseIntervalMs = 10,
+                Site = StimulusSite.Whole, Kind = StimulusKind.InhibitoryOnly,
+            });
+
+            r.Run(20000);
+            r.Run(100);    // let the last train finish
+
+            Assert.NotEmpty(r.Triggers);
+            Assert.All(r.Triggers, t => Assert.True(t.Stimulated));
+            Assert.All(r.Triggers, t => Assert.Equal(16 * 16, t.Electrodes));
+            Assert.Equal(3 * r.Triggers.Count, r.PulsesDelivered);
+        }
+
+        [Fact]
+        public void ResponsiveSettings_OutOfRange_Throw()
+        {
+            var net = new CultureNetwork(new CultureSettings { Rows = 8, Cols = 8, Neurons = 300, SynapsesPerNeuron = 40 });
+            Assert.Throws<ArgumentException>(() => new ResponsiveStimulator(net, new ResponsiveSettings { TriggerMs = 15 }));
+            Assert.Throws<ArgumentException>(() => new ResponsiveStimulator(net, new ResponsiveSettings { StimulatedShare = 1.5 }));
+            Assert.Throws<ArgumentException>(() => new ResponsiveStimulator(net, new ResponsiveSettings { Pulses = 0 }));
+        }
+
+        [Fact]
         public void PluginLoader_FindsTheEpilepsyProgram()
         {
             var plugins = BrainComputer.Collections.PluginLoader.Load<IBrainProgram>(AppContext.BaseDirectory);
