@@ -221,6 +221,66 @@ namespace BrainComputer.Tests
         }
 
         [Fact]
+        public void Responsive_Taper_AddsSparserPulses_AboutHalfTheTrainRateOverIt()
+        {
+            static ResponsiveStimulator Run(int taper)
+            {
+                var net = new CultureNetwork(Fixed with { NmdaRatio = 0.6, NmdaTauMs = 200, GabaRatio = 0.5, GabaTauMs = 50 });
+                net.Advance(5000);
+                var r = new ResponsiveStimulator(net, new ResponsiveSettings
+                {
+                    TriggerMs = 100, StimulatedShare = 1, Pulses = 2, PulseIntervalMs = 10, TaperMs = taper,
+                    Site = StimulusSite.Whole, Kind = StimulusKind.InhibitoryOnly,
+                });
+                // Until the first trigger, then no more: its train and taper alone.
+                while (r.Triggers.Count == 0) { r.Step(); }
+                r.Paused = true;
+                r.Run(taper + 100);
+                return r;
+            }
+
+            ResponsiveStimulator plain = Run(0), tapered = Run(400);
+
+            Assert.Equal(2, plain.PulsesDelivered);
+            // A rate falling evenly from 1 in 10 ms to none over 400 ms: about 20 more pulses.
+            Assert.InRange(tapered.PulsesDelivered - 2, 18, 21);
+        }
+
+        [Fact]
+        public void Responsive_Paused_NoTriggers()
+        {
+            var net = new CultureNetwork(Fixed with { NmdaRatio = 0.6, NmdaTauMs = 200, GabaRatio = 0.5, GabaTauMs = 50 });
+            net.Advance(5000);
+            var r = new ResponsiveStimulator(net, new ResponsiveSettings { StimulatedShare = 1 }) { Paused = true };
+
+            r.Run(10000);
+
+            Assert.Empty(r.Triggers);
+            Assert.Equal(0, r.PulsesDelivered);
+            Assert.True(r.Tracker.Bursts > 0);
+        }
+
+        [Fact]
+        public void Responsive_Yoked_PulsesAtThePartnersTimes()
+        {
+            CultureSettings s = Fixed with { NmdaRatio = 0.6, NmdaTauMs = 200, GabaRatio = 0.5, GabaTauMs = 50 };
+            var rs = new ResponsiveSettings { StimulatedShare = 1, Site = StimulusSite.Whole, Pulses = 2 };
+            var a = new CultureNetwork(s);
+            a.Advance(5000);
+            var partner = new ResponsiveStimulator(a, rs);
+            partner.Run(10000);
+            var b = new CultureNetwork(s with { Seed = 2 });
+            b.Advance(5000);
+            var yoked = new ResponsiveStimulator(b, rs) { Yoke = partner.Schedule };
+
+            yoked.Run(10000);
+
+            Assert.NotEmpty(partner.Schedule);
+            Assert.Equal(partner.Schedule, yoked.Schedule);
+            Assert.Equal(partner.PulsesDelivered, yoked.PulsesDelivered);
+        }
+
+        [Fact]
         public void ResponsiveSettings_OutOfRange_Throw()
         {
             var net = new CultureNetwork(new CultureSettings { Rows = 8, Cols = 8, Neurons = 300, SynapsesPerNeuron = 40 });

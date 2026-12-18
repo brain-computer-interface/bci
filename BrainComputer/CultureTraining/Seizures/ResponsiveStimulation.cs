@@ -49,6 +49,13 @@ namespace CultureTraining.Seizures
         /// <summary>Between the pulses of the train, ms.</summary>
         public int PulseIntervalMs { get; init; } = 10;
 
+        /// <summary>
+        /// After the train, the pulses go on this long, ever sparser: their rate falls evenly from
+        /// the train's to none, as light dimmed out instead of switched off, against the rebound
+        /// after a sudden end. 0: the train just stops.
+        /// </summary>
+        public int TaperMs { get; init; }
+
         /// <summary>The coin's seed.</summary>
         public int Seed { get; init; } = 1;
 
@@ -58,6 +65,7 @@ namespace CultureTraining.Seizures
             if (TriggerMs < BurstTracker.DefaultBinMs || TriggerMs % BurstTracker.DefaultBinMs != 0) { throw new ArgumentException($"Trigger must be a positive multiple of {BurstTracker.DefaultBinMs} ms."); }
             if (StimulatedShare is < 0 or > 1) { throw new ArgumentException("Stimulated share must be 0..1."); }
             if (Pulses < 1 || PulseIntervalMs < 1) { throw new ArgumentException("A train has at least one pulse, at least 1 ms apart."); }
+            if (TaperMs < 0) { throw new ArgumentException("Taper must not be negative."); }
         }
     }
 
@@ -95,6 +103,9 @@ namespace CultureTraining.Seizures
         private int[] _train = Array.Empty<int>();
         private int _pulsesLeft;
         private long _nextPulse;
+        // The taper after the train: when it started (-1: none going), and the pulses' share gathered.
+        private long _taperFrom = -1;
+        private double _taperPhase;
         private TriggerRecord? _open;
         private bool _triggered;
 
@@ -107,6 +118,7 @@ namespace CultureTraining.Seizures
             _coin = new Random(settings.Seed);
             Tracker = new BurstTracker(net.Rows * net.Cols, BurstTracker.DefaultBinMs);
             _all = Enumerable.Range(0, net.Rows * net.Cols).ToArray();
+            StartMs = net.TimeMs;
         }
 
         /// <summary>The culture.</summary>
@@ -126,6 +138,42 @@ namespace CultureTraining.Seizures
 
         private readonly List<ElectrodeSpike> _binSpikes = new();
 
+        /// <summary>Culture time when this stimulator began, ms.</summary>
+        public long StartMs { get; }
+
+        /// <summary>
+        /// While true no burst triggers (a train going on still finishes): a stretch without
+        /// stimulation, to see what the culture does by itself.
+        /// </summary>
+        public bool Paused { get; set; }
+
+        /// <summary>
+        /// A yoked control: when set, no burst triggers; instead a train goes to the whole array at
+        /// each of these times, ms since <see cref="StartMs"/> (another culture's
+        /// <see cref="Schedule"/>), as many pulses as that culture got but none tied to this one's bursts.
+        /// </summary>
+        public IReadOnlyList<long>? Yoke { get; init; }
+
+        private int _yokeAt;
+
+        /// <summary>When trains began, ms since <see cref="StartMs"/>: for a yoked partner.</summary>
+        public long[] Schedule => Triggers.Where(t => t.Stimulated).Select(t => t.TimeMs - StartMs).ToArray();
+
+        private void Start(int[] site)
+        {
+            _train = site;
+            _pulsesLeft = _s.Pulses;
+            _nextPulse = _net.TimeMs;
+            _taperFrom = -1;
+        }
+
+        private void Pulse()
+        {
+            if (_s.Kind == StimulusKind.Electrical) { _net.Stimulate(_train); }
+            else { _net.StimulateInhibitory(_train); }
+            ++PulsesDelivered;
+        }
+
         /// <summary>Run for <paramref name="ms"/> milliseconds.</summary>
         public void Run(long ms)
         {
@@ -138,11 +186,21 @@ namespace CultureTraining.Seizures
             long t = _net.TimeMs;
             if (_pulsesLeft > 0 && t >= _nextPulse)
             {
-                if (_s.Kind == StimulusKind.Electrical) { _net.Stimulate(_train); }
-                else { _net.StimulateInhibitory(_train); }
+                Pulse();
                 --_pulsesLeft;
-                ++PulsesDelivered;
                 _nextPulse = t + _s.PulseIntervalMs;
+                if (_pulsesLeft == 0 && _s.TaperMs > 0) { _taperFrom = _nextPulse; _taperPhase = 0; }
+            }
+            else if (_taperFrom >= 0 && t >= _taperFrom)
+            {
+                // Rate falls evenly from one pulse an interval to none.
+                double into = t - _taperFrom;
+                if (into >= _s.TaperMs) { _taperFrom = -1; }
+                else
+                {
+                    _taperPhase += (1 - into / _s.TaperMs) / _s.PulseIntervalMs;
+                    if (_taperPhase >= 1) { _taperPhase -= 1; Pulse(); }
+                }
             }
             foreach (ElectrodeSpike s in _net.Advance(1))
             {
@@ -159,19 +217,26 @@ namespace CultureTraining.Seizures
                 _open.BurstMs = Tracker.BurstMs;
                 _open = null;
             }
-            if (Tracker.InBurst && !_triggered && Tracker.BurstMs >= _s.TriggerMs)
+            if (Yoke != null)
+            {
+                // Yoked: the pulses come when the partner's did, whatever this culture does.
+                long since = _net.TimeMs - StartMs;
+                while (_yokeAt < Yoke.Count && Yoke[_yokeAt] <= since)
+                {
+                    ++_yokeAt;
+                    if (Paused) { continue; }
+                    Triggers.Add(new TriggerRecord { TimeMs = _net.TimeMs, Stimulated = true, Electrodes = _all.Length, BurstMs = 0 });
+                    Start(_all);
+                }
+            }
+            else if (Tracker.InBurst && !_triggered && Tracker.BurstMs >= _s.TriggerMs && !Paused)
             {
                 _triggered = true;
                 bool stimulate = _coin.NextDouble() < _s.StimulatedShare;
                 int[] site = _s.Site == StimulusSite.Whole ? _all : _bin.ToArray();
                 _open = new TriggerRecord { TimeMs = _net.TimeMs, Stimulated = stimulate, Electrodes = site.Length };
                 Triggers.Add(_open);
-                if (stimulate)
-                {
-                    _train = site;
-                    _pulsesLeft = _s.Pulses;
-                    _nextPulse = _net.TimeMs;
-                }
+                if (stimulate) { Start(site); }
             }
             BinDone?.Invoke(_binSpikes, _bin.Count);
             _bin.Clear();
