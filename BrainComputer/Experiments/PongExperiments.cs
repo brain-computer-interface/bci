@@ -37,6 +37,10 @@ namespace Experiments
                 r => KaganAvoidance(r, "6h", Seeds(301, 16), 360, 30, 0.01)),
             new Experiment("pong-ka-probe", "Pong: Kagan and avoidance against yoked, with a 5 min open-loop probe before the game and after every 30 min block; STDP 0.01; 16 fresh cultures × 6 h.",
                 r => KaganAvoidance(r, "probe", Seeds(401, 16), 360, 30, 0.01, probeMin: 5)),
+            new Experiment("pong-ka-centre-pilot", "As pong-ka-probe with the paddle back in the middle after every return; 8 cultures × 20 min, 2 min probes.",
+                r => KaganAvoidance(r, "centre-pilot", Seeds(201, 8), 20, 5, 0.01, probeMin: 2, centre: true)),
+            new Experiment("pong-ka-centre", "As pong-ka-probe with the paddle back in the middle after every return, so the right way depends on the ball alone; 16 fresh cultures × 6 h.",
+                r => KaganAvoidance(r, "centre", Seeds(501, 16), 360, 30, 0.01, probeMin: 5, centre: true)),
         };
 
         private static void Avoid(Report r, string name, AvoidanceTask task, CultureSettings culture, int[] seeds, int blockMin, int blocks)
@@ -77,14 +81,14 @@ namespace Experiments
         }
 
         /// <summary>Kagan feedback and stimulus avoidance in Pong, each against a yoked control; every block reported as it ends.</summary>
-        private static void KaganAvoidance(Report r, string name, int[] seeds, int playMin, int blockMin, double amplitude, int probeMin = 0)
+        private static void KaganAvoidance(Report r, string name, int[] seeds, int playMin, int blockMin, double amplitude, int probeMin = 0, bool centre = false)
         {
             var clock = System.Diagnostics.Stopwatch.StartNew();
-            r.Line($"=== {name} {DateTime.Now:yyyy-MM-dd HH:mm} seeds {seeds[0]}–{seeds[^1]} play {playMin} min block {blockMin} min probe {probeMin} min amplitude {amplitude.ToString(CultureInfo.InvariantCulture)}");
+            r.Line($"=== {name} {DateTime.Now:yyyy-MM-dd HH:mm} seeds {seeds[0]}–{seeds[^1]} play {playMin} min block {blockMin} min probe {probeMin} min amplitude {amplitude.ToString(CultureInfo.InvariantCulture)} centre {centre}");
             Func<int, CultureSettings> culture = seed => WeakStdp(amplitude) with { Seed = seed };
             var experiment = new PongExperiment
             {
-                Game = PongSettings.For(16, 16),
+                Game = PongSettings.For(16, 16) with { CentreAfterReturn = centre },
                 Arms = new[]
                 {
                     new PongArm("kagan", PongCondition.Feedback, culture),

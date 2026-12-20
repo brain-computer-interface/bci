@@ -324,6 +324,32 @@ namespace BrainComputer.Tests
         }
 
         [Fact]
+        public void Pong_CentreAfterReturn_PaddleStartsEveryApproachInTheMiddle()
+        {
+            PongSettings s = PongSettings.For(8, 8) with { CentreAfterReturn = true, PaddleHeight = 0.2 };
+            var played = new PongGame(new CultureNetwork(Small), s, PongCondition.Feedback, record: true);
+            // The tick after the ball reached the edge starts with the paddle in the middle.
+            var afterReach = new List<double>();
+            int seen = 0;
+            played.Ticked += (_, _, _) =>
+            {
+                if (played.Recording!.Reached.Count > seen) { afterReach.Add(played.Paddle); seen = played.Recording.Reached.Count; }
+            };
+            played.Play(30000);
+            var yoked = new PongGame(new CultureNetwork(Small with { Seed = 2 }), s, played.Recording!);
+            var reached = new HashSet<int>(played.Recording!.Reached.Select(r => r.Tick + 1));
+            var yokedAfterReach = new List<double>();
+            int tick = 0;
+            yoked.Ticked += (_, _, _) => { if (reached.Contains(tick++)) { yokedAfterReach.Add(yoked.Paddle); } };
+            yoked.Play(30000);
+
+            Assert.True(afterReach.Count > 3);
+            Assert.All(afterReach, p => Assert.Equal(0.5, p));
+            Assert.True(yokedAfterReach.Count > 3);
+            Assert.All(yokedAfterReach, p => Assert.Equal(0.5, p));
+        }
+
+        [Fact]
         public void Probe_IsTheSameWhateverCulturePlaysIt()
         {
             var experiment = new PongExperiment { Game = PongSettings.For(8, 8), Arms = Array.Empty<PongArm>(), Seeds = new[] { 1 }, ProbeMs = 30000 };

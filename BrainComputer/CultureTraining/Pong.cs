@@ -141,6 +141,13 @@ namespace CultureTraining
         /// </summary>
         public int AvoidRetryMs { get; init; } = 100;
 
+        /// <summary>
+        /// After every hit and every miss the paddle goes back to the middle. Which way is right
+        /// then depends mostly on the ball's place alone (upper half: up), not on where the
+        /// paddle happens to be, so a sensory electrode always asks the same of the culture.
+        /// </summary>
+        public bool CentreAfterReturn { get; init; }
+
         /// <summary>Seed of the game's own randomness (the ball's serve, the miss pulses).</summary>
         public int Seed { get; init; } = 1;
 
@@ -482,6 +489,7 @@ namespace CultureTraining
                     float y = _replay.Reached[_replayReach++].Y;
                     if (Math.Abs(y - _paddle) <= half) { ++_rallyHits; _hits.Add(t); }
                     else { _rallies.Add(new Rally(t, _rallyHits)); _rallyHits = 0; }
+                    if (_s.CentreAfterReturn) { _paddle = 0.5; }
                 }
                 return;
             }
@@ -495,7 +503,9 @@ namespace CultureTraining
             if (_ballX > 0) { return; }
 
             Recording?.Reached.Add((_tick, (float)_ballY));
-            if (Math.Abs(_ballY - _paddle) <= half)
+            bool hit = Math.Abs(_ballY - _paddle) <= half;
+            if (_s.CentreAfterReturn) { _paddle = 0.5; }
+            if (hit)
             {
                 _ballX = -_ballX;
                 _vx = -_vx;
