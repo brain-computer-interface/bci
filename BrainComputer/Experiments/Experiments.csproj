@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <OutputType>Exe</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+    <BaseOutputPath>..\bin</BaseOutputPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DeviceSimulator\DeviceSimulator.csproj" />
+    <ProjectReference Include="..\CultureTraining\CultureTraining.csproj" />
+    <ProjectReference Include="..\MorphologyReconstruction\MorphologyReconstruction.csproj" />
+  </ItemGroup>
+
+</Project>

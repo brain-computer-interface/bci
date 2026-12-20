@@ -281,6 +281,39 @@ namespace BrainComputer.Tests
         }
 
         [Fact]
+        public void SeizureExperiments_RunAbort_CountsTheTruthInEveryWindowOfEveryTrigger()
+        {
+            AbortRun run = SeizureExperiments.RunAbort(SeizureExperiments.Epileptic(0.5), new ResponsiveSettings { TriggerMs = 100 }, 30000);
+
+            Assert.NotEmpty(run.Triggers);
+            Assert.Equal(SeizureExperiments.Windows.Length, run.ByWindow.Length);
+            Assert.All(run.ByWindow, w => Assert.Equal(run.Triggers.Length, w.Length));
+            // The last window spans all the others.
+            for (int k = 0; k < run.Triggers.Length; ++k)
+            {
+                Assert.Equal(run.ByWindow.Take(5).Sum(w => w[k]), run.ByWindow[5][k]);
+            }
+            Assert.Contains(run.Triggers, t => t.Stimulated);
+        }
+
+        [Fact]
+        public void SeizureExperiments_Chronic_YokedGetsItsPartnersTrains()
+        {
+            var lines = new List<string>();
+            CultureSettings cs = SeizureExperiments.Plastic(0.5, 0.03) with { Seed = 1 };
+            var rs = new ResponsiveSettings { TriggerMs = 100, Site = StimulusSite.Whole };
+            ChronicRun resp = SeizureExperiments.RunChronic(cs, rs, ChronicGroup.Responsive, null, 1, 20000, 10000, lines.Add);
+            ChronicRun yoked = SeizureExperiments.RunChronic(cs with { Seed = 2 }, rs, ChronicGroup.Yoked, resp.Schedule, 1, 20000, 10000, lines.Add);
+            ChronicRun none = SeizureExperiments.RunChronic(cs, rs, ChronicGroup.None, null, 1, 20000, 10000);
+
+            Assert.NotEmpty(resp.Schedule);
+            Assert.Equal(resp.Schedule, yoked.Schedule);
+            Assert.Empty(none.Schedule);
+            Assert.Equal(2, resp.Sle.Length);
+            Assert.Equal(4, lines.Count);
+        }
+
+        [Fact]
         public void ResponsiveSettings_OutOfRange_Throw()
         {
             var net = new CultureNetwork(new CultureSettings { Rows = 8, Cols = 8, Neurons = 300, SynapsesPerNeuron = 40 });

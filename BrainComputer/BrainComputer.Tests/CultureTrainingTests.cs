@@ -236,6 +236,109 @@ namespace BrainComputer.Tests
         }
 
         [Fact]
+        public void Pong_Avoidance_JudgesEveryBallPulse_AndGivesNoFeedback()
+        {
+            PongSettings s = PongSettings.For(8, 8);
+            var game = new PongGame(new CultureNetwork(Small), s, PongCondition.Avoidance);
+            var kinds = new HashSet<string>();
+            game.Pulsed += (_, _, kind) => kinds.Add(kind);
+
+            game.Play(20000);
+
+            PongResult r = game.Result;
+            Assert.Equal(new[] { "sensory" }, kinds);
+            // Each pulse is judged when its read window ends; the last one may not be yet.
+            Assert.InRange(r.Judged, r.Pulses - 1, r.Pulses);
+            Assert.InRange(r.Correct, 0, r.Judged);
+            // At least one pulse a second (a pause after each), at most one per retry.
+            Assert.InRange(r.Pulses, 15, 20000 / s.AvoidRetryMs + 1);
+        }
+
+        [Fact]
+        public void Pong_Yoked_OnTheSameCulture_ReplaysTheGameExactly()
+        {
+            PongSettings s = PongSettings.For(8, 8) with { PaddleHeight = 0.5 };
+            var original = new PongGame(new CultureNetwork(Small), s, PongCondition.Feedback, record: true);
+            original.Play(30000);
+
+            var twin = new PongGame(new CultureNetwork(Small), s, original.Recording!);
+            twin.Play(30000);
+
+            PongResult a = original.Result, b = twin.Result;
+            Assert.Equal(PongCondition.Yoked, b.Condition);
+            Assert.True(a.HitTimes.Count > 0 && a.Rallies.Count > 0);
+            Assert.Equal(a.Pulses, b.Pulses);
+            Assert.Equal(a.UpSpikes, b.UpSpikes);
+            Assert.Equal(a.DownSpikes, b.DownSpikes);
+            Assert.Equal(a.HitTimes, b.HitTimes);
+            Assert.Equal(a.Rallies, b.Rallies);
+        }
+
+        [Fact]
+        public void PathwayIndex_SeesThePlantedPathway()
+        {
+            PongSettings game = PongSettings.For(16, 16);
+            var none = new CultureNetwork(new CultureSettings { Plasticity = PlasticityRule.None });
+            var planted = new CultureNetwork(new CultureSettings { Plasticity = PlasticityRule.None });
+            var scrambled = new CultureNetwork(new CultureSettings { Plasticity = PlasticityRule.None });
+            PongExperiment.Plant(4)(planted, game);
+            PongExperiment.Plant(4, scrambled: true)(scrambled, game);
+
+            double i0 = PongExperiment.PathwayIndex(none, game);
+            Assert.InRange(PongExperiment.PathwayIndex(planted, game) - i0, 4, 16);
+            Assert.InRange(PongExperiment.PathwayIndex(scrambled, game) - i0, -16, -4);
+        }
+
+        [Fact]
+        public void Experiment_YokedArm_PlaysAfterItsArm_WithAnotherCulturesGames()
+        {
+            Func<int, CultureSettings> culture = seed => Small with { Seed = seed };
+            var blocks = new System.Collections.Concurrent.ConcurrentBag<(string, int, int)>();
+            var experiment = new PongExperiment
+            {
+                Game = PongSettings.For(8, 8),
+                Arms = new[]
+                {
+                    new PongArm("yoked", PongCondition.Yoked, culture, YokedTo: "avoid"),
+                    new PongArm("avoid", PongCondition.Avoidance, culture),
+                },
+                Seeds = new[] { 1, 2 },
+                PlayMs = 20000,
+                BlockMs = 10000,
+                BlockDone = (arm, seed, k, _) => blocks.Add((arm, seed, k)),
+            };
+
+            IReadOnlyList<PongSession> sessions = experiment.Run();
+
+            Assert.Equal(new[] { "yoked", "yoked", "avoid", "avoid" }, sessions.Select(x => x.Arm));
+            Assert.Equal(8, blocks.Count);
+            Assert.All(sessions, x => Assert.All(x.Blocks, b => Assert.False(double.IsNaN(b.Pathway))));
+            Assert.All(sessions.Where(x => x.Arm == "avoid"), x => Assert.All(x.Blocks, b => Assert.InRange(b.CorrectShare, 0, 1)));
+            // Each yoked culture is given the other culture's pulses.
+            Assert.Equal(sessions[3].Blocks.Select(b => b.PulsesPerSecond), sessions[0].Blocks.Select(b => b.PulsesPerSecond));
+            Assert.Equal(sessions[2].Blocks.Select(b => b.PulsesPerSecond), sessions[1].Blocks.Select(b => b.PulsesPerSecond));
+            var unnamed = new PongExperiment { Game = experiment.Game, Seeds = experiment.Seeds, Arms = new[] { new PongArm("y", PongCondition.Yoked, culture) } };
+            Assert.Throws<ArgumentException>(() => unnamed.Run());
+        }
+
+        [Fact]
+        public void Avoidance_PausesAfterAnUpResponse_YokedGetsTheSameTimes()
+        {
+            AvoidanceTask task = AvoidanceTask.Standard(spot: true, pauseMs: 1000);
+            CultureSettings culture = new() { StdpAmplitude = 0.03, StdpCarryOver = 0, StdpDriftPerSecond = 0, Seed = 3 };
+
+            AvoidanceRun run = task.Run(culture, 20000, 2);
+            AvoidanceRun yoked = task.Run(culture with { Seed = 4 }, 20000, 2, run.Schedule);
+
+            Assert.Equal(run.Schedule, yoked.Schedule);
+            Assert.All(run.Schedule.Zip(run.Schedule.Skip(1)), p => Assert.True(p.Second - p.First >= task.PeriodMs));
+            // Pulses every 10 ms with no answer: far fewer than that means pauses were taken.
+            Assert.InRange(run.Schedule.Count, 1, 40000 / task.PeriodMs - 1);
+            Assert.Contains(run.Schedule.Zip(run.Schedule.Skip(1)), p => p.Second - p.First > task.PauseMs);
+            Assert.All(run.Index, x => Assert.InRange(x, -1, 1));
+        }
+
+        [Fact]
         public void PluginLoader_FindsThePongProgram()
         {
             var plugins = BrainComputer.Collections.PluginLoader.Load<IBrainProgram>(AppContext.BaseDirectory);

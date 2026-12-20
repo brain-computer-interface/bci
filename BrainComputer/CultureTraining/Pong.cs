@@ -14,6 +14,46 @@ namespace CultureTraining
 
         /// <summary>Nothing is stimulated: the paddle moves with the culture's own activity.</summary>
         Silent,
+
+        /// <summary>
+        /// Stimulus avoidance (after Shahaf and Marom 2001, Sinapayen et al. 2017): the ball's
+        /// place is stimulated again soon after a pulse whose response moved the paddle away
+        /// from the ball or not at all, and only after a pause after one that moved it towards
+        /// the ball. Hits and misses are followed by nothing; the pulse rate does not tell the
+        /// ball's distance.
+        /// </summary>
+        Avoidance,
+
+        /// <summary>
+        /// A yoked control: the pulses another culture got, at the same times, and its ball;
+        /// this culture's paddle is scored against that ball but changes nothing it is given.
+        /// </summary>
+        Yoked,
+    }
+
+    /// <summary>
+    /// What a game gave its culture and where its ball was, tick by tick: what a yoked culture
+    /// is given (<see cref="PongCondition.Yoked"/>).
+    /// </summary>
+    public sealed class PongRecording
+    {
+        /// <summary>The culture's time at the start of the first tick, ms.</summary>
+        public long StartMs { get; init; }
+
+        /// <summary>Ticks recorded.</summary>
+        public int Ticks => BallX.Count;
+
+        /// <summary>The ball's x at each tick, as the motor signal was read.</summary>
+        public List<float> BallX { get; } = new();
+
+        /// <summary>The ball's y at each tick, as the motor signal was read.</summary>
+        public List<float> BallY { get; } = new();
+
+        /// <summary>Ticks at whose end the ball reached the paddle's edge, and its height there.</summary>
+        public List<(int Tick, float Y)> Reached { get; } = new();
+
+        /// <summary>Pulses given: time, ms, the electrodes, and what for ("sensory", "hit", "miss").</summary>
+        public List<(long T, int[] Channels, string Kind)> Pulses { get; } = new();
     }
 
     /// <summary>
@@ -89,6 +129,18 @@ namespace CultureTraining
         /// <summary>Reward on a miss, for such a culture.</summary>
         public double MissReward { get; init; } = -1;
 
+        /// <summary>
+        /// Avoidance: after a pulse whose response moved the paddle towards the ball, the ball's
+        /// place is left alone this long, ms, from the end of the read window.
+        /// </summary>
+        public int AvoidPauseMs { get; init; } = 1000;
+
+        /// <summary>
+        /// Avoidance: after any other response, the next pulse comes this long after the last
+        /// one, ms (or at the end of its read window, if later).
+        /// </summary>
+        public int AvoidRetryMs { get; init; } = 100;
+
         /// <summary>Seed of the game's own randomness (the ball's serve, the miss pulses).</summary>
         public int Seed { get; init; } = 1;
 
@@ -114,7 +166,7 @@ namespace CultureTraining
         {
             if (!(PaddleHeight is > 0 and <= 1)) { throw new ArgumentException("Paddle height must be in (0, 1]."); }
             if (!(BallSpeed > 0) || !(PaddleGain >= 0) || !(MaxPaddleSpeed > 0)) { throw new ArgumentException("Speeds must be positive."); }
-            if (TickMs < 1 || ReadWindowMs < 0 || HitMs < 0 || MissMs < 0 || !(RateMemoryMs >= TickMs)) { throw new ArgumentException("Times must be positive."); }
+            if (TickMs < 1 || ReadWindowMs < 0 || HitMs < 0 || MissMs < 0 || !(RateMemoryMs >= TickMs) || AvoidPauseMs < 0 || AvoidRetryMs < 1) { throw new ArgumentException("Times must be positive."); }
             if (SensoryChannels.Length == 0 || UpChannels.Length == 0 || DownChannels.Length == 0) { throw new ArgumentException("Sensory, up and down electrodes are needed."); }
             if (SensoryChannels.Concat(UpChannels).Concat(DownChannels).Any(ch => ch < 0 || ch >= channels)) { throw new ArgumentException("An electrode is outside the array."); }
             if (UpChannels.Intersect(DownChannels).Any()) { throw new ArgumentException("An electrode cannot move the paddle both up and down."); }
@@ -158,6 +210,12 @@ namespace CultureTraining
         /// <summary>Pulses given (sensory and feedback).</summary>
         public required long Pulses { get; init; }
 
+        /// <summary>Avoidance: responses to the ball's pulses judged.</summary>
+        public long Judged { get; init; }
+
+        /// <summary>Avoidance: of them, those that moved the paddle towards the ball.</summary>
+        public long Correct { get; init; }
+
         /// <summary>Hits over hits and misses between two times; NaN without either.</summary>
         public double HitShare(long fromMs, long toMs)
         {
@@ -193,6 +251,9 @@ namespace CultureTraining
     /// against its usual rate. With <see cref="PongCondition.Feedback"/> a hit is followed by
     /// all sensory electrodes pulsing together (predictable), a miss by pulses on random sensory
     /// electrodes at random times while the game waits (unpredictable), after Kagan et al. (2022).
+    /// With <see cref="PongCondition.Avoidance"/> the ball's pulses stop for a while when the
+    /// response to one moves the paddle towards the ball; with <see cref="PongCondition.Yoked"/>
+    /// the culture is given what another one was.
     /// </summary>
     public sealed class PongGame
     {
@@ -201,18 +262,24 @@ namespace CultureTraining
         private readonly PongCondition _condition;
         private readonly Random _rnd;
         private readonly bool[] _up, _down;
+        private readonly PongRecording? _replay;
+        private readonly long _replayOffset;
+        private int _tick, _replayPulse, _replayReach;
 
         private double _ballX, _ballY, _vx, _vy, _paddle = 0.5;
         private double _upMean = double.NaN, _downMean = double.NaN;
         private int _rallyHits;
         private long _nextSensory, _hitUntil = long.MinValue, _missUntil = long.MinValue, _nextMissPulse, _nextHitPulse, _lastSensory = long.MinValue / 2;
+        private long _judgeAt = long.MaxValue;
+        private double _judgeSum;
         private readonly List<long> _hits = new();
         private readonly List<Rally> _rallies = new();
-        private long _upSpikes, _downSpikes, _pulses;
+        private long _upSpikes, _downSpikes, _pulses, _judged, _correct;
 
-        /// <summary>A game on <paramref name="culture"/>.</summary>
-        public PongGame(IClosedLoop culture, PongSettings settings, PongCondition condition)
+        /// <summary>A game on <paramref name="culture"/>; with <paramref name="record"/>, what it gives the culture is kept in <see cref="Recording"/>.</summary>
+        public PongGame(IClosedLoop culture, PongSettings settings, PongCondition condition, bool record = false)
         {
+            if (condition == PongCondition.Yoked) { throw new ArgumentException("A yoked game needs the recording it replays."); }
             settings.Validate(culture.Rows * culture.Cols);
             _culture = culture;
             _s = settings;
@@ -223,7 +290,21 @@ namespace CultureTraining
             _down = new bool[channels];
             foreach (int ch in settings.UpChannels) { _up[ch] = true; }
             foreach (int ch in settings.DownChannels) { _down[ch] = true; }
+            if (record) { Recording = new PongRecording { StartMs = culture.TimeMs }; }
             Serve();
+        }
+
+        /// <summary>
+        /// A yoked game: <paramref name="culture"/> is given the pulses of <paramref name="replay"/>
+        /// at the same times from its start, and its paddle is scored against that ball.
+        /// </summary>
+        public PongGame(IClosedLoop culture, PongSettings settings, PongRecording replay)
+            : this(culture, settings, PongCondition.NoFeedback)
+        {
+            _condition = PongCondition.Yoked;
+            _replay = replay;
+            _replayOffset = culture.TimeMs - replay.StartMs;
+            if (replay.Ticks > 0) { _ballX = replay.BallX[0]; _ballY = replay.BallY[0]; }
         }
 
         /// <summary>
@@ -237,6 +318,9 @@ namespace CultureTraining
         /// "miss" (the feedback after them).
         /// </summary>
         public event Action<long, IReadOnlyList<int>, string>? Pulsed;
+
+        /// <summary>What the game has given its culture, if it was asked to keep it; null otherwise.</summary>
+        public PongRecording? Recording { get; }
 
         /// <summary>Ball position, 0..1 (x from the paddle's edge).</summary>
         public (double X, double Y) Ball => (_ballX, _ballY);
@@ -277,12 +361,14 @@ namespace CultureTraining
             {
                 long t = _culture.TimeMs;
                 pulse.Clear();
-                string kind = Pulses(t, pulse);
+                string kind = _replay != null ? Replayed(t, pulse) : Pulses(t, pulse);
                 if (pulse.Count > 0)
                 {
                     _culture.Stimulate(pulse);
                     _pulses += pulse.Count;
-                    Pulsed?.Invoke(t, pulse.ToArray(), kind);
+                    int[] given = pulse.ToArray();
+                    Recording?.Pulses.Add((t, given, kind));
+                    Pulsed?.Invoke(t, given, kind);
                 }
                 bool read = _s.ReadWindowMs == 0 || t - _lastSensory < _s.ReadWindowMs;
                 foreach (ElectrodeSpike sp in _culture.Advance(1))
@@ -294,6 +380,7 @@ namespace CultureTraining
             _upSpikes += up;
             _downSpikes += down;
             Move(up, down);
+            ++_tick;
         }
 
         /// <summary>The electrodes to pulse at time <paramref name="t"/>; returns what for.</summary>
@@ -323,10 +410,36 @@ namespace CultureTraining
                 int index = Math.Clamp((int)(_ballY * _s.SensoryChannels.Length), 0, _s.SensoryChannels.Length - 1);
                 pulse.Add(_s.SensoryChannels[index]);
                 _lastSensory = t;
-                double rate = _s.FarRateHz + (_s.NearRateHz - _s.FarRateHz) * (1 - Math.Clamp(_ballX, 0, 1));
-                _nextSensory = t + (rate > 0 ? Math.Max(1, (long)Math.Round(1000 / rate)) : long.MaxValue / 4);
+                if (_condition == PongCondition.Avoidance)
+                {
+                    // The next pulse waits for the response to this one.
+                    _nextSensory = long.MaxValue / 4;
+                    _judgeAt = t + Math.Max(_s.ReadWindowMs, _s.TickMs);
+                    _judgeSum = 0;
+                }
+                else
+                {
+                    double rate = _s.FarRateHz + (_s.NearRateHz - _s.FarRateHz) * (1 - Math.Clamp(_ballX, 0, 1));
+                    _nextSensory = t + (rate > 0 ? Math.Max(1, (long)Math.Round(1000 / rate)) : long.MaxValue / 4);
+                }
             }
             return "sensory";
+        }
+
+        /// <summary>The recorded pulses of time <paramref name="t"/>.</summary>
+        private string Replayed(long t, List<int> pulse)
+        {
+            List<(long T, int[] Channels, string Kind)> all = _replay!.Pulses;
+            string kind = "";
+            while (_replayPulse < all.Count && all[_replayPulse].T + _replayOffset <= t)
+            {
+                (long when, int[] channels, string what) = all[_replayPulse++];
+                if (when + _replayOffset < t) { continue; }
+                pulse.AddRange(channels);
+                kind = what;
+                if (what == "sensory") { _lastSensory = t; }
+            }
+            return kind;
         }
 
         private void Move(int up, int down)
@@ -337,11 +450,41 @@ namespace CultureTraining
             _upMean = double.IsNaN(_upMean) ? up : keep * _upMean + (1 - keep) * up;
             _downMean = double.IsNaN(_downMean) ? down : keep * _downMean + (1 - keep) * down;
             double signal = up / Math.Max(0.5, _upMean) - down / Math.Max(0.5, _downMean);
+            if (_replay != null && _tick < _replay.Ticks) { _ballX = _replay.BallX[_tick]; _ballY = _replay.BallY[_tick]; }
+            Recording?.BallX.Add((float)_ballX);
+            Recording?.BallY.Add((float)_ballY);
             Ticked?.Invoke(_ballX, _ballY, signal);
             double speed = Math.Clamp(_s.PaddleGain * signal, -_s.MaxPaddleSpeed, _s.MaxPaddleSpeed);
             double half = _s.PaddleHeight / 2;
             // Row 0 is at the top of the array and of the field: up is towards 0.
             _paddle = Math.Clamp(_paddle - speed * dt, half, 1 - half);
+            long t = _culture.TimeMs;
+
+            if (_judgeAt != long.MaxValue)
+            {
+                _judgeSum += signal;
+                if (t >= _judgeAt)
+                {
+                    // Towards the ball: up (positive) when it is above the paddle's centre (smaller y).
+                    bool correct = _ballY < _paddle ? _judgeSum > 0 : _judgeSum < 0;
+                    ++_judged;
+                    if (correct) { ++_correct; }
+                    _nextSensory = correct ? t + _s.AvoidPauseMs : Math.Max(t, _lastSensory + _s.AvoidRetryMs);
+                    _judgeAt = long.MaxValue;
+                }
+            }
+
+            if (_replay != null)
+            {
+                // The other culture's ball; this paddle is scored where that ball reached the edge.
+                if (_replayReach < _replay.Reached.Count && _replay.Reached[_replayReach].Tick == _tick)
+                {
+                    float y = _replay.Reached[_replayReach++].Y;
+                    if (Math.Abs(y - _paddle) <= half) { ++_rallyHits; _hits.Add(t); }
+                    else { _rallies.Add(new Rally(t, _rallyHits)); _rallyHits = 0; }
+                }
+                return;
+            }
 
             if (Waiting) { return; }
             _ballX += _vx * dt;
@@ -351,7 +494,7 @@ namespace CultureTraining
             if (_ballX > 1) { _ballX = 2 - _ballX; _vx = -_vx; }
             if (_ballX > 0) { return; }
 
-            long t = _culture.TimeMs;
+            Recording?.Reached.Add((_tick, (float)_ballY));
             if (Math.Abs(_ballY - _paddle) <= half)
             {
                 _ballX = -_ballX;
@@ -394,7 +537,7 @@ namespace CultureTraining
         public PongResult Result => new()
         {
             Condition = _condition, DurationMs = _culture.TimeMs, HitTimes = _hits.ToArray(), Rallies = _rallies.ToArray(),
-            UpSpikes = _upSpikes, DownSpikes = _downSpikes, Pulses = _pulses,
+            UpSpikes = _upSpikes, DownSpikes = _downSpikes, Pulses = _pulses, Judged = _judged, Correct = _correct,
         };
     }
 }
