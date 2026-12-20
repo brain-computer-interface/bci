@@ -35,6 +35,8 @@ namespace Experiments
                 r => KaganAvoidance(r, "pilot", Seeds(201, 8), 20, 5, 0.01)),
             new Experiment("pong-ka-6h", "Pong: Kagan feedback and avoidance, each against its yoked control; STDP 0.01; 16 cultures × 6 h.",
                 r => KaganAvoidance(r, "6h", Seeds(301, 16), 360, 30, 0.01)),
+            new Experiment("pong-ka-probe", "Pong: Kagan and avoidance against yoked, with a 5 min open-loop probe before the game and after every 30 min block; STDP 0.01; 16 fresh cultures × 6 h.",
+                r => KaganAvoidance(r, "probe", Seeds(401, 16), 360, 30, 0.01, probeMin: 5)),
         };
 
         private static void Avoid(Report r, string name, AvoidanceTask task, CultureSettings culture, int[] seeds, int blockMin, int blocks)
@@ -75,10 +77,10 @@ namespace Experiments
         }
 
         /// <summary>Kagan feedback and stimulus avoidance in Pong, each against a yoked control; every block reported as it ends.</summary>
-        private static void KaganAvoidance(Report r, string name, int[] seeds, int playMin, int blockMin, double amplitude)
+        private static void KaganAvoidance(Report r, string name, int[] seeds, int playMin, int blockMin, double amplitude, int probeMin = 0)
         {
             var clock = System.Diagnostics.Stopwatch.StartNew();
-            r.Line($"=== {name} {DateTime.Now:yyyy-MM-dd HH:mm} seeds {seeds[0]}–{seeds[^1]} play {playMin} min block {blockMin} min amplitude {amplitude.ToString(CultureInfo.InvariantCulture)}");
+            r.Line($"=== {name} {DateTime.Now:yyyy-MM-dd HH:mm} seeds {seeds[0]}–{seeds[^1]} play {playMin} min block {blockMin} min probe {probeMin} min amplitude {amplitude.ToString(CultureInfo.InvariantCulture)}");
             Func<int, CultureSettings> culture = seed => WeakStdp(amplitude) with { Seed = seed };
             var experiment = new PongExperiment
             {
@@ -96,8 +98,26 @@ namespace Experiments
                 BlockDone = (arm, seed, k, b) => r.Line(string.Format(CultureInfo.InvariantCulture,
                     "block {0} {1} {2} {3} hit {4:0.000} track {5:+0.0000;-0.0000} path {6:+0.000;-0.000} correct {7:0.000} pulses/s {8:0.00} rate {9:0.00} t {10:0}s",
                     name, arm, seed, (k + 1) * blockMin, b.HitShare, b.Tracking, b.Pathway, b.CorrectShare, b.PulsesPerSecond, b.RateHz, clock.Elapsed.TotalSeconds)),
+                ProbeMs = probeMin * 60000L,
+                ProbeDone = (arm, seed, k, p) => r.Line(string.Format(CultureInfo.InvariantCulture,
+                    "probe {0} {1} {2} {3} hit {4:0.000} track {5:+0.0000;-0.0000} t {6:0}s", name, arm, seed, k * blockMin, p.HitShare, p.Tracking, clock.Elapsed.TotalSeconds)),
             };
             IReadOnlyList<PongSession> sessions = experiment.Run();
+            for (int k = 0; k < sessions[0].Probes.Count; ++k)
+            {
+                int kk = k;
+                foreach ((string a, string b) in new[] { ("kagan", "kagan-yoked"), ("avoid", "avoid-yoked"), ("avoid", "kagan") })
+                {
+                    string Cmp(string what, Func<PongProbe, double> m)
+                    {
+                        // The probe itself and its change since the probe before the game.
+                        var (median, test) = PongExperiment.Compare(sessions, a, b, s => m(s.Probes[kk]));
+                        var (dm, dt) = PongExperiment.Compare(sessions, a, b, s => m(s.Probes[kk]) - m(s.Probes[0]));
+                        return string.Format(CultureInfo.InvariantCulture, "{0} {1:+0.000;-0.000} p {2:0.000}, change {3:+0.000;-0.000} p {4:0.000}", what, median, test.Greater, dm, dt.Greater);
+                    }
+                    r.Line($"probe-stats {name} {k * blockMin} min {a}−{b}: {Cmp("track", x => x.Tracking)} | {Cmp("hit", x => x.HitShare)}");
+                }
+            }
             for (int k = 0; k < sessions[0].Blocks.Count; ++k)
             {
                 int kk = k;

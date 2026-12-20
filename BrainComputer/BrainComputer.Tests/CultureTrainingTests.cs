@@ -305,6 +305,8 @@ namespace BrainComputer.Tests
                 Seeds = new[] { 1, 2 },
                 PlayMs = 20000,
                 BlockMs = 10000,
+                // Probes between the blocks must not put a yoked game out of step with its partner's.
+                ProbeMs = 5000,
                 BlockDone = (arm, seed, k, _) => blocks.Add((arm, seed, k)),
             };
 
@@ -319,6 +321,49 @@ namespace BrainComputer.Tests
             Assert.Equal(sessions[2].Blocks.Select(b => b.PulsesPerSecond), sessions[1].Blocks.Select(b => b.PulsesPerSecond));
             var unnamed = new PongExperiment { Game = experiment.Game, Seeds = experiment.Seeds, Arms = new[] { new PongArm("y", PongCondition.Yoked, culture) } };
             Assert.Throws<ArgumentException>(() => unnamed.Run());
+        }
+
+        [Fact]
+        public void Probe_IsTheSameWhateverCulturePlaysIt()
+        {
+            var experiment = new PongExperiment { Game = PongSettings.For(8, 8), Arms = Array.Empty<PongArm>(), Seeds = new[] { 1 }, ProbeMs = 30000 };
+
+            PongRecording a = experiment.MakeProbe(Small with { Seed = 1 }), b = experiment.MakeProbe(Small with { Seed = 2 });
+
+            Assert.True(a.Reached.Count > 5);
+            Assert.Equal(a.BallY, b.BallY);
+            Assert.Equal(a.Reached, b.Reached);
+            Assert.Equal(a.Pulses.Select(p => (p.T, p.Channels.Single(), p.Kind)), b.Pulses.Select(p => (p.T, p.Channels.Single(), p.Kind)));
+            Assert.All(a.Pulses, p => Assert.Equal("sensory", p.Kind));
+        }
+
+        /// <summary>The positive control seen in the probes: a planted pathway shows in them, culture by culture.</summary>
+        [Fact]
+        public void Experiment_Probes_SeeThePlantedPathway()
+        {
+            Func<int, CultureSettings> culture = seed => new CultureSettings { Seed = seed, Plasticity = PlasticityRule.None };
+            var probes = new System.Collections.Concurrent.ConcurrentBag<(string, int, int)>();
+            var experiment = new PongExperiment
+            {
+                Game = PongSettings.For(16, 16),
+                Arms = new[]
+                {
+                    new PongArm("none", PongCondition.Feedback, culture),
+                    new PongArm("planted", PongCondition.Feedback, culture, PongExperiment.Plant(8)),
+                },
+                Seeds = Enumerable.Range(1, 6).ToArray(),
+                PlayMs = 60000,
+                BlockMs = 30000,
+                ProbeMs = 90000,
+                ProbeDone = (arm, seed, k, _) => probes.Add((arm, seed, k)),
+            };
+
+            IReadOnlyList<PongSession> sessions = experiment.Run();
+
+            Assert.All(sessions, s => Assert.Equal(3, s.Probes.Count));
+            Assert.Equal(36, probes.Count);
+            var planted = PongExperiment.Compare(sessions, "planted", "none", s => s.Probes.Average(p => p.Tracking));
+            Assert.True(planted.Test.Greater < 0.05, $"p {planted.Test.Greater}");
         }
 
         [Fact]
