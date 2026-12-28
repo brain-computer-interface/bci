@@ -350,6 +350,27 @@ namespace BrainComputer.Tests
         }
 
         [Fact]
+        public void Crossover_AlternatesLoopAndItsReplay_ProbesAfterEach()
+        {
+            var crossover = new PongCrossover
+            {
+                Game = PongSettings.For(8, 8),
+                Culture = seed => Small with { Seed = seed },
+                Seeds = new[] { 1 },
+                Pairs = 3,
+                SessionMs = 20000,
+                ProbeMs = 10000,
+            };
+
+            CrossoverRun run = crossover.Run().Single();
+
+            Assert.Equal(new[] { false, true, false, true, false, true }, run.Sessions.Select(s => s.Yoked));
+            Assert.All(run.Sessions, s => Assert.InRange(s.Probe.HitShare, 0, 1));
+            // Neighbours both ways: 5 pairs from 6 sessions.
+            Assert.Equal(5, PongCrossover.Compare(run, s => s.HitShare).Pairs);
+        }
+
+        [Fact]
         public void Probe_IsTheSameWhateverCulturePlaysIt()
         {
             var experiment = new PongExperiment { Game = PongSettings.For(8, 8), Arms = Array.Empty<PongArm>(), Seeds = new[] { 1 }, ProbeMs = 30000 };

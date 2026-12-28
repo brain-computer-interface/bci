@@ -37,11 +37,45 @@ namespace Experiments
                 r => KaganAvoidance(r, "6h", Seeds(301, 16), 360, 30, 0.01)),
             new Experiment("pong-ka-probe", "Pong: Kagan and avoidance against yoked, with a 5 min open-loop probe before the game and after every 30 min block; STDP 0.01; 16 fresh cultures × 6 h.",
                 r => KaganAvoidance(r, "probe", Seeds(401, 16), 360, 30, 0.01, probeMin: 5)),
+            new Experiment("crossover-8x8", "For a rented culture: closed-loop avoidance against its own replay on one culture, probes after each session; 8×8 array; 8 cultures; 10 pairs × 10 min and 20 pairs × 5 min.", r =>
+            {
+                Crossover(r, "x10", 10, 10, Seeds(601, 8), centre: false);
+                Crossover(r, "x5", 5, 20, Seeds(601, 8), centre: false);
+            }),
             new Experiment("pong-ka-centre-pilot", "As pong-ka-probe with the paddle back in the middle after every return; 8 cultures × 20 min, 2 min probes.",
                 r => KaganAvoidance(r, "centre-pilot", Seeds(201, 8), 20, 5, 0.01, probeMin: 2, centre: true)),
             new Experiment("pong-ka-centre", "As pong-ka-probe with the paddle back in the middle after every return, so the right way depends on the ball alone; 16 fresh cultures × 6 h.",
                 r => KaganAvoidance(r, "centre", Seeds(501, 16), 360, 30, 0.01, probeMin: 5, centre: true)),
         };
+
+        /// <summary>A CL1-sized array: 8 × 8 electrodes.</summary>
+        private static void Crossover(Report r, string name, int sessionMin, int pairs, int[] seeds, bool centre)
+        {
+            r.Line($"--- {name} {DateTime.Now:yyyy-MM-dd HH:mm}: 8×8 array, avoidance, {pairs} pairs × {sessionMin} min, probes 2 min, centre {centre}, seeds {seeds[0]}–{seeds[^1]}");
+            var crossover = new PongCrossover
+            {
+                Game = PongSettings.For(8, 8) with { CentreAfterReturn = centre },
+                Culture = seed => WeakStdp(0.01) with { Rows = 8, Cols = 8, Seed = seed },
+                Seeds = seeds,
+                Pairs = pairs,
+                SessionMs = sessionMin * 60000L,
+                SessionDone = (seed, s) => r.Line(string.Format(CultureInfo.InvariantCulture,
+                    "session {0} seed {1} #{2} {3} hit {4:0.000} track {5:+0.0000;-0.0000} | probe hit {6:0.000} track {7:+0.0000;-0.0000}",
+                    name, seed, s.Index, s.Yoked ? "yoked" : "loop ", s.HitShare, s.Tracking, s.Probe.HitShare, s.Probe.Tracking)),
+            };
+            IReadOnlyList<CrossoverRun> runs = crossover.Run();
+            foreach (CrossoverRun run in runs) { r.Line(PongCrossover.Summary(run)); }
+            // Across cultures: each culture's mean difference, closed loop − replay.
+            foreach ((string what, Func<CrossoverSession, double> m) in new (string, Func<CrossoverSession, double>)[]
+                { ("game hit", x => x.HitShare), ("probe hit", x => x.Probe.HitShare), ("probe track", x => x.Probe.Tracking) })
+            {
+                double[] loop = runs.Select(run => run.Sessions.Where(s => !s.Yoked).Select(m).Where(v => !double.IsNaN(v)).Average()).ToArray();
+                double[] yoked = runs.Select(run => run.Sessions.Where(s => s.Yoked).Select(m).Where(v => !double.IsNaN(v)).Average()).ToArray();
+                TestResult t = RankTests.SignedRank(loop, yoked);
+                r.Line(string.Format(CultureInfo.InvariantCulture, "cultures {0}: {1}: loop {2:0.000} yoked {3:0.000}, {4}/{5} ahead, p {6:0.000}",
+                    name, what, loop.Average(), yoked.Average(), loop.Zip(yoked).Count(p => p.First > p.Second), runs.Count, t.Greater));
+            }
+        }
 
         private static void Avoid(Report r, string name, AvoidanceTask task, CultureSettings culture, int[] seeds, int blockMin, int blocks)
         {
