@@ -1,0 +1,11 @@
+{
+  "title": "bci: HD-MEA recordings and closed-loop experiments on simulated neuronal cultures",
+  "upload_type": "software",
+  "creators": [
+    { "name": "m_a_x_i_m" }
+  ],
+  "description": "A desktop tool for viewing and analysing high-density microelectrode array (HD-MEA) recordings of neuronal cultures (3Brain BRW, NWB 2.x, EDF/BDF): spike detection, spike sorting, morphology reconstruction and network bursts. A simulated culture (Izhikevich neurons, short-term depression, STDP) runs closed-loop experiments before they are run on living neurons: Pong with feedback, stimulus avoidance, yoked controls and open-loop probes, and responsive stimulation against seizure-like events. Python scripts test and drive a culture rented on Cortical Labs' CL1.",
+  "license": "GPL-3.0-only",
+  "keywords": ["hd-mea", "microelectrode array", "nwb", "spike detection", "spiking neural networks", "closed-loop", "neuronal culture", "epilepsy", "neuroscience", "bci"],
+  "access_right": "open"
+}
