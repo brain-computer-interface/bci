@@ -3,7 +3,22 @@
 <img src="BrainComputer/logo.png" alt="Brain-Computer Interface logo" width="200">
 
 Desktop tool for viewing and analysing high-density microelectrode array (HD-MEA)
-recordings of neuronal cultures, in 3Brain BRW (HDF5), NWB 2.x and EDF/BDF formats.
+recordings of neuronal cultures, in 3Brain BRW (HDF5), NWB 2.x and EDF/BDF formats, and a
+simulated culture to run closed-loop experiments on (Pong, responsive stimulation against
+seizures) before they are run on living neurons.
+
+![Pong on a simulated culture](docs/images/pong.png)
+
+*Pong on a simulated culture (see [Culture training](#culture-training-simulator-work-in-progress)).
+**A** The ball's height is told to the culture through 8 sensory electrodes; spikes above
+them move the paddle up, below them down. **B** 30 s of play with stimulus avoidance: the
+ball's pulses go on quickly until the culture moves the paddle towards the ball, then pause.
+Most balls are missed; the vertical stripes in the raster are network bursts. **C** Over 6 h
+on 16 cultures, avoidance hits more often than a yoked control given the very same pulses
+(blue), but in open-loop probes after each block, with the same ball for every culture, the
+difference is gone (orange): the gain comes from the loop itself, not from anything the
+culture learnt. Drawn by [docs/figures/pong.py](docs/figures/pong.py) from
+`Experiments figure-pong` and `pong-ka-probe`.*
 
 ## About the project
 
@@ -284,6 +299,71 @@ pairs allow); the hit share needs about twice as many cultures (with 6 it was p 
 Random halves of the unplanted cultures gave p < 0.05 in 5 % of splits. The cultures do not learn the game by
 themselves yet.
 
+**Feedback against stimulus avoidance.** Two ways a culture might learn the game without a
+planted pathway, each against a *yoked* control: another culture given exactly the same
+pulses at the same times, so that only the contingency differs (`PongCondition.Yoked`
+replays a `PongRecording`).
+
+- *Feedback* (Kagan et al. 2022): a predictable pulse train after a hit, random pulses
+  after a miss.
+- *Stimulus avoidance* (Sinapayen et al. 2017): the ball's pulses come every 100 ms until
+  the response to one moves the paddle towards the ball, then pause for 1 s. No hit or miss
+  feedback.
+
+Over 6 h with weak STDP, on 16 cultures, avoidance hit more often than its yoked control in
+every 30 min block (12–15 of 16 cultures, p ≤ 0.01, about +3 points). Feedback did so only
+now and then. The synapses from the sensory to the right motor region did not change in
+either. *Open-loop probes* tell learning from the loop: before the game and after every
+block, every culture is given the same recorded ball, with its sensory pulses only, and the
+paddle is scored as it would have moved. In the probes the advantage was gone (p 0.08–0.99,
+figure C). Avoidance wins while the loop is closed the way a bacterium's run-and-tumble
+does: pulses stop when the paddle happens to move the right way. So a yoked control alone
+cannot show that a culture learnt. With the paddle put back in the middle after every
+return (`CentreAfterReturn`), a sensory electrode always asks the same direction of the
+culture, but a pilot was still at chance.
+
+**One culture against its own replay** (`PongCrossover`), as a rented culture would be
+tested: closed-loop sessions alternate with replays of themselves on the same culture, each
+followed by a probe. On an 8×8 array, 10 pairs of 10 min showed the loop effect in 5 of 8
+single cultures (p < 0.05) and in 8 of 8 together (p 0.004), with nothing in the probes.
+
+### Responsive stimulation against seizures (simulator)
+
+A model of epilepsy therapy in the spirit of responsive neurostimulation (`Seizures`, the
+Program menu's *Epilepsy* window). Slow NMDA-like excitation with a magnesium block
+(`NmdaRatio`) makes bursts outlast their first wave. Slow GABA-like inhibition
+(`GabaRatio`), weakened as in Dravet syndrome, gives the mix of short bursts and rare
+seizure-like events (SLE) of an epileptic culture. A causal trigger (`ResponsiveStimulator`)
+fires when a burst has lasted 100 ms. It caught every SLE at about 21 triggers per minute,
+but only 18–56 % of triggers became SLE.
+
+- *Acute.* No stimulus aborted an event. Electrical pulses or optogenetic-like light on
+  the inhibitory neurons only shifted it in time: the culture rebounded once they stopped,
+  and over 4 s the net change was within ±10 %.
+- *Chronic.* Under STDP, 2 h of responsive light lowered the SLE rate, but a yoked control
+  given the same light at random times lowered it just as much (−14.2 against −14.9 SLE/min;
+  untreated cultures went up, +8.3). The effect is the dose of light, not its timing.
+
+### Cortical Labs CL1 (`cl1/`)
+
+Python for a culture rented on Cortical Labs' cloud through their CL API (64 electrodes,
+25 kHz). Three parts:
+
+- `sanity.py`: a day-one go/no-go before any game. It checks the stimulus current,
+  spontaneous activity and bursts, evoked responses in the motor regions, how they fade
+  with the pulse rate, whether the sensory electrodes send their responses up and down in
+  different proportions (in the whole 2–40 ms window and in its direct part, 2–15 ms), and
+  drift.
+- `culture_source.py`: makes this repository's culture model a data source for the SDK's
+  simulator (`cl-sdk`), through `CultureServer`. The same scripts then run against a culture
+  that answers stimulation. `CultureSettings.AtPitch` keeps the model's lengths in µm and
+  its density on a sparser array.
+- Results on the model so far, on an 8×8 array taken as 200 µm apart:
+  - the direct part of the response is selective;
+  - the network burst that follows is the same whichever electrode set it off, and hides
+    that selectivity;
+  - with the model's strong short-term depression, the response fades at 4 Hz.
+
 **Closed loop through the signal.** A program may play on the culture as on a real device
 (`StreamLoop`, the Pong window's *through the signal*): each millisecond it reads the
 stream's raw samples and finds spikes in them online (RMS), and its pulses go through the
@@ -331,7 +411,11 @@ Tests generate small synthetic BRW files, so no real recordings are needed.
 | `SpikeClustering` | Spike classification plugin (PCA / wavelet features, k-means) |
 | `MorphologyReconstruction` | Morphology reconstruction plugin (soma and axon from spike-triggered footprints, or by a search on each spike), and its score against a true morphology |
 | `DeviceSimulator` | Device plugin that records synthetic spikes with known times, for testing detectors; either neurons of each electrode, or neurons placed over the array with a soma, an axon of known conduction velocity (optionally branched, with an initial segment), dendrites and network bursts, or the neurons of a saved culture firing as it does, also streamed live; it saves their true morphology as JSON |
-| `CultureTraining` | Closed-loop training on a culture: Pong, directly or through a device's live signal, experiments of arms × cultures, rank tests |
+| `CultureTraining` | Closed-loop training on a culture: Pong (feedback, avoidance, yoked replay, open-loop probes, crossover), directly or through a device's live signal; responsive stimulation against seizures; experiments of arms × cultures, rank tests |
+| `Experiments` | Console app that runs the long experiments behind the results by name: `dotnet run -c Release --project BrainComputer/Experiments -- NAME` (`list` lists them) |
+| `CultureServer` | The culture model over standard input and output, for `cl1/culture_source.py` |
+| `cl1/` (Python) | Sanity tests and the bridge for Cortical Labs' CL1 |
+| `docs/figures/` (Python) | Scripts that draw the figures from the experiments' output |
 | `BrainComputer.Tests` | Unit tests |
 
 ## Class diagrams
@@ -357,6 +441,9 @@ A recording device is added the same way through `IBrainDevice`; see `DeviceSimu
 - Oprea L., Zhang Z., Constandinou T. G. (2022). doi 10.1101/2022.06.23.497414
 - Franke F. et al. (2010). *J. Comput. Neurosci.* doi 10.1007/s10827-009-0163-5
 - Kagan B. J. et al. (2022). *Neuron* 110, 3952. doi 10.1016/j.neuron.2022.09.001
+- Sinapayen L., Masumori A., Ikegami T. (2017). *PLoS ONE* 12, e0170388. doi 10.1371/journal.pone.0170388
+- Shahaf G., Marom S. (2001). *J. Neurosci.* 21, 8782
+- Wagenaar D. A., Pine J., Potter S. M. (2004). *J. Neurosci. Methods* 138, 27
 - Izhikevich E. M. (2003, 2006, 2007). *IEEE Trans. Neural Netw.* 14, 1569; *Neural Comput.* 18, 245; *Cereb. Cortex* 17, 2443
 
 ## License

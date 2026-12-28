@@ -12,7 +12,7 @@ namespace Experiments
     {
         /// <summary>Every experiment.</summary>
         public static IReadOnlyList<Experiment> All { get; } =
-            PongExperiments.All.Concat(EpilepsyExperiments.All).Concat(AxonExperiments.All).ToArray();
+            PongExperiments.All.Concat(EpilepsyExperiments.All).Concat(AxonExperiments.All).Concat(FigureExperiments.All).ToArray();
 
         public static int Main(string[] args)
         {

@@ -1,0 +1,1679 @@
+# pong-ka-probe 2026-12-20 15:27: Pong: Kagan and avoidance against yoked, with a 5 min open-loop probe before the game and after every 30 min block; STDP 0.01; 16 fresh cultures × 6 h.
+=== probe 2026-12-20 15:27 seeds 401–416 play 360 min block 30 min probe 5 min amplitude 0.01
+probe probe avoid 401 0 hit 0.362 track +0.0018 t 6s
+probe probe kagan 401 0 hit 0.362 track +0.0018 t 6s
+probe probe kagan 409 0 hit 0.319 track -0.0020 t 6s
+probe probe kagan 405 0 hit 0.319 track -0.0037 t 6s
+probe probe kagan 413 0 hit 0.391 track +0.0006 t 6s
+probe probe avoid 413 0 hit 0.391 track +0.0006 t 6s
+probe probe kagan 402 0 hit 0.319 track -0.0074 t 6s
+probe probe avoid 405 0 hit 0.319 track -0.0037 t 6s
+probe probe avoid 409 0 hit 0.319 track -0.0020 t 6s
+probe probe kagan 406 0 hit 0.348 track -0.0050 t 14s
+probe probe kagan 410 0 hit 0.304 track +0.0073 t 25s
+block probe avoid 401 30 hit 0.289 track +0.0031 path +0.192 correct 0.459 pulses/s 1.88 rate 1.26 t 30s
+block probe avoid 405 30 hit 0.328 track -0.0043 path -0.518 correct 0.452 pulses/s 1.91 rate 1.35 t 31s
+block probe avoid 413 30 hit 0.303 track +0.0008 path +0.062 correct 0.441 pulses/s 1.94 rate 1.35 t 32s
+block probe kagan 401 30 hit 0.339 track -0.0021 path +0.209 correct NaN pulses/s 8.56 rate 1.51 t 32s
+block probe avoid 409 30 hit 0.326 track -0.0040 path -0.549 correct 0.438 pulses/s 1.95 rate 1.41 t 32s
+block probe kagan 409 30 hit 0.265 track -0.0032 path -1.202 correct NaN pulses/s 7.61 rate 1.75 t 34s
+block probe kagan 405 30 hit 0.344 track -0.0070 path -1.014 correct NaN pulses/s 8.71 rate 1.69 t 34s
+probe probe avoid 401 30 hit 0.261 track -0.0025 t 35s
+probe probe kagan 414 0 hit 0.275 track +0.0004 t 35s
+block probe kagan 402 30 hit 0.291 track +0.0047 path +0.070 correct NaN pulses/s 7.90 rate 1.69 t 36s
+block probe kagan 413 30 hit 0.310 track +0.0028 path -0.178 correct NaN pulses/s 8.09 rate 1.62 t 36s
+probe probe avoid 405 30 hit 0.261 track -0.0152 t 36s
+probe probe avoid 413 30 hit 0.246 track -0.0044 t 37s
+probe probe kagan 401 30 hit 0.246 track +0.0007 t 37s
+probe probe avoid 409 30 hit 0.275 track -0.0104 t 38s
+probe probe kagan 409 30 hit 0.261 track -0.0086 t 38s
+probe probe kagan 405 30 hit 0.362 track -0.0107 t 39s
+probe probe kagan 402 30 hit 0.275 track +0.0019 t 41s
+probe probe kagan 413 30 hit 0.304 track -0.0019 t 41s
+block probe kagan 406 30 hit 0.382 track -0.0042 path -0.641 correct NaN pulses/s 9.17 rate 1.68 t 45s
+probe probe avoid 402 0 hit 0.319 track -0.0074 t 46s
+probe probe kagan 406 30 hit 0.290 track -0.0148 t 50s
+block probe kagan 410 30 hit 0.380 track +0.0032 path +1.278 correct NaN pulses/s 9.00 rate 1.78 t 59s
+probe probe avoid 406 0 hit 0.348 track -0.0050 t 60s
+block probe avoid 401 60 hit 0.311 track +0.0059 path +0.411 correct 0.440 pulses/s 1.95 rate 1.13 t 64s
+probe probe kagan 410 30 hit 0.362 track +0.0021 t 65s
+block probe kagan 409 60 hit 0.339 track -0.0025 path -1.732 correct NaN pulses/s 8.62 rate 1.64 t 66s
+block probe avoid 405 60 hit 0.382 track -0.0041 path -0.971 correct 0.440 pulses/s 1.95 rate 1.23 t 67s
+block probe kagan 401 60 hit 0.308 track +0.0033 path +0.721 correct NaN pulses/s 8.16 rate 1.37 t 68s
+block probe avoid 413 60 hit 0.328 track +0.0002 path -0.012 correct 0.433 pulses/s 1.97 rate 1.23 t 70s
+probe probe avoid 401 60 hit 0.261 track +0.0052 t 70s
+block probe avoid 409 60 hit 0.352 track -0.0051 path -1.219 correct 0.425 pulses/s 2.00 rate 1.31 t 71s
+block probe kagan 414 30 hit 0.264 track -0.0033 path -0.428 correct NaN pulses/s 7.50 rate 1.63 t 71s
+probe probe kagan 409 60 hit 0.304 track +0.0003 t 72s
+block probe kagan 405 60 hit 0.276 track -0.0033 path -2.049 correct NaN pulses/s 7.66 rate 1.58 t 73s
+probe probe avoid 405 60 hit 0.275 track -0.0028 t 73s
+probe probe avoid 410 0 hit 0.304 track +0.0073 t 74s
+probe probe kagan 401 60 hit 0.304 track +0.0100 t 75s
+probe probe avoid 413 60 hit 0.261 track +0.0015 t 77s
+probe probe avoid 409 60 hit 0.319 track -0.0096 t 77s
+probe probe kagan 414 30 hit 0.261 track -0.0141 t 80s
+probe probe kagan 405 60 hit 0.275 track -0.0123 t 83s
+block probe kagan 402 60 hit 0.289 track +0.0003 path +0.344 correct NaN pulses/s 7.92 rate 1.65 t 84s
+block probe kagan 413 60 hit 0.317 track +0.0031 path -0.564 correct NaN pulses/s 8.27 rate 1.61 t 85s
+block probe avoid 402 30 hit 0.298 track +0.0018 path -0.002 correct 0.441 pulses/s 1.94 rate 1.38 t 101s
+probe probe kagan 411 0 hit 0.275 track -0.0019 t 105s
+probe probe kagan 407 0 hit 0.304 track +0.0013 t 105s
+probe probe kagan 403 0 hit 0.348 track -0.0002 t 105s
+probe probe kagan 402 60 hit 0.348 track -0.0022 t 105s
+probe probe avoid 403 0 hit 0.348 track -0.0002 t 106s
+probe probe avoid 411 0 hit 0.275 track -0.0019 t 106s
+probe probe kagan 404 0 hit 0.377 track +0.0067 t 106s
+probe probe avoid 407 0 hit 0.304 track +0.0013 t 107s
+probe probe kagan 413 60 hit 0.333 track +0.0068 t 107s
+probe probe avoid 404 0 hit 0.377 track +0.0067 t 107s
+probe probe avoid 414 0 hit 0.275 track +0.0004 t 108s
+probe probe avoid 412 0 hit 0.304 track -0.0039 t 108s
+probe probe kagan 415 0 hit 0.290 track -0.0002 t 108s
+probe probe kagan 412 0 hit 0.304 track -0.0039 t 109s
+probe probe avoid 416 0 hit 0.275 track -0.0027 t 109s
+probe probe kagan 408 0 hit 0.362 track +0.0041 t 109s
+probe probe kagan 416 0 hit 0.275 track -0.0027 t 110s
+probe probe avoid 408 0 hit 0.362 track +0.0041 t 110s
+probe probe avoid 415 0 hit 0.290 track -0.0002 t 111s
+probe probe avoid 402 30 hit 0.290 track -0.0026 t 112s
+block probe kagan 406 60 hit 0.328 track -0.0032 path -0.663 correct NaN pulses/s 8.34 rate 1.61 t 112s
+probe probe kagan 406 60 hit 0.304 track -0.0019 t 125s
+block probe avoid 406 30 hit 0.298 track -0.0049 path -0.453 correct 0.428 pulses/s 1.99 rate 1.36 t 128s
+probe probe avoid 406 30 hit 0.319 track -0.0146 t 138s
+block probe avoid 401 90 hit 0.282 track +0.0073 path +0.597 correct 0.466 pulses/s 1.86 rate 1.07 t 142s
+block probe avoid 405 90 hit 0.329 track -0.0060 path -1.167 correct 0.423 pulses/s 2.01 rate 1.23 t 148s
+block probe kagan 410 60 hit 0.303 track +0.0060 path +2.034 correct NaN pulses/s 7.98 rate 1.64 t 149s
+probe probe avoid 401 90 hit 0.261 track +0.0016 t 152s
+block probe avoid 413 90 hit 0.331 track +0.0025 path -0.177 correct 0.425 pulses/s 2.00 rate 1.22 t 154s
+block probe kagan 409 90 hit 0.255 track -0.0059 path -1.906 correct NaN pulses/s 7.40 rate 1.65 t 154s
+block probe avoid 409 90 hit 0.300 track -0.0062 path -1.398 correct 0.410 pulses/s 2.06 rate 1.31 t 155s
+block probe kagan 401 90 hit 0.298 track +0.0149 path +1.461 correct NaN pulses/s 8.03 rate 1.37 t 157s
+block probe avoid 411 30 hit 0.322 track +0.0023 path +0.107 correct 0.426 pulses/s 2.00 rate 1.27 t 158s
+probe probe kagan 410 60 hit 0.290 track +0.0157 t 159s
+probe probe avoid 405 90 hit 0.333 track -0.0080 t 159s
+block probe avoid 410 30 hit 0.291 track +0.0024 path +0.540 correct 0.472 pulses/s 1.84 rate 1.43 t 159s
+block probe kagan 414 60 hit 0.272 track -0.0024 path -1.500 correct NaN pulses/s 7.69 rate 1.54 t 164s
+probe probe avoid 413 90 hit 0.319 track +0.0005 t 166s
+block probe avoid 402 60 hit 0.328 track -0.0009 path +0.115 correct 0.420 pulses/s 2.02 rate 1.25 t 167s
+probe probe avoid 409 90 hit 0.246 track -0.0212 t 167s
+probe probe kagan 409 90 hit 0.290 track -0.0129 t 168s
+probe probe avoid 410 30 hit 0.304 track -0.0063 t 169s
+probe probe kagan 401 90 hit 0.275 track +0.0173 t 170s
+block probe avoid 403 30 hit 0.292 track -0.0026 path +0.063 correct 0.461 pulses/s 1.88 rate 1.37 t 170s
+block probe avoid 407 30 hit 0.329 track -0.0008 path -0.084 correct 0.426 pulses/s 2.00 rate 1.23 t 170s
+probe probe avoid 411 30 hit 0.246 track -0.0007 t 171s
+block probe avoid 414 30 hit 0.336 track -0.0027 path -0.416 correct 0.448 pulses/s 1.92 rate 1.42 t 172s
+block probe avoid 415 30 hit 0.326 track +0.0047 path +0.364 correct 0.465 pulses/s 1.86 rate 1.43 t 173s
+block probe avoid 404 30 hit 0.304 track -0.0026 path -0.176 correct 0.433 pulses/s 1.97 rate 1.30 t 174s
+block probe avoid 408 30 hit 0.308 track +0.0034 path -0.072 correct 0.428 pulses/s 1.99 rate 1.36 t 174s
+block probe kagan 405 90 hit 0.321 track -0.0032 path -1.899 correct NaN pulses/s 8.27 rate 1.61 t 175s
+block probe kagan 404 30 hit 0.302 track -0.0046 path -0.259 correct NaN pulses/s 8.09 rate 1.54 t 176s
+probe probe kagan 414 60 hit 0.391 track -0.0201 t 177s
+probe probe avoid 402 60 hit 0.304 track -0.0043 t 177s
+block probe kagan 407 30 hit 0.340 track -0.0032 path -0.172 correct NaN pulses/s 8.61 rate 1.42 t 178s
+block probe avoid 416 30 hit 0.332 track +0.0019 path -0.286 correct 0.437 pulses/s 1.96 rate 1.33 t 178s
+block probe kagan 411 30 hit 0.278 track -0.0032 path +0.090 correct NaN pulses/s 7.72 rate 1.51 t 178s
+probe probe avoid 407 30 hit 0.362 track -0.0098 t 179s
+block probe kagan 403 30 hit 0.320 track -0.0023 path -0.072 correct NaN pulses/s 8.32 rate 1.66 t 180s
+block probe avoid 412 30 hit 0.365 track -0.0016 path -0.631 correct 0.445 pulses/s 1.93 rate 1.48 t 181s
+probe probe avoid 403 30 hit 0.290 track -0.0029 t 182s
+probe probe avoid 404 30 hit 0.290 track +0.0014 t 182s
+block probe kagan 402 90 hit 0.267 track +0.0090 path +0.257 correct NaN pulses/s 7.52 rate 1.65 t 183s
+probe probe avoid 408 30 hit 0.275 track +0.0123 t 184s
+probe probe kagan 404 30 hit 0.348 track +0.0009 t 184s
+probe probe avoid 415 30 hit 0.319 track +0.0065 t 184s
+probe probe avoid 414 30 hit 0.246 track -0.0029 t 186s
+probe probe kagan 407 30 hit 0.348 track -0.0061 t 186s
+probe probe kagan 411 30 hit 0.290 track -0.0074 t 186s
+probe probe kagan 405 90 hit 0.275 track -0.0111 t 187s
+probe probe kagan 403 30 hit 0.261 track -0.0053 t 188s
+probe probe avoid 416 30 hit 0.275 track -0.0171 t 190s
+block probe kagan 412 30 hit 0.333 track -0.0053 path -1.886 correct NaN pulses/s 8.49 rate 1.85 t 191s
+probe probe avoid 412 30 hit 0.319 track -0.0029 t 191s
+block probe kagan 408 30 hit 0.393 track +0.0014 path +0.040 correct NaN pulses/s 9.28 rate 1.65 t 193s
+block probe kagan 415 30 hit 0.286 track +0.0033 path +0.358 correct NaN pulses/s 7.84 rate 1.70 t 194s
+block probe kagan 413 90 hit 0.290 track +0.0095 path -0.523 correct NaN pulses/s 7.83 rate 1.64 t 196s
+probe probe kagan 402 90 hit 0.333 track -0.0141 t 196s
+block probe kagan 416 30 hit 0.311 track -0.0028 path -0.493 correct NaN pulses/s 8.22 rate 1.75 t 199s
+block probe avoid 406 60 hit 0.361 track -0.0066 path -0.990 correct 0.445 pulses/s 1.93 rate 1.23 t 199s
+probe probe kagan 412 30 hit 0.304 track -0.0028 t 201s
+block probe kagan 406 90 hit 0.308 track -0.0021 path -0.802 correct NaN pulses/s 8.16 rate 1.62 t 204s
+probe probe kagan 408 30 hit 0.261 track +0.0149 t 204s
+probe probe kagan 415 30 hit 0.290 track +0.0090 t 206s
+probe probe kagan 416 30 hit 0.304 track -0.0137 t 208s
+probe probe kagan 413 90 hit 0.333 track -0.0124 t 209s
+probe probe avoid 406 60 hit 0.362 track -0.0092 t 212s
+probe probe kagan 406 90 hit 0.261 track -0.0161 t 212s
+block probe avoid 411 60 hit 0.293 track -0.0008 path +0.117 correct 0.413 pulses/s 2.05 rate 1.13 t 221s
+block probe avoid 410 60 hit 0.350 track -0.0002 path +0.688 correct 0.453 pulses/s 1.90 rate 1.25 t 223s
+block probe avoid 401 120 hit 0.287 track +0.0093 path +0.740 correct 0.465 pulses/s 1.86 rate 1.04 t 225s
+probe probe avoid 411 60 hit 0.362 track -0.0067 t 229s
+block probe avoid 405 120 hit 0.346 track -0.0059 path -1.254 correct 0.427 pulses/s 2.00 rate 1.27 t 230s
+block probe avoid 413 120 hit 0.296 track +0.0054 path -0.122 correct 0.450 pulses/s 1.91 rate 1.25 t 232s
+probe probe avoid 410 60 hit 0.319 track +0.0144 t 232s
+probe probe avoid 401 120 hit 0.290 track +0.0138 t 235s
+block probe avoid 403 60 hit 0.334 track -0.0022 path -0.091 correct 0.444 pulses/s 1.93 rate 1.21 t 236s
+block probe avoid 408 60 hit 0.384 track +0.0107 path +0.162 correct 0.437 pulses/s 1.96 rate 1.17 t 237s
+block probe avoid 402 90 hit 0.304 track -0.0012 path +0.276 correct 0.441 pulses/s 1.95 rate 1.21 t 238s
+block probe avoid 409 120 hit 0.334 track -0.0023 path -1.486 correct 0.418 pulses/s 2.03 rate 1.34 t 239s
+block probe avoid 407 60 hit 0.293 track -0.0028 path -0.143 correct 0.429 pulses/s 1.99 rate 1.12 t 239s
+block probe kagan 409 120 hit 0.316 track -0.0011 path -1.922 correct NaN pulses/s 8.26 rate 1.65 t 240s
+block probe kagan 407 60 hit 0.357 track -0.0015 path -0.184 correct NaN pulses/s 8.72 rate 1.35 t 240s
+block probe kagan 404 60 hit 0.293 track -0.0039 path -0.943 correct NaN pulses/s 7.92 rate 1.47 t 241s
+block probe avoid 404 60 hit 0.303 track -0.0022 path -0.322 correct 0.429 pulses/s 1.99 rate 1.19 t 241s
+block probe avoid 414 60 hit 0.341 track -0.0014 path -0.791 correct 0.414 pulses/s 2.05 rate 1.24 t 242s
+block probe kagan 410 90 hit 0.293 track +0.0038 path +1.878 correct NaN pulses/s 7.88 rate 1.66 t 244s
+block probe kagan 401 120 hit 0.364 track +0.0163 path +2.338 correct NaN pulses/s 8.86 rate 1.46 t 245s
+block probe avoid 415 60 hit 0.359 track +0.0053 path +0.758 correct 0.479 pulses/s 1.82 rate 1.27 t 245s
+probe probe avoid 413 120 hit 0.319 track +0.0137 t 245s
+probe probe avoid 405 120 hit 0.275 track -0.0065 t 246s
+probe probe avoid 408 60 hit 0.290 track +0.0164 t 246s
+probe probe avoid 403 60 hit 0.275 track -0.0042 t 247s
+probe probe avoid 407 60 hit 0.246 track -0.0016 t 247s
+probe probe kagan 407 60 hit 0.261 track -0.0068 t 249s
+probe probe kagan 404 60 hit 0.304 track -0.0090 t 249s
+block probe kagan 414 90 hit 0.268 track -0.0013 path -2.276 correct NaN pulses/s 7.63 rate 1.67 t 249s
+probe probe avoid 409 120 hit 0.304 track -0.0138 t 250s
+probe probe avoid 402 90 hit 0.348 track -0.0059 t 251s
+probe probe kagan 409 120 hit 0.333 track -0.0172 t 252s
+probe probe avoid 414 60 hit 0.261 track -0.0095 t 253s
+block probe kagan 403 60 hit 0.274 track -0.0057 path -1.040 correct NaN pulses/s 7.73 rate 1.58 t 253s
+block probe avoid 412 60 hit 0.331 track -0.0081 path -1.767 correct 0.418 pulses/s 2.03 rate 1.29 t 253s
+probe probe avoid 404 60 hit 0.304 track -0.0080 t 254s
+block probe avoid 416 60 hit 0.307 track +0.0004 path -0.623 correct 0.439 pulses/s 1.95 rate 1.28 t 254s
+probe probe kagan 401 120 hit 0.348 track +0.0292 t 254s
+probe probe kagan 410 90 hit 0.275 track +0.0199 t 256s
+probe probe avoid 415 60 hit 0.420 track +0.0079 t 257s
+block probe kagan 411 60 hit 0.286 track -0.0044 path -0.041 correct NaN pulses/s 7.81 rate 1.41 t 257s
+probe probe avoid 412 60 hit 0.348 track -0.0128 t 261s
+probe probe kagan 414 90 hit 0.348 track -0.0111 t 263s
+probe probe avoid 416 60 hit 0.319 track -0.0027 t 264s
+probe probe kagan 411 60 hit 0.319 track -0.0027 t 265s
+block probe kagan 405 120 hit 0.276 track -0.0023 path -1.590 correct NaN pulses/s 7.64 rate 1.60 t 265s
+probe probe kagan 403 60 hit 0.290 track -0.0212 t 266s
+block probe kagan 408 60 hit 0.324 track +0.0048 path +0.447 correct NaN pulses/s 8.40 rate 1.47 t 266s
+block probe avoid 406 90 hit 0.336 track -0.0081 path -1.243 correct 0.433 pulses/s 1.97 rate 1.19 t 268s
+probe probe kagan 408 60 hit 0.290 track +0.0264 t 275s
+block probe kagan 415 60 hit 0.296 track +0.0034 path +0.806 correct NaN pulses/s 7.91 rate 1.60 t 275s
+block probe kagan 412 60 hit 0.342 track +0.0075 path -2.056 correct NaN pulses/s 8.59 rate 1.74 t 276s
+block probe avoid 411 90 hit 0.300 track -0.0055 path +0.098 correct 0.409 pulses/s 2.07 rate 1.07 t 279s
+probe probe kagan 405 120 hit 0.333 track -0.0004 t 279s
+probe probe avoid 406 90 hit 0.304 track -0.0110 t 279s
+block probe kagan 402 120 hit 0.359 track +0.0097 path +0.404 correct NaN pulses/s 8.95 rate 1.67 t 281s
+probe probe kagan 415 60 hit 0.275 track +0.0128 t 287s
+probe probe avoid 411 90 hit 0.261 track -0.0099 t 293s
+block probe avoid 410 90 hit 0.396 track +0.0117 path +1.070 correct 0.431 pulses/s 1.98 rate 1.15 t 295s
+probe probe kagan 412 60 hit 0.290 track -0.0186 t 296s
+block probe kagan 416 60 hit 0.358 track -0.0010 path -0.498 correct NaN pulses/s 8.83 rate 1.64 t 297s
+block probe kagan 406 120 hit 0.316 track -0.0104 path -1.014 correct NaN pulses/s 8.21 rate 1.64 t 310s
+probe probe kagan 402 120 hit 0.304 track -0.0104 t 313s
+block probe kagan 413 120 hit 0.304 track +0.0078 path -0.441 correct NaN pulses/s 8.00 rate 1.66 t 328s
+probe probe avoid 410 90 hit 0.319 track +0.0164 t 329s
+probe probe kagan 416 60 hit 0.275 track -0.0051 t 332s
+block probe avoid 401 150 hit 0.339 track +0.0104 path +0.944 correct 0.451 pulses/s 1.91 rate 1.05 t 333s
+block probe avoid 407 90 hit 0.298 track -0.0026 path -0.139 correct 0.418 pulses/s 2.03 rate 1.06 t 334s
+block probe avoid 408 90 hit 0.323 track +0.0230 path +0.778 correct 0.406 pulses/s 2.08 rate 1.16 t 342s
+block probe avoid 403 90 hit 0.346 track -0.0051 path -0.433 correct 0.421 pulses/s 2.02 rate 1.21 t 342s
+probe probe kagan 406 120 hit 0.232 track -0.0109 t 344s
+block probe avoid 402 120 hit 0.322 track -0.0042 path +0.284 correct 0.440 pulses/s 1.95 rate 1.22 t 360s
+probe probe kagan 413 120 hit 0.362 track -0.0043 t 361s
+probe probe avoid 401 150 hit 0.290 track +0.0165 t 361s
+probe probe avoid 407 90 hit 0.246 track -0.0013 t 362s
+block probe avoid 405 150 hit 0.305 track -0.0079 path -1.226 correct 0.404 pulses/s 2.09 rate 1.30 t 367s
+probe probe avoid 408 90 hit 0.319 track +0.0251 t 371s
+probe probe avoid 403 90 hit 0.261 track -0.0055 t 373s
+block probe avoid 414 90 hit 0.400 track +0.0033 path -1.098 correct 0.416 pulses/s 2.04 rate 1.24 t 374s
+block probe kagan 404 90 hit 0.320 track -0.0073 path -1.306 correct NaN pulses/s 8.26 rate 1.52 t 378s
+block probe kagan 407 90 hit 0.296 track -0.0062 path +0.021 correct NaN pulses/s 7.87 rate 1.34 t 379s
+block probe avoid 413 150 hit 0.312 track +0.0087 path +0.091 correct 0.454 pulses/s 1.90 rate 1.30 t 381s
+block probe avoid 404 90 hit 0.307 track -0.0013 path -0.485 correct 0.435 pulses/s 1.97 rate 1.18 t 381s
+block probe avoid 409 150 hit 0.297 track -0.0052 path -1.553 correct 0.409 pulses/s 2.06 rate 1.37 t 382s
+probe probe avoid 402 120 hit 0.261 track -0.0084 t 389s
+block probe avoid 415 90 hit 0.386 track +0.0088 path +0.925 correct 0.454 pulses/s 1.90 rate 1.22 t 389s
+probe probe avoid 405 150 hit 0.275 track -0.0090 t 400s
+probe probe avoid 414 90 hit 0.319 track -0.0028 t 407s
+block probe kagan 409 150 hit 0.311 track -0.0076 path -1.889 correct NaN pulses/s 8.15 rate 1.65 t 407s
+probe probe kagan 407 90 hit 0.261 track -0.0071 t 409s
+block probe avoid 416 90 hit 0.326 track +0.0004 path -0.695 correct 0.425 pulses/s 2.00 rate 1.23 t 411s
+probe probe kagan 404 90 hit 0.319 track -0.0065 t 411s
+block probe avoid 412 90 hit 0.389 track +0.0036 path -1.850 correct 0.429 pulses/s 1.99 rate 1.32 t 411s
+probe probe avoid 404 90 hit 0.319 track +0.0009 t 412s
+block probe kagan 401 150 hit 0.326 track +0.0159 path +3.387 correct NaN pulses/s 8.28 rate 1.57 t 412s
+probe probe avoid 413 150 hit 0.290 track -0.0139 t 414s
+probe probe avoid 409 150 hit 0.275 track -0.0262 t 415s
+block probe kagan 410 120 hit 0.283 track +0.0045 path +1.670 correct NaN pulses/s 7.76 rate 1.65 t 419s
+probe probe avoid 415 90 hit 0.304 track +0.0063 t 423s
+block probe kagan 411 90 hit 0.339 track -0.0063 path -0.920 correct NaN pulses/s 8.53 rate 1.48 t 435s
+probe probe kagan 409 150 hit 0.275 track -0.0275 t 442s
+probe probe avoid 416 90 hit 0.304 track +0.0091 t 444s
+probe probe avoid 412 90 hit 0.304 track +0.0004 t 446s
+probe probe kagan 401 150 hit 0.290 track +0.0295 t 448s
+block probe kagan 403 90 hit 0.308 track -0.0088 path -1.991 correct NaN pulses/s 8.18 rate 1.67 t 449s
+block probe kagan 414 120 hit 0.313 track -0.0067 path -2.519 correct NaN pulses/s 8.23 rate 1.72 t 451s
+probe probe kagan 410 120 hit 0.290 track +0.0100 t 458s
+block probe avoid 406 120 hit 0.302 track -0.0061 path -1.395 correct 0.428 pulses/s 1.99 rate 1.24 t 466s
+block probe avoid 411 120 hit 0.327 track -0.0036 path -0.003 correct 0.407 pulses/s 2.07 rate 1.06 t 470s
+probe probe kagan 411 90 hit 0.290 track -0.0067 t 471s
+block probe kagan 408 90 hit 0.302 track +0.0058 path +1.412 correct NaN pulses/s 8.10 rate 1.55 t 472s
+probe probe kagan 403 90 hit 0.275 track -0.0370 t 488s
+probe probe kagan 414 120 hit 0.290 track -0.0260 t 491s
+block probe kagan 405 150 hit 0.403 track -0.0007 path -1.458 correct NaN pulses/s 9.49 rate 1.61 t 500s
+probe probe avoid 406 120 hit 0.304 track -0.0079 t 502s
+probe probe avoid 411 120 hit 0.275 track -0.0182 t 502s
+probe probe kagan 408 90 hit 0.290 track +0.0314 t 511s
+block probe kagan 415 90 hit 0.351 track +0.0183 path +1.069 correct NaN pulses/s 8.70 rate 1.65 t 524s
+block probe avoid 410 120 hit 0.303 track +0.0150 path +1.345 correct 0.449 pulses/s 1.92 rate 1.21 t 530s
+probe probe kagan 405 150 hit 0.261 track -0.0178 t 552s
+block probe kagan 412 90 hit 0.303 track +0.0158 path -1.556 correct NaN pulses/s 8.04 rate 1.75 t 557s
+block probe avoid 407 120 hit 0.354 track -0.0060 path -0.096 correct 0.413 pulses/s 2.05 rate 1.03 t 558s
+block probe avoid 401 180 hit 0.347 track +0.0129 path +1.150 correct 0.450 pulses/s 1.91 rate 1.05 t 560s
+block probe kagan 402 150 hit 0.292 track +0.0118 path +0.446 correct NaN pulses/s 7.87 rate 1.66 t 567s
+probe probe kagan 415 90 hit 0.261 track +0.0267 t 576s
+probe probe avoid 410 120 hit 0.290 track +0.0169 t 579s
+block probe kagan 416 90 hit 0.330 track -0.0069 path -0.608 correct NaN pulses/s 8.30 rate 1.62 t 589s
+block probe avoid 408 120 hit 0.340 track +0.0254 path +1.805 correct 0.421 pulses/s 2.02 rate 1.18 t 592s
+block probe avoid 403 120 hit 0.352 track -0.0076 path -0.997 correct 0.392 pulses/s 2.13 rate 1.22 t 599s
+probe probe avoid 407 120 hit 0.319 track -0.0072 t 602s
+probe probe avoid 401 180 hit 0.319 track +0.0121 t 603s
+probe probe kagan 412 90 hit 0.290 track +0.0094 t 611s
+block probe kagan 406 150 hit 0.331 track -0.0093 path -1.112 correct NaN pulses/s 8.43 rate 1.64 t 611s
+probe probe kagan 402 150 hit 0.304 track +0.0057 t 617s
+block probe avoid 402 150 hit 0.324 track -0.0079 path +0.207 correct 0.442 pulses/s 1.94 rate 1.27 t 629s
+block probe kagan 413 150 hit 0.298 track +0.0108 path -0.461 correct NaN pulses/s 7.99 rate 1.64 t 632s
+probe probe avoid 408 120 hit 0.377 track +0.0221 t 634s
+probe probe kagan 416 90 hit 0.304 track +0.0057 t 635s
+probe probe avoid 403 120 hit 0.290 track -0.0138 t 642s
+block probe avoid 404 120 hit 0.311 track -0.0017 path -0.387 correct 0.432 pulses/s 1.98 rate 1.21 t 652s
+block probe avoid 405 180 hit 0.371 track -0.0017 path -1.149 correct 0.415 pulses/s 2.04 rate 1.35 t 655s
+block probe avoid 414 120 hit 0.295 track +0.0082 path -1.002 correct 0.469 pulses/s 1.85 rate 1.31 t 656s
+probe probe kagan 406 150 hit 0.275 track -0.0099 t 657s
+block probe kagan 407 120 hit 0.300 track -0.0041 path +0.255 correct NaN pulses/s 8.00 rate 1.39 t 668s
+block probe avoid 415 120 hit 0.345 track +0.0059 path +0.929 correct 0.475 pulses/s 1.83 rate 1.25 t 669s
+probe probe avoid 402 150 hit 0.362 track -0.0207 t 671s
+block probe avoid 413 180 hit 0.328 track +0.0089 path +0.226 correct 0.464 pulses/s 1.86 rate 1.35 t 674s
+probe probe kagan 413 150 hit 0.304 track -0.0156 t 677s
+block probe avoid 409 180 hit 0.331 track -0.0081 path -1.611 correct 0.419 pulses/s 2.03 rate 1.39 t 679s
+probe probe avoid 404 120 hit 0.261 track -0.0029 t 696s
+block probe kagan 404 120 hit 0.300 track -0.0104 path -1.325 correct NaN pulses/s 8.05 rate 1.59 t 696s
+probe probe avoid 405 180 hit 0.319 track -0.0143 t 702s
+block probe avoid 416 120 hit 0.288 track -0.0022 path -0.673 correct 0.444 pulses/s 1.93 rate 1.29 t 702s
+probe probe avoid 414 120 hit 0.275 track -0.0132 t 703s
+probe probe kagan 407 120 hit 0.333 track -0.0079 t 713s
+block probe avoid 412 120 hit 0.367 track +0.0072 path -1.650 correct 0.395 pulses/s 2.12 rate 1.35 t 716s
+probe probe avoid 415 120 hit 0.275 track +0.0088 t 717s
+probe probe avoid 413 180 hit 0.319 track -0.0097 t 724s
+probe probe avoid 409 180 hit 0.304 track -0.0259 t 728s
+block probe kagan 409 180 hit 0.320 track -0.0015 path -1.873 correct NaN pulses/s 8.28 rate 1.65 t 742s
+probe probe kagan 404 120 hit 0.319 track -0.0209 t 744s
+block probe kagan 401 180 hit 0.311 track +0.0131 path +4.033 correct NaN pulses/s 8.12 rate 1.64 t 748s
+probe probe avoid 416 120 hit 0.304 track +0.0116 t 748s
+block probe avoid 411 150 hit 0.306 track -0.0073 path -0.223 correct 0.390 pulses/s 2.15 rate 1.09 t 750s
+block probe kagan 411 120 hit 0.364 track -0.0066 path -1.394 correct NaN pulses/s 8.96 rate 1.53 t 762s
+probe probe avoid 412 120 hit 0.362 track -0.0223 t 763s
+block probe kagan 410 150 hit 0.338 track +0.0046 path +1.584 correct NaN pulses/s 8.57 rate 1.64 t 765s
+block probe avoid 406 150 hit 0.266 track -0.0080 path -1.477 correct 0.428 pulses/s 1.99 rate 1.28 t 775s
+probe probe kagan 409 180 hit 0.275 track -0.0267 t 788s
+probe probe avoid 411 150 hit 0.333 track -0.0102 t 790s
+probe probe kagan 401 180 hit 0.319 track +0.0281 t 794s
+block probe kagan 403 120 hit 0.311 track -0.0115 path -2.141 correct NaN pulses/s 8.18 rate 1.70 t 802s
+probe probe kagan 411 120 hit 0.391 track -0.0205 t 805s
+block probe kagan 414 150 hit 0.291 track -0.0057 path -2.453 correct NaN pulses/s 7.88 rate 1.72 t 810s
+probe probe kagan 410 150 hit 0.275 track +0.0282 t 811s
+probe probe avoid 406 150 hit 0.275 track -0.0046 t 819s
+block probe kagan 408 120 hit 0.334 track +0.0087 path +1.995 correct NaN pulses/s 8.43 rate 1.68 t 824s
+block probe avoid 407 150 hit 0.287 track -0.0031 path -0.054 correct 0.413 pulses/s 2.05 rate 1.03 t 831s
+block probe avoid 401 210 hit 0.360 track +0.0136 path +1.341 correct 0.461 pulses/s 1.87 rate 1.07 t 835s
+block probe avoid 410 150 hit 0.318 track +0.0140 path +1.428 correct 0.459 pulses/s 1.88 rate 1.25 t 837s
+probe probe kagan 403 120 hit 0.319 track -0.0352 t 850s
+block probe kagan 405 180 hit 0.325 track +0.0002 path -1.287 correct NaN pulses/s 8.37 rate 1.61 t 856s
+probe probe kagan 414 150 hit 0.348 track -0.0226 t 859s
+probe probe avoid 407 150 hit 0.333 track -0.0031 t 871s
+probe probe kagan 408 120 hit 0.319 track +0.0281 t 871s
+probe probe avoid 401 210 hit 0.362 track +0.0155 t 875s
+block probe kagan 415 120 hit 0.363 track +0.0236 path +1.250 correct NaN pulses/s 8.93 rate 1.62 t 877s
+probe probe avoid 410 150 hit 0.275 track +0.0203 t 880s
+block probe avoid 408 150 hit 0.324 track +0.0158 path +3.429 correct 0.468 pulses/s 1.85 rate 1.31 t 893s
+block probe avoid 403 150 hit 0.317 track -0.0116 path -1.238 correct 0.374 pulses/s 2.21 rate 1.26 t 897s
+probe probe kagan 405 180 hit 0.275 track -0.0168 t 902s
+block probe kagan 402 180 hit 0.326 track +0.0135 path +0.457 correct NaN pulses/s 8.32 rate 1.65 t 925s
+probe probe kagan 415 120 hit 0.290 track +0.0361 t 925s
+block probe kagan 412 120 hit 0.367 track +0.0096 path -1.321 correct NaN pulses/s 8.97 rate 1.76 t 930s
+block probe kagan 416 120 hit 0.290 track -0.0133 path -0.595 correct NaN pulses/s 7.78 rate 1.63 t 938s
+block probe avoid 402 180 hit 0.313 track -0.0075 path +0.176 correct 0.449 pulses/s 1.92 rate 1.32 t 940s
+probe probe avoid 408 150 hit 0.304 track +0.0026 t 942s
+probe probe avoid 403 150 hit 0.304 track -0.0144 t 946s
+block probe avoid 404 150 hit 0.328 track -0.0052 path -0.203 correct 0.425 pulses/s 2.00 rate 1.26 t 956s
+block probe kagan 406 180 hit 0.340 track -0.0077 path -1.160 correct NaN pulses/s 8.53 rate 1.65 t 964s
+probe probe kagan 402 180 hit 0.261 track +0.0124 t 971s
+block probe avoid 415 150 hit 0.400 track +0.0142 path +1.007 correct 0.447 pulses/s 1.92 rate 1.26 t 973s
+block probe avoid 405 210 hit 0.340 track -0.0026 path -1.023 correct 0.419 pulses/s 2.03 rate 1.37 t 976s
+probe probe kagan 412 120 hit 0.348 track -0.0245 t 978s
+block probe avoid 414 150 hit 0.407 track +0.0088 path -0.956 correct 0.471 pulses/s 1.84 rate 1.42 t 4238s
+probe probe kagan 416 120 hit 0.319 track +0.0050 t 4241s
+probe probe avoid 402 180 hit 0.319 track +0.0011 t 4242s
+block probe kagan 413 180 hit 0.335 track +0.0057 path -0.445 correct NaN pulses/s 8.62 rate 1.65 t 4243s
+block probe kagan 407 150 hit 0.268 track -0.0020 path +0.374 correct NaN pulses/s 7.45 rate 1.46 t 4251s
+block probe avoid 413 210 hit 0.322 track +0.0079 path +0.190 correct 0.439 pulses/s 1.95 rate 1.39 t 4263s
+probe probe avoid 404 150 hit 0.304 track -0.0122 t 4268s
+block probe avoid 409 210 hit 0.343 track -0.0067 path -1.666 correct 0.411 pulses/s 2.06 rate 1.40 t 4276s
+block probe avoid 416 150 hit 0.366 track -0.0082 path -0.691 correct 0.428 pulses/s 1.99 rate 1.29 t 4283s
+probe probe kagan 406 180 hit 0.304 track -0.0123 t 4284s
+probe probe avoid 415 150 hit 0.304 track +0.0242 t 4293s
+probe probe avoid 405 210 hit 0.261 track -0.0088 t 4297s
+probe probe avoid 414 150 hit 0.304 track -0.0084 t 4303s
+block probe avoid 411 180 hit 0.304 track -0.0070 path -0.349 correct 0.408 pulses/s 2.07 rate 1.09 t 4303s
+probe probe kagan 413 180 hit 0.333 track -0.0150 t 4308s
+probe probe kagan 407 150 hit 0.319 track -0.0013 t 4311s
+block probe avoid 412 150 hit 0.372 track +0.0042 path -1.537 correct 0.374 pulses/s 2.21 rate 1.39 t 4313s
+block probe kagan 404 150 hit 0.297 track -0.0106 path -1.372 correct NaN pulses/s 7.83 rate 1.58 t 4315s
+probe probe avoid 413 210 hit 0.319 track -0.0062 t 4322s
+probe probe avoid 409 210 hit 0.319 track -0.0220 t 4328s
+probe probe avoid 416 150 hit 0.261 track -0.0040 t 4331s
+probe probe avoid 411 180 hit 0.377 track +0.0044 t 4345s
+block probe kagan 409 210 hit 0.280 track -0.0059 path -1.836 correct NaN pulses/s 7.67 rate 1.64 t 4362s
+probe probe avoid 412 150 hit 0.333 track +0.0121 t 4363s
+probe probe kagan 404 150 hit 0.290 track -0.0151 t 4363s
+block probe avoid 406 180 hit 0.315 track -0.0100 path -1.471 correct 0.432 pulses/s 1.98 rate 1.32 t 4365s
+block probe kagan 401 210 hit 0.321 track +0.0144 path +4.013 correct NaN pulses/s 8.24 rate 1.66 t 4373s
+block probe kagan 411 150 hit 0.299 track -0.0085 path -1.172 correct NaN pulses/s 7.96 rate 1.55 t 4374s
+block probe avoid 407 180 hit 0.301 track -0.0048 path -0.104 correct 0.409 pulses/s 2.07 rate 1.05 t 4384s
+block probe avoid 401 240 hit 0.320 track +0.0142 path +1.508 correct 0.455 pulses/s 1.90 rate 1.09 t 4392s
+block probe kagan 410 180 hit 0.335 track +0.0049 path +1.504 correct NaN pulses/s 8.47 rate 1.66 t 4397s
+probe probe kagan 409 210 hit 0.261 track -0.0236 t 4411s
+probe probe avoid 406 180 hit 0.290 track -0.0153 t 4414s
+probe probe kagan 411 150 hit 0.290 track -0.0210 t 4422s
+block probe avoid 410 180 hit 0.313 track +0.0139 path +1.483 correct 0.431 pulses/s 1.98 rate 1.27 t 4422s
+probe probe kagan 401 210 hit 0.275 track +0.0239 t 4422s
+probe probe avoid 407 180 hit 0.319 track -0.0056 t 4424s
+probe probe avoid 401 240 hit 0.275 track +0.0158 t 4433s
+block probe kagan 403 150 hit 0.327 track -0.0144 path -2.021 correct NaN pulses/s 8.35 rate 1.72 t 4441s
+probe probe kagan 410 180 hit 0.333 track +0.0245 t 4443s
+block probe kagan 414 180 hit 0.339 track -0.0074 path -2.382 correct NaN pulses/s 8.51 rate 1.69 t 4447s
+block probe kagan 408 150 hit 0.272 track +0.0062 path +1.898 correct NaN pulses/s 7.58 rate 1.74 t 4463s
+probe probe avoid 410 180 hit 0.275 track +0.0185 t 4466s
+block probe kagan 405 210 hit 0.261 track +0.0016 path -1.132 correct NaN pulses/s 7.39 rate 1.60 t 4481s
+block probe avoid 403 180 hit 0.326 track -0.0106 path -1.286 correct 0.388 pulses/s 2.15 rate 1.30 t 4484s
+probe probe kagan 403 150 hit 0.319 track -0.0377 t 4489s
+probe probe kagan 414 180 hit 0.319 track -0.0194 t 4496s
+block probe avoid 408 180 hit 0.317 track +0.0050 path +5.772 correct 0.504 pulses/s 1.74 rate 1.46 t 4497s
+block probe kagan 415 150 hit 0.378 track +0.0178 path +1.331 correct NaN pulses/s 9.23 rate 1.62 t 4502s
+probe probe kagan 408 150 hit 0.362 track +0.0226 t 4510s
+probe probe kagan 405 210 hit 0.290 track -0.0169 t 4528s
+probe probe avoid 403 180 hit 0.290 track -0.0218 t 4531s
+block probe avoid 402 210 hit 0.310 track -0.0069 path +0.287 correct 0.462 pulses/s 1.87 rate 1.37 t 4535s
+block probe avoid 404 180 hit 0.305 track -0.0093 path -0.224 correct 0.438 pulses/s 1.95 rate 1.29 t 4541s
+probe probe avoid 408 180 hit 0.304 track +0.0082 t 4547s
+probe probe kagan 415 150 hit 0.319 track +0.0339 t 4550s
+block probe kagan 402 210 hit 0.331 track +0.0114 path +0.470 correct NaN pulses/s 8.47 rate 1.65 t 4552s
+block probe avoid 415 180 hit 0.359 track +0.0298 path +1.343 correct 0.419 pulses/s 2.02 rate 1.30 t 4553s
+block probe kagan 412 150 hit 0.308 track +0.0109 path -1.166 correct NaN pulses/s 8.13 rate 1.73 t 4555s
+block probe kagan 416 150 hit 0.359 track -0.0097 path -0.624 correct NaN pulses/s 8.81 rate 1.64 t 4556s
+block probe avoid 405 240 hit 0.334 track -0.0056 path -0.949 correct 0.412 pulses/s 2.05 rate 1.37 t 4557s
+block probe avoid 414 180 hit 0.285 track -0.0034 path -1.236 correct 0.429 pulses/s 1.99 rate 1.40 t 4558s
+probe probe avoid 402 210 hit 0.290 track +0.0009 t 4559s
+probe probe avoid 404 180 hit 0.290 track -0.0026 t 4559s
+block probe avoid 416 180 hit 0.325 track -0.0130 path -0.721 correct 0.428 pulses/s 1.99 rate 1.32 t 4560s
+block probe kagan 406 210 hit 0.247 track -0.0035 path -1.159 correct NaN pulses/s 7.35 rate 1.62 t 4560s
+block probe avoid 411 210 hit 0.385 track +0.0005 path -0.183 correct 0.408 pulses/s 2.07 rate 1.13 t 4560s
+probe probe kagan 402 210 hit 0.275 track -0.0069 t 4563s
+block probe avoid 413 240 hit 0.403 track +0.0120 path +0.122 correct 0.454 pulses/s 1.90 rate 1.40 t 4564s
+probe probe avoid 415 180 hit 0.333 track +0.0339 t 4565s
+block probe kagan 407 180 hit 0.340 track +0.0056 path +0.312 correct NaN pulses/s 8.56 rate 1.52 t 4565s
+probe probe kagan 416 150 hit 0.290 track -0.0011 t 4566s
+probe probe kagan 412 150 hit 0.304 track +0.0103 t 4567s
+probe probe avoid 405 240 hit 0.362 track -0.0112 t 4569s
+block probe avoid 409 240 hit 0.356 track -0.0059 path -1.700 correct 0.424 pulses/s 2.01 rate 1.42 t 4570s
+probe probe avoid 411 210 hit 0.246 track -0.0084 t 4571s
+probe probe kagan 406 210 hit 0.261 track -0.0071 t 4571s
+probe probe avoid 416 180 hit 0.319 track -0.0117 t 4572s
+block probe kagan 413 210 hit 0.368 track +0.0124 path -0.415 correct NaN pulses/s 8.90 rate 1.65 t 4573s
+probe probe avoid 414 180 hit 0.319 track -0.0118 t 4573s
+block probe avoid 407 210 hit 0.330 track -0.0090 path -0.115 correct 0.401 pulses/s 2.10 rate 1.04 t 4573s
+block probe kagan 404 180 hit 0.410 track -0.0107 path -1.416 correct NaN pulses/s 9.73 rate 1.58 t 4574s
+block probe avoid 412 180 hit 0.352 track +0.0057 path -1.420 correct 0.395 pulses/s 2.12 rate 1.43 t 4575s
+probe probe kagan 407 180 hit 0.304 track +0.0000 t 4576s
+probe probe avoid 413 240 hit 0.275 track +0.0034 t 4577s
+probe probe avoid 407 210 hit 0.261 track -0.0030 t 4581s
+block probe avoid 406 210 hit 0.316 track -0.0079 path -1.425 correct 0.427 pulses/s 1.99 rate 1.34 t 4583s
+probe probe avoid 409 240 hit 0.319 track -0.0033 t 4584s
+block probe avoid 401 270 hit 0.397 track +0.0135 path +1.825 correct 0.458 pulses/s 1.88 rate 1.11 t 4585s
+probe probe avoid 412 180 hit 0.261 track -0.0118 t 4585s
+block probe kagan 409 240 hit 0.335 track -0.0041 path -1.811 correct NaN pulses/s 8.49 rate 1.63 t 4586s
+probe probe kagan 413 210 hit 0.290 track -0.0058 t 4587s
+probe probe kagan 404 180 hit 0.319 track -0.0034 t 4588s
+block probe kagan 411 180 hit 0.352 track -0.0080 path -0.746 correct NaN pulses/s 8.83 rate 1.57 t 4592s
+probe probe avoid 406 210 hit 0.246 track -0.0127 t 4592s
+probe probe avoid 401 270 hit 0.304 track +0.0207 t 4597s
+block probe kagan 401 240 hit 0.264 track +0.0105 path +3.452 correct NaN pulses/s 7.48 rate 1.65 t 4597s
+probe probe kagan 409 240 hit 0.261 track -0.0102 t 4599s
+block probe avoid 410 210 hit 0.348 track +0.0152 path +1.502 correct 0.441 pulses/s 1.94 rate 1.30 t 4599s
+probe probe kagan 411 180 hit 0.290 track -0.0041 t 4602s
+probe probe avoid 410 210 hit 0.333 track +0.0097 t 4607s
+block probe kagan 410 210 hit 0.328 track +0.0027 path +1.449 correct NaN pulses/s 8.29 rate 1.64 t 4607s
+block probe kagan 403 180 hit 0.276 track -0.0132 path -1.830 correct NaN pulses/s 7.64 rate 1.69 t 4608s
+block probe avoid 403 210 hit 0.314 track -0.0113 path -1.217 correct 0.381 pulses/s 2.18 rate 1.36 t 4610s
+probe probe kagan 401 240 hit 0.304 track +0.0251 t 4613s
+block probe kagan 414 210 hit 0.286 track -0.0096 path -2.285 correct NaN pulses/s 7.78 rate 1.70 t 4618s
+block probe avoid 404 210 hit 0.333 track -0.0140 path -0.500 correct 0.429 pulses/s 1.99 rate 1.33 t 4618s
+probe probe kagan 403 180 hit 0.348 track -0.0313 t 4619s
+probe probe avoid 403 210 hit 0.261 track -0.0172 t 4620s
+probe probe kagan 410 210 hit 0.304 track +0.0004 t 4621s
+block probe kagan 408 180 hit 0.294 track +0.0052 path +1.573 correct NaN pulses/s 7.92 rate 1.76 t 4624s
+block probe kagan 415 180 hit 0.346 track +0.0204 path +1.346 correct NaN pulses/s 8.74 rate 1.63 t 4624s
+block probe avoid 402 240 hit 0.321 track -0.0110 path +0.329 correct 0.450 pulses/s 1.91 rate 1.38 t 4624s
+block probe avoid 407 240 hit 0.314 track -0.0072 path -0.164 correct 0.404 pulses/s 2.08 rate 1.05 t 4625s
+block probe avoid 411 240 hit 0.349 track +0.0006 path +0.194 correct 0.413 pulses/s 2.05 rate 1.17 t 4626s
+block probe avoid 408 210 hit 0.354 track +0.0112 path +8.030 correct 0.526 pulses/s 1.68 rate 1.64 t 4626s
+block probe avoid 415 210 hit 0.385 track +0.0327 path +1.603 correct 0.410 pulses/s 2.06 rate 1.32 t 4627s
+block probe kagan 405 240 hit 0.323 track +0.0016 path -1.052 correct NaN pulses/s 8.27 rate 1.59 t 4630s
+probe probe avoid 404 210 hit 0.304 track -0.0015 t 4630s
+probe probe kagan 414 210 hit 0.348 track -0.0208 t 4631s
+probe probe avoid 407 240 hit 0.348 track -0.0035 t 4633s
+probe probe avoid 402 240 hit 0.275 track +0.0085 t 4633s
+probe probe kagan 408 180 hit 0.319 track +0.0165 t 4634s
+probe probe avoid 415 210 hit 0.319 track +0.0269 t 4635s
+probe probe avoid 411 240 hit 0.261 track -0.0067 t 4635s
+block probe avoid 416 210 hit 0.313 track -0.0090 path -0.805 correct 0.432 pulses/s 1.98 rate 1.35 t 4635s
+probe probe kagan 415 180 hit 0.348 track +0.0334 t 4637s
+block probe kagan 416 180 hit 0.311 track -0.0082 path -0.672 correct NaN pulses/s 8.11 rate 1.63 t 4638s
+block probe avoid 414 210 hit 0.333 track -0.0087 path -1.581 correct 0.426 pulses/s 2.00 rate 1.46 t 4640s
+probe probe avoid 408 210 hit 0.377 track +0.0123 t 4640s
+block probe kagan 407 210 hit 0.322 track +0.0032 path +0.338 correct NaN pulses/s 8.29 rate 1.56 t 4642s
+probe probe kagan 405 240 hit 0.391 track -0.0010 t 4642s
+block probe kagan 402 240 hit 0.303 track +0.0168 path +0.495 correct NaN pulses/s 8.04 rate 1.64 t 4643s
+block probe kagan 412 180 hit 0.357 track +0.0135 path -1.062 correct NaN pulses/s 8.79 rate 1.73 t 4646s
+probe probe avoid 416 210 hit 0.246 track -0.0100 t 4646s
+block probe avoid 412 210 hit 0.309 track +0.0058 path -1.349 correct 0.394 pulses/s 2.13 rate 1.44 t 4649s
+probe probe kagan 416 180 hit 0.290 track -0.0057 t 4649s
+block probe avoid 413 270 hit 0.402 track +0.0092 path +0.076 correct 0.443 pulses/s 1.94 rate 1.44 t 4650s
+probe probe avoid 414 210 hit 0.362 track -0.0139 t 4650s
+probe probe kagan 407 210 hit 0.232 track +0.0056 t 4651s
+block probe avoid 405 270 hit 0.355 track -0.0022 path -0.933 correct 0.416 pulses/s 2.04 rate 1.40 t 4652s
+probe probe kagan 402 240 hit 0.319 track +0.0169 t 4654s
+block probe avoid 409 270 hit 0.289 track -0.0083 path -1.727 correct 0.407 pulses/s 2.07 rate 1.39 t 4656s
+block probe kagan 406 240 hit 0.248 track -0.0060 path -1.124 correct NaN pulses/s 7.26 rate 1.63 t 4657s
+probe probe kagan 412 180 hit 0.304 track -0.0063 t 4659s
+block probe avoid 410 240 hit 0.315 track +0.0085 path +1.510 correct 0.453 pulses/s 1.90 rate 1.33 t 4660s
+probe probe avoid 412 210 hit 0.275 track -0.0072 t 4660s
+probe probe avoid 413 270 hit 0.261 track +0.0104 t 4662s
+block probe avoid 406 240 hit 0.347 track -0.0107 path -1.394 correct 0.419 pulses/s 2.02 rate 1.38 t 4663s
+block probe kagan 404 210 hit 0.302 track -0.0135 path -1.388 correct NaN pulses/s 8.02 rate 1.59 t 4664s
+block probe avoid 401 300 hit 0.346 track +0.0126 path +2.072 correct 0.459 pulses/s 1.88 rate 1.15 t 4664s
+probe probe avoid 405 270 hit 0.246 track -0.0069 t 4665s
+probe probe kagan 406 240 hit 0.304 track -0.0125 t 4667s
+probe probe avoid 410 240 hit 0.261 track +0.0108 t 4668s
+probe probe avoid 409 270 hit 0.362 track -0.0151 t 4668s
+block probe kagan 411 210 hit 0.354 track -0.0104 path -0.488 correct NaN pulses/s 8.80 rate 1.56 t 4668s
+block probe kagan 409 270 hit 0.313 track +0.0005 path -1.779 correct NaN pulses/s 8.19 rate 1.64 t 4671s
+probe probe avoid 406 240 hit 0.348 track -0.0166 t 4674s
+block probe kagan 413 240 hit 0.305 track +0.0073 path -0.370 correct NaN pulses/s 8.11 rate 1.62 t 4675s
+probe probe kagan 404 210 hit 0.290 track -0.0091 t 4675s
+probe probe avoid 401 300 hit 0.377 track +0.0221 t 4677s
+probe probe kagan 411 210 hit 0.362 track -0.0008 t 4678s
+block probe avoid 403 240 hit 0.339 track -0.0101 path -1.229 correct 0.380 pulses/s 2.19 rate 1.41 t 4680s
+block probe avoid 407 270 hit 0.329 track -0.0088 path -0.113 correct 0.416 pulses/s 2.04 rate 1.08 t 4680s
+probe probe kagan 409 270 hit 0.362 track -0.0166 t 4681s
+block probe kagan 403 210 hit 0.254 track -0.0106 path -1.603 correct NaN pulses/s 7.32 rate 1.67 t 4685s
+block probe avoid 411 270 hit 0.295 track +0.0003 path +0.768 correct 0.440 pulses/s 1.95 rate 1.25 t 4687s
+probe probe avoid 407 270 hit 0.319 track -0.0064 t 4688s
+block probe avoid 404 240 hit 0.274 track -0.0186 path -0.785 correct 0.433 pulses/s 1.97 rate 1.33 t 4689s
+block probe avoid 415 240 hit 0.379 track +0.0373 path +1.740 correct 0.440 pulses/s 1.95 rate 1.33 t 4691s
+probe probe avoid 403 240 hit 0.348 track -0.0142 t 4692s
+probe probe kagan 413 240 hit 0.348 track +0.0046 t 4694s
+probe probe avoid 411 270 hit 0.319 track +0.0009 t 4695s
+probe probe kagan 403 210 hit 0.319 track -0.0317 t 4698s
+block probe kagan 401 270 hit 0.323 track +0.0074 path +2.797 correct NaN pulses/s 8.24 rate 1.64 t 4699s
+probe probe avoid 404 240 hit 0.348 track -0.0111 t 4699s
+probe probe avoid 415 240 hit 0.290 track +0.0377 t 4700s
+block probe avoid 402 270 hit 0.328 track -0.0055 path +0.380 correct 0.449 pulses/s 1.92 rate 1.41 t 4701s
+block probe kagan 410 240 hit 0.323 track +0.0076 path +1.394 correct NaN pulses/s 8.21 rate 1.65 t 4703s
+block probe kagan 414 240 hit 0.311 track -0.0097 path -2.218 correct NaN pulses/s 8.07 rate 1.69 t 4705s
+block probe avoid 416 240 hit 0.304 track -0.0093 path -0.830 correct 0.437 pulses/s 1.96 rate 1.36 t 4707s
+block probe kagan 408 210 hit 0.399 track +0.0077 path +1.434 correct NaN pulses/s 9.30 rate 1.77 t 4707s
+probe probe kagan 401 270 hit 0.232 track +0.0197 t 4712s
+block probe kagan 415 210 hit 0.369 track +0.0162 path +1.297 correct NaN pulses/s 9.10 rate 1.57 t 4713s
+block probe avoid 414 240 hit 0.325 track -0.0114 path -1.787 correct 0.424 pulses/s 2.01 rate 1.49 t 4713s
+block probe kagan 407 240 hit 0.247 track +0.0063 path +0.425 correct NaN pulses/s 7.31 rate 1.59 t 4715s
+probe probe kagan 410 240 hit 0.275 track +0.0092 t 4716s
+block probe avoid 412 240 hit 0.390 track +0.0075 path -1.306 correct 0.403 pulses/s 2.09 rate 1.44 t 4717s
+probe probe kagan 414 240 hit 0.275 track -0.0308 t 4717s
+probe probe avoid 416 240 hit 0.333 track -0.0025 t 4717s
+probe probe avoid 402 270 hit 0.391 track +0.0010 t 4718s
+block probe avoid 408 240 hit 0.378 track +0.0127 path +9.705 correct 0.508 pulses/s 1.73 rate 1.75 t 4719s
+probe probe kagan 408 210 hit 0.377 track +0.0207 t 4719s
+probe probe kagan 415 210 hit 0.319 track +0.0288 t 4721s
+probe probe avoid 414 240 hit 0.348 track -0.0260 t 4722s
+probe probe avoid 412 240 hit 0.290 track +0.0004 t 4725s
+probe probe kagan 407 240 hit 0.333 track +0.0043 t 4725s
+block probe kagan 416 210 hit 0.307 track -0.0094 path -0.675 correct NaN pulses/s 8.08 rate 1.61 t 4730s
+block probe kagan 405 270 hit 0.308 track +0.0010 path -1.000 correct NaN pulses/s 8.02 rate 1.60 t 4731s
+block probe avoid 407 300 hit 0.307 track -0.0063 path -0.150 correct 0.395 pulses/s 2.12 rate 1.08 t 4732s
+probe probe avoid 408 240 hit 0.319 track +0.0118 t 4732s
+block probe avoid 410 270 hit 0.365 track +0.0118 path +1.526 correct 0.419 pulses/s 2.03 rate 1.34 t 4732s
+block probe kagan 402 270 hit 0.317 track +0.0201 path +0.531 correct NaN pulses/s 8.30 rate 1.64 t 4734s
+block probe avoid 409 300 hit 0.321 track -0.0065 path -1.748 correct 0.426 pulses/s 2.00 rate 1.42 t 4738s
+block probe avoid 405 300 hit 0.340 track -0.0027 path -0.918 correct 0.421 pulses/s 2.02 rate 1.40 t 4739s
+block probe avoid 406 270 hit 0.267 track -0.0085 path -1.391 correct 0.419 pulses/s 2.03 rate 1.40 t 4739s
+block probe kagan 412 210 hit 0.276 track +0.0135 path -0.978 correct NaN pulses/s 7.64 rate 1.69 t 4740s
+probe probe kagan 416 210 hit 0.275 track -0.0101 t 4741s
+block probe kagan 404 240 hit 0.316 track -0.0141 path -1.390 correct NaN pulses/s 8.18 rate 1.57 t 4741s
+block probe avoid 413 300 hit 0.400 track +0.0090 path +0.042 correct 0.436 pulses/s 1.96 rate 1.44 t 4742s
+probe probe kagan 402 270 hit 0.333 track +0.0206 t 4743s
+probe probe kagan 405 270 hit 0.333 track -0.0176 t 4743s
+block probe avoid 401 330 hit 0.356 track +0.0146 path +2.342 correct 0.466 pulses/s 1.86 rate 1.19 t 4744s
+probe probe avoid 407 300 hit 0.261 track -0.0060 t 4744s
+probe probe avoid 410 270 hit 0.333 track +0.0218 t 4744s
+block probe avoid 411 300 hit 0.295 track -0.0011 path +1.336 correct 0.442 pulses/s 1.94 rate 1.27 t 4745s
+block probe avoid 403 270 hit 0.286 track -0.0102 path -1.390 correct 0.384 pulses/s 2.17 rate 1.44 t 4746s
+probe probe avoid 405 300 hit 0.290 track -0.0114 t 4748s
+block probe kagan 406 270 hit 0.326 track -0.0077 path -1.094 correct NaN pulses/s 8.34 rate 1.63 t 4748s
+probe probe kagan 412 210 hit 0.319 track -0.0170 t 4750s
+block probe kagan 409 300 hit 0.334 track -0.0029 path -1.752 correct NaN pulses/s 8.48 rate 1.65 t 4751s
+block probe kagan 411 240 hit 0.301 track -0.0059 path -0.331 correct NaN pulses/s 8.01 rate 1.56 t 4751s
+probe probe avoid 406 270 hit 0.290 track -0.0027 t 4751s
+block probe avoid 415 270 hit 0.402 track +0.0407 path +1.790 correct 0.424 pulses/s 2.01 rate 1.33 t 4752s
+probe probe avoid 409 300 hit 0.304 track -0.0160 t 4754s
+probe probe avoid 411 300 hit 0.246 track -0.0043 t 4755s
+probe probe avoid 401 330 hit 0.275 track +0.0161 t 4755s
+probe probe kagan 404 240 hit 0.290 track -0.0070 t 4756s
+probe probe avoid 403 270 hit 0.333 track -0.0145 t 4756s
+probe probe avoid 413 300 hit 0.304 track +0.0117 t 4757s
+probe probe kagan 406 270 hit 0.348 track -0.0092 t 4759s
+block probe avoid 404 270 hit 0.286 track -0.0173 path -1.061 correct 0.431 pulses/s 1.98 rate 1.36 t 4760s
+probe probe kagan 411 240 hit 0.246 track -0.0129 t 4764s
+probe probe avoid 415 270 hit 0.319 track +0.0445 t 4764s
+probe probe kagan 409 300 hit 0.333 track -0.0187 t 4765s
+block probe kagan 403 240 hit 0.321 track -0.0096 path -1.424 correct NaN pulses/s 8.36 rate 1.64 t 4765s
+probe probe avoid 404 270 hit 0.304 track -0.0072 t 4772s
+block probe avoid 416 270 hit 0.273 track -0.0133 path -0.834 correct 0.428 pulses/s 1.99 rate 1.38 t 4775s
+probe probe kagan 403 240 hit 0.377 track -0.0327 t 4777s
+block probe avoid 402 300 hit 0.320 track -0.0019 path +0.428 correct 0.454 pulses/s 1.90 rate 1.41 t 4779s
+probe probe avoid 416 270 hit 0.275 track -0.0182 t 4784s
+block probe avoid 414 270 hit 0.283 track -0.0120 path -1.914 correct 0.417 pulses/s 2.03 rate 1.47 t 4785s
+block probe avoid 412 270 hit 0.412 track +0.0121 path -1.304 correct 0.360 pulses/s 2.28 rate 1.44 t 4786s
+block probe kagan 413 270 hit 0.373 track +0.0116 path -0.351 correct NaN pulses/s 9.12 rate 1.64 t 4788s
+probe probe avoid 402 300 hit 0.304 track +0.0080 t 4791s
+block probe kagan 415 240 hit 0.307 track +0.0159 path +1.242 correct NaN pulses/s 8.11 rate 1.61 t 4792s
+block probe kagan 407 270 hit 0.342 track +0.0043 path +0.495 correct NaN pulses/s 8.59 rate 1.59 t 4793s
+block probe kagan 401 300 hit 0.350 track +0.0076 path +2.177 correct NaN pulses/s 8.72 rate 1.64 t 4797s
+probe probe avoid 412 270 hit 0.362 track -0.0219 t 4799s
+block probe kagan 410 270 hit 0.313 track -0.0017 path +1.357 correct NaN pulses/s 8.24 rate 1.64 t 4799s
+block probe avoid 407 330 hit 0.294 track -0.0043 path -0.144 correct 0.407 pulses/s 2.07 rate 1.10 t 4799s
+block probe kagan 408 240 hit 0.338 track +0.0094 path +1.484 correct NaN pulses/s 8.54 rate 1.78 t 4800s
+probe probe avoid 414 270 hit 0.290 track -0.0273 t 4801s
+block probe kagan 414 270 hit 0.301 track -0.0095 path -2.134 correct NaN pulses/s 7.98 rate 1.67 t 4801s
+probe probe kagan 413 270 hit 0.261 track +0.0050 t 4803s
+probe probe kagan 407 270 hit 0.333 track -0.0047 t 4803s
+probe probe kagan 415 240 hit 0.290 track +0.0268 t 4804s
+probe probe avoid 407 330 hit 0.232 track -0.0081 t 4807s
+block probe avoid 411 330 hit 0.305 track -0.0039 path +1.547 correct 0.429 pulses/s 1.99 rate 1.29 t 4808s
+probe probe kagan 401 300 hit 0.275 track +0.0184 t 4809s
+probe probe kagan 408 240 hit 0.333 track +0.0195 t 4810s
+probe probe kagan 410 270 hit 0.261 track +0.0194 t 4810s
+probe probe kagan 414 270 hit 0.304 track -0.0213 t 4812s
+block probe kagan 416 240 hit 0.285 track -0.0127 path -0.680 correct NaN pulses/s 7.81 rate 1.64 t 4814s
+block probe avoid 408 270 hit 0.322 track +0.0122 path +10.697 correct 0.543 pulses/s 1.64 rate 1.79 t 4816s
+block probe avoid 410 300 hit 0.306 track +0.0153 path +1.511 correct 0.458 pulses/s 1.89 rate 1.38 t 4816s
+block probe avoid 415 300 hit 0.343 track +0.0383 path +1.804 correct 0.457 pulses/s 1.89 rate 1.33 t 4818s
+block probe avoid 406 300 hit 0.308 track -0.0060 path -1.380 correct 0.428 pulses/s 1.99 rate 1.41 t 4819s
+block probe avoid 409 330 hit 0.298 track -0.0062 path -1.758 correct 0.397 pulses/s 2.11 rate 1.40 t 4822s
+probe probe avoid 411 330 hit 0.333 track -0.0002 t 4822s
+probe probe kagan 416 240 hit 0.261 track -0.0238 t 4822s
+block probe avoid 404 300 hit 0.320 track -0.0144 path -1.264 correct 0.435 pulses/s 1.96 rate 1.37 t 4824s
+block probe avoid 403 300 hit 0.318 track -0.0099 path -1.571 correct 0.396 pulses/s 2.12 rate 1.47 t 4824s
+probe probe avoid 410 300 hit 0.348 track +0.0323 t 4825s
+block probe kagan 402 300 hit 0.353 track +0.0151 path +0.564 correct NaN pulses/s 8.80 rate 1.64 t 4827s
+probe probe avoid 415 300 hit 0.406 track +0.0209 t 4827s
+block probe kagan 412 240 hit 0.307 track +0.0135 path -0.927 correct NaN pulses/s 8.05 rate 1.74 t 4829s
+block probe kagan 404 270 hit 0.272 track -0.0071 path -1.364 correct NaN pulses/s 7.63 rate 1.57 t 4829s
+block probe avoid 405 330 hit 0.308 track -0.0021 path -0.902 correct 0.417 pulses/s 2.03 rate 1.39 t 4829s
+probe probe avoid 406 300 hit 0.333 track -0.0172 t 4829s
+block probe avoid 401 360 hit 0.313 track +0.0167 path +2.688 correct 0.494 pulses/s 1.77 rate 1.24 t 4831s
+probe probe avoid 408 270 hit 0.304 track +0.0103 t 4832s
+probe probe avoid 409 330 hit 0.290 track -0.0221 t 4833s
+probe probe avoid 403 300 hit 0.333 track -0.0109 t 4834s
+block probe kagan 405 300 hit 0.309 track +0.0012 path -0.950 correct NaN pulses/s 8.14 rate 1.60 t 4837s
+probe probe avoid 404 300 hit 0.319 track -0.0146 t 4837s
+block probe kagan 411 270 hit 0.293 track -0.0045 path -0.243 correct NaN pulses/s 7.87 rate 1.56 t 4838s
+block probe avoid 413 330 hit 0.339 track +0.0047 path +0.026 correct 0.442 pulses/s 1.94 rate 1.44 t 4839s
+block probe kagan 409 330 hit 0.318 track -0.0017 path -1.724 correct NaN pulses/s 8.28 rate 1.64 t 4839s
+probe probe kagan 402 300 hit 0.261 track +0.0133 t 4840s
+block probe kagan 406 300 hit 0.290 track -0.0079 path -1.078 correct NaN pulses/s 7.93 rate 1.64 t 4840s
+probe probe kagan 412 240 hit 0.290 track -0.0067 t 4840s
+probe probe kagan 404 270 hit 0.290 track -0.0049 t 4841s
+probe probe avoid 401 360 hit 0.377 track +0.0212 t 4842s
+probe probe avoid 405 330 hit 0.290 track -0.0097 t 4844s
+block probe avoid 416 300 hit 0.335 track -0.0094 path -0.845 correct 0.410 pulses/s 2.06 rate 1.38 t 4847s
+probe probe kagan 411 270 hit 0.333 track -0.0067 t 4850s
+block probe kagan 403 270 hit 0.329 track -0.0148 path -1.263 correct NaN pulses/s 8.44 rate 1.66 t 4851s
+probe probe kagan 409 330 hit 0.290 track -0.0204 t 4851s
+probe probe avoid 413 330 hit 0.333 track +0.0024 t 4851s
+probe probe kagan 406 300 hit 0.319 track -0.0179 t 4855s
+probe probe kagan 405 300 hit 0.275 track -0.0195 t 4855s
+block probe avoid 402 330 hit 0.283 track -0.0012 path +0.466 correct 0.452 pulses/s 1.91 rate 1.43 t 4855s
+probe probe avoid 416 300 hit 0.304 track -0.0145 t 4856s
+block probe avoid 412 300 hit 0.472 track +0.0117 path -1.315 correct 0.412 pulses/s 2.05 rate 1.44 t 4859s
+block probe avoid 407 360 hit 0.366 track -0.0043 path -0.181 correct 0.397 pulses/s 2.11 rate 1.13 t 4860s
+probe probe kagan 403 270 hit 0.333 track -0.0148 t 4862s
+probe probe avoid 402 330 hit 0.275 track +0.0109 t 4866s
+block probe avoid 414 300 hit 0.311 track -0.0149 path -1.983 correct 0.400 pulses/s 2.10 rate 1.47 t 4868s
+probe probe avoid 407 360 hit 0.261 track -0.0027 t 4870s
+block probe kagan 407 300 hit 0.295 track +0.0044 path +0.573 correct NaN pulses/s 7.92 rate 1.59 t 4870s
+probe probe avoid 412 300 hit 0.275 track -0.0211 t 4871s
+block probe kagan 415 270 hit 0.319 track +0.0134 path +1.214 correct NaN pulses/s 8.37 rate 1.61 t 4875s
+block probe avoid 411 360 hit 0.354 track -0.0056 path +1.646 correct 0.458 pulses/s 1.89 rate 1.33 t 4878s
+probe probe avoid 414 300 hit 0.275 track -0.0238 t 4879s
+probe probe kagan 407 300 hit 0.304 track +0.0106 t 4882s
+probe probe kagan 415 270 hit 0.319 track +0.0254 t 4885s
+block probe avoid 410 330 hit 0.347 track +0.0115 path +1.506 correct 0.426 pulses/s 2.00 rate 1.36 t 4887s
+probe probe avoid 411 360 hit 0.377 track -0.0132 t 4887s
+block probe avoid 415 330 hit 0.397 track +0.0340 path +1.795 correct 0.460 pulses/s 1.88 rate 1.33 t 4888s
+block probe kagan 410 300 hit 0.280 track +0.0006 path +1.342 correct NaN pulses/s 7.68 rate 1.64 t 4890s
+block probe kagan 408 270 hit 0.278 track -0.0014 path +1.679 correct NaN pulses/s 7.76 rate 1.78 t 4890s
+block probe kagan 413 300 hit 0.292 track +0.0095 path -0.327 correct NaN pulses/s 7.89 rate 1.63 t 4891s
+block probe avoid 406 330 hit 0.276 track -0.0098 path -1.359 correct 0.432 pulses/s 1.98 rate 1.42 t 4893s
+block probe avoid 404 330 hit 0.410 track -0.0136 path -1.409 correct 0.424 pulses/s 2.01 rate 1.37 t 4895s
+block probe kagan 414 300 hit 0.333 track -0.0091 path -2.077 correct NaN pulses/s 8.50 rate 1.69 t 4895s
+block probe kagan 416 270 hit 0.268 track -0.0090 path -0.678 correct NaN pulses/s 7.66 rate 1.64 t 4896s
+block probe avoid 403 330 hit 0.355 track -0.0075 path -1.767 correct 0.399 pulses/s 2.11 rate 1.47 t 4896s
+probe probe avoid 410 330 hit 0.333 track +0.0257 t 4897s
+block probe kagan 401 330 hit 0.315 track +0.0069 path +1.619 correct NaN pulses/s 8.18 rate 1.62 t 4898s
+probe probe avoid 415 330 hit 0.391 track +0.0353 t 4899s
+probe probe kagan 410 300 hit 0.333 track +0.0286 t 4900s
+probe probe kagan 408 270 hit 0.319 track +0.0176 t 4901s
+probe probe avoid 406 330 hit 0.304 track +0.0018 t 4904s
+probe probe avoid 404 330 hit 0.319 track -0.0116 t 4905s
+probe probe kagan 413 300 hit 0.362 track +0.0064 t 4905s
+block probe avoid 409 360 hit 0.317 track -0.0076 path -1.756 correct 0.409 pulses/s 2.06 rate 1.43 t 4906s
+probe probe kagan 416 270 hit 0.333 track -0.0148 t 4906s
+probe probe kagan 414 300 hit 0.319 track -0.0231 t 4907s
+probe probe avoid 403 330 hit 0.275 track -0.0192 t 4907s
+block probe avoid 408 300 hit 0.356 track +0.0132 path +11.132 correct 0.528 pulses/s 1.68 rate 1.80 t 4907s
+block probe kagan 404 300 hit 0.388 track -0.0124 path -1.348 correct NaN pulses/s 9.25 rate 1.57 t 4907s
+probe probe kagan 401 330 hit 0.304 track +0.0158 t 4912s
+block probe kagan 412 270 hit 0.322 track +0.0112 path -0.898 correct NaN pulses/s 8.27 rate 1.72 t 4914s
+probe probe avoid 409 360 hit 0.333 track -0.0164 t 4916s
+probe probe kagan 404 300 hit 0.348 track -0.0180 t 4917s
+block probe avoid 416 330 hit 0.325 track -0.0095 path -0.838 correct 0.427 pulses/s 1.99 rate 1.40 t 4919s
+probe probe avoid 408 300 hit 0.319 track +0.0072 t 4920s
+block probe kagan 411 300 hit 0.269 track -0.0053 path -0.143 correct NaN pulses/s 7.69 rate 1.57 t 4920s
+block probe kagan 402 330 hit 0.330 track +0.0193 path +0.593 correct NaN pulses/s 8.45 rate 1.65 t 4923s
+probe probe kagan 412 270 hit 0.304 track -0.0265 t 4926s
+block probe kagan 406 330 hit 0.303 track -0.0038 path -1.053 correct NaN pulses/s 8.06 rate 1.63 t 4926s
+block probe avoid 413 360 hit 0.325 track +0.0079 path +0.015 correct 0.451 pulses/s 1.91 rate 1.45 t 4926s
+block probe avoid 405 360 hit 0.375 track +0.0009 path -0.888 correct 0.432 pulses/s 1.98 rate 1.42 t 4927s
+block probe avoid 402 360 hit 0.326 track -0.0027 path +0.513 correct 0.449 pulses/s 1.92 rate 1.44 t 4927s
+block probe kagan 409 360 hit 0.309 track -0.0022 path -1.709 correct NaN pulses/s 8.10 rate 1.63 t 4928s
+probe probe kagan 411 300 hit 0.261 track -0.0107 t 4930s
+probe probe avoid 416 330 hit 0.304 track -0.0020 t 4931s
+block probe avoid 412 330 hit 0.347 track +0.0043 path -1.310 correct 0.397 pulses/s 2.12 rate 1.47 t 4932s
+probe probe kagan 402 330 hit 0.304 track +0.0114 t 4936s
+block probe kagan 403 300 hit 0.281 track -0.0149 path -1.131 correct NaN pulses/s 7.71 rate 1.67 t 4937s
+probe probe avoid 413 360 hit 0.275 track -0.0052 t 4938s
+probe probe kagan 406 330 hit 0.319 track -0.0007 t 4938s
+probe probe avoid 402 360 hit 0.275 track -0.0076 t 4939s
+probe probe kagan 409 360 hit 0.348 track -0.0183 t 4941s
+probe probe avoid 405 360 hit 0.275 track -0.0143 t 4941s
+probe probe avoid 412 330 hit 0.304 track +0.0081 t 4944s
+block probe kagan 405 330 hit 0.250 track -0.0001 path -0.908 correct NaN pulses/s 7.37 rate 1.61 t 4944s
+probe probe kagan 403 300 hit 0.348 track -0.0176 t 4947s
+block probe avoid 414 330 hit 0.487 track -0.0100 path -2.057 correct 0.376 pulses/s 2.21 rate 1.48 t 4949s
+block probe kagan 407 330 hit 0.248 track +0.0038 path +0.659 correct NaN pulses/s 7.27 rate 1.59 t 4949s
+probe probe kagan 405 330 hit 0.275 track -0.0085 t 4956s
+block probe avoid 415 360 hit 0.383 track +0.0364 path +1.775 correct 0.464 pulses/s 1.87 rate 1.33 t 4958s
+probe probe avoid 414 330 hit 0.217 track -0.0236 t 4958s
+block probe avoid 410 360 hit 0.334 track +0.0109 path +1.505 correct 0.428 pulses/s 1.99 rate 1.37 t 4959s
+probe probe kagan 407 330 hit 0.304 track +0.0018 t 4960s
+block probe kagan 415 300 hit 0.351 track +0.0146 path +1.191 correct NaN pulses/s 8.66 rate 1.61 t 4961s
+block probe avoid 404 360 hit 0.338 track -0.0125 path -1.501 correct 0.449 pulses/s 1.92 rate 1.39 t 4965s
+probe probe avoid 415 360 hit 0.290 track +0.0383 t 4967s
+block probe avoid 403 360 hit 0.363 track -0.0080 path -1.943 correct 0.418 pulses/s 2.03 rate 1.48 t 4969s
+probe probe avoid 410 360 hit 0.261 track +0.0150 t 4969s
+probe probe kagan 415 300 hit 0.348 track +0.0085 t 4969s
+block probe avoid 406 360 hit 0.317 track -0.0077 path -1.354 correct 0.429 pulses/s 1.99 rate 1.44 t 4970s
+block probe kagan 408 300 hit 0.301 track +0.0040 path +1.974 correct NaN pulses/s 8.13 rate 1.77 t 4972s
+block probe kagan 410 330 hit 0.312 track +0.0009 path +1.345 correct NaN pulses/s 8.16 rate 1.64 t 4972s
+block probe kagan 416 300 hit 0.392 track -0.0093 path -0.690 correct NaN pulses/s 9.23 rate 1.63 t 4973s
+probe probe avoid 404 360 hit 0.319 track -0.0220 t 4973s
+block probe kagan 414 330 hit 0.280 track -0.0070 path -2.022 correct NaN pulses/s 7.78 rate 1.68 t 4977s
+probe probe avoid 403 360 hit 0.333 track -0.0223 t 4977s
+probe probe avoid 406 360 hit 0.232 track -0.0168 t 4978s
+block probe kagan 404 330 hit 0.297 track -0.0108 path -1.317 correct NaN pulses/s 8.04 rate 1.57 t 4980s
+probe probe kagan 410 330 hit 0.275 track +0.0222 t 4980s
+probe probe kagan 408 300 hit 0.333 track +0.0103 t 4980s
+probe probe kagan 416 300 hit 0.304 track -0.0136 t 4981s
+block probe kagan 413 330 hit 0.298 track +0.0066 path -0.314 correct NaN pulses/s 7.96 rate 1.63 t 4983s
+block probe kagan 401 360 hit 0.299 track +0.0083 path +1.198 correct NaN pulses/s 8.00 rate 1.60 t 4984s
+block probe avoid 416 360 hit 0.336 track -0.0074 path -0.821 correct 0.437 pulses/s 1.96 rate 1.40 t 4984s
+probe probe kagan 414 330 hit 0.232 track -0.0229 t 4985s
+block probe avoid 408 330 hit 0.333 track +0.0126 path +11.113 correct 0.535 pulses/s 1.66 rate 1.80 t 4987s
+probe probe kagan 404 330 hit 0.304 track -0.0104 t 4987s
+block probe kagan 412 300 hit 0.377 track +0.0155 path -0.892 correct NaN pulses/s 8.91 rate 1.70 t 4989s
+block probe kagan 411 330 hit 0.322 track -0.0086 path -0.059 correct NaN pulses/s 8.29 rate 1.58 t 4989s
+probe probe kagan 413 330 hit 0.333 track +0.0061 t 4991s
+probe probe kagan 401 360 hit 0.203 track +0.0136 t 4991s
+probe probe avoid 416 360 hit 0.290 track -0.0087 t 4991s
+block probe avoid 412 360 hit 0.327 track +0.0089 path -1.307 correct 0.378 pulses/s 2.20 rate 1.45 t 4994s
+probe probe avoid 408 330 hit 0.290 track +0.0087 t 4995s
+block probe kagan 402 360 hit 0.227 track +0.0264 path +0.616 correct NaN pulses/s 7.03 rate 1.62 t 4996s
+probe probe kagan 411 330 hit 0.304 track +0.0023 t 4996s
+probe probe kagan 412 300 hit 0.232 track -0.0040 t 4996s
+block probe kagan 406 360 hit 0.262 track -0.0058 path -1.029 correct NaN pulses/s 7.54 rate 1.63 t 4996s
+block probe kagan 403 330 hit 0.315 track -0.0150 path -1.053 correct NaN pulses/s 8.25 rate 1.66 t 4999s
+probe probe avoid 412 360 hit 0.290 track -0.0143 t 5001s
+probe probe kagan 402 360 hit 0.333 track +0.0021 t 5002s
+probe probe kagan 406 360 hit 0.319 track -0.0238 t 5003s
+block probe kagan 405 360 hit 0.281 track -0.0021 path -0.879 correct NaN pulses/s 7.69 rate 1.60 t 5004s
+block probe avoid 414 360 hit 0.327 track -0.0168 path -2.098 correct 0.398 pulses/s 2.11 rate 1.49 t 5005s
+probe probe kagan 403 330 hit 0.261 track -0.0318 t 5006s
+block probe kagan 407 360 hit 0.313 track +0.0023 path +0.704 correct NaN pulses/s 8.13 rate 1.60 t 5006s
+probe probe kagan 405 360 hit 0.304 track -0.0255 t 5009s
+probe probe avoid 414 360 hit 0.333 track -0.0268 t 5010s
+probe probe kagan 407 360 hit 0.232 track -0.0088 t 5011s
+block probe kagan 415 330 hit 0.307 track +0.0172 path +1.170 correct NaN pulses/s 8.07 rate 1.62 t 5012s
+probe probe kagan 415 330 hit 0.333 track +0.0294 t 5017s
+block probe kagan 410 360 hit 0.304 track +0.0018 path +1.342 correct NaN pulses/s 8.00 rate 1.64 t 5018s
+block probe kagan 416 330 hit 0.359 track -0.0105 path -0.697 correct NaN pulses/s 8.81 rate 1.63 t 5019s
+block probe kagan 408 330 hit 0.306 track +0.0012 path +2.341 correct NaN pulses/s 8.07 rate 1.76 t 5020s
+block probe kagan 414 360 hit 0.414 track -0.0086 path -1.980 correct NaN pulses/s 9.57 rate 1.67 t 5022s
+block probe kagan 404 360 hit 0.305 track -0.0087 path -1.283 correct NaN pulses/s 8.03 rate 1.57 t 5022s
+probe probe kagan 410 360 hit 0.304 track +0.0226 t 5023s
+block probe kagan 413 360 hit 0.320 track +0.0109 path -0.289 correct NaN pulses/s 8.31 rate 1.65 t 5024s
+probe probe kagan 416 330 hit 0.304 track -0.0059 t 5024s
+probe probe kagan 408 330 hit 0.377 track +0.0243 t 5025s
+probe probe kagan 414 360 hit 0.290 track -0.0233 t 5026s
+probe probe kagan 404 360 hit 0.333 track -0.0190 t 5027s
+block probe kagan 411 360 hit 0.332 track -0.0029 path +0.029 correct NaN pulses/s 8.47 rate 1.58 t 5028s
+probe probe kagan 413 360 hit 0.304 track -0.0049 t 5028s
+block probe avoid 408 360 hit 0.409 track +0.0102 path +10.796 correct 0.523 pulses/s 1.69 rate 1.79 t 5028s
+block probe kagan 412 330 hit 0.306 track +0.0157 path -0.876 correct NaN pulses/s 8.08 rate 1.70 t 5030s
+probe probe kagan 411 360 hit 0.333 track -0.0157 t 5031s
+probe probe avoid 408 360 hit 0.290 track +0.0147 t 5032s
+probe probe kagan 412 330 hit 0.333 track +0.0074 t 5033s
+block probe kagan 403 360 hit 0.303 track -0.0141 path -1.002 correct NaN pulses/s 8.09 rate 1.65 t 5034s
+probe probe kagan 403 360 hit 0.275 track -0.0193 t 5037s
+block probe kagan 415 360 hit 0.438 track +0.0164 path +1.142 correct NaN pulses/s 10.00 rate 1.60 t 5040s
+probe probe kagan 415 360 hit 0.333 track +0.0202 t 5043s
+block probe kagan 416 360 hit 0.338 track -0.0092 path -0.709 correct NaN pulses/s 8.47 rate 1.64 t 5045s
+block probe kagan 408 360 hit 0.322 track +0.0063 path +2.685 correct NaN pulses/s 8.33 rate 1.75 t 5046s
+probe probe kagan 416 360 hit 0.333 track -0.0157 t 5049s
+probe probe kagan 408 360 hit 0.290 track +0.0204 t 5051s
+block probe kagan 412 360 hit 0.293 track +0.0151 path -0.866 correct NaN pulses/s 7.93 rate 1.71 t 5055s
+probe probe kagan 412 360 hit 0.333 track -0.0083 t 5058s
+probe probe kagan-yoked 401 0 hit 0.362 track +0.0018 t 5062s
+probe probe avoid-yoked 401 0 hit 0.362 track +0.0018 t 5062s
+probe probe kagan-yoked 402 0 hit 0.319 track -0.0074 t 5062s
+probe probe kagan-yoked 405 0 hit 0.319 track -0.0037 t 5062s
+probe probe avoid-yoked 405 0 hit 0.319 track -0.0037 t 5062s
+probe probe avoid-yoked 413 0 hit 0.391 track +0.0006 t 5062s
+probe probe kagan-yoked 413 0 hit 0.391 track +0.0006 t 5062s
+probe probe kagan-yoked 409 0 hit 0.319 track -0.0020 t 5063s
+probe probe avoid-yoked 409 0 hit 0.319 track -0.0020 t 5063s
+probe probe kagan-yoked 406 0 hit 0.348 track -0.0050 t 5072s
+probe probe kagan-yoked 410 0 hit 0.304 track +0.0073 t 5084s
+block probe avoid-yoked 405 30 hit 0.290 track -0.0057 path -0.446 correct NaN pulses/s 1.99 rate 1.35 t 5092s
+probe probe kagan-yoked 414 0 hit 0.275 track +0.0004 t 5092s
+block probe avoid-yoked 401 30 hit 0.324 track +0.0012 path +0.227 correct NaN pulses/s 1.94 rate 1.27 t 5093s
+block probe kagan-yoked 401 30 hit 0.320 track +0.0001 path +0.223 correct NaN pulses/s 7.90 rate 1.52 t 5093s
+block probe avoid-yoked 413 30 hit 0.282 track -0.0024 path -0.007 correct NaN pulses/s 1.92 rate 1.30 t 5093s
+block probe avoid-yoked 409 30 hit 0.304 track -0.0054 path -0.510 correct NaN pulses/s 1.84 rate 1.40 t 5095s
+block probe kagan-yoked 405 30 hit 0.335 track -0.0041 path -0.787 correct NaN pulses/s 9.17 rate 1.68 t 5097s
+probe probe kagan-yoked 401 30 hit 0.290 track -0.0021 t 5097s
+probe probe avoid-yoked 405 30 hit 0.319 track -0.0118 t 5097s
+block probe kagan-yoked 413 30 hit 0.296 track -0.0007 path -0.159 correct NaN pulses/s 7.50 rate 1.62 t 5097s
+probe probe avoid-yoked 401 30 hit 0.319 track +0.0014 t 5097s
+block probe kagan-yoked 402 30 hit 0.339 track +0.0009 path +0.188 correct NaN pulses/s 8.32 rate 1.69 t 5097s
+probe probe avoid-yoked 413 30 hit 0.290 track -0.0037 t 5098s
+block probe kagan-yoked 409 30 hit 0.291 track -0.0055 path -1.081 correct NaN pulses/s 9.00 rate 1.75 t 5098s
+probe probe avoid-yoked 409 30 hit 0.319 track -0.0088 t 5100s
+probe probe kagan-yoked 405 30 hit 0.290 track -0.0097 t 5102s
+probe probe kagan-yoked 413 30 hit 0.304 track -0.0014 t 5102s
+probe probe kagan-yoked 402 30 hit 0.275 track -0.0009 t 5102s
+probe probe kagan-yoked 409 30 hit 0.348 track -0.0172 t 5103s
+probe probe avoid-yoked 402 0 hit 0.319 track -0.0074 t 5103s
+block probe kagan-yoked 406 30 hit 0.349 track -0.0028 path -0.406 correct NaN pulses/s 8.61 rate 1.67 t 5107s
+probe probe kagan-yoked 406 30 hit 0.261 track -0.0095 t 5112s
+probe probe avoid-yoked 406 0 hit 0.348 track -0.0050 t 5116s
+block probe kagan-yoked 410 30 hit 0.319 track +0.0025 path +0.976 correct NaN pulses/s 7.72 rate 1.76 t 5118s
+block probe kagan-yoked 401 60 hit 0.330 track +0.0044 path +0.669 correct NaN pulses/s 7.92 rate 1.35 t 5122s
+probe probe kagan-yoked 410 30 hit 0.391 track +0.0023 t 5123s
+block probe avoid-yoked 401 60 hit 0.309 track +0.0019 path +0.361 correct NaN pulses/s 2.02 rate 1.12 t 5124s
+block probe avoid-yoked 405 60 hit 0.315 track -0.0058 path -0.935 correct NaN pulses/s 1.93 rate 1.20 t 5124s
+probe probe kagan-yoked 401 60 hit 0.362 track +0.0141 t 5126s
+block probe kagan-yoked 414 30 hit 0.312 track -0.0039 path -0.416 correct NaN pulses/s 7.84 rate 1.64 t 5126s
+block probe avoid-yoked 413 60 hit 0.247 track +0.0002 path -0.092 correct NaN pulses/s 2.05 rate 1.18 t 5129s
+probe probe avoid-yoked 410 0 hit 0.304 track +0.0073 t 5130s
+probe probe avoid-yoked 401 60 hit 0.275 track +0.0021 t 5130s
+probe probe avoid-yoked 405 60 hit 0.275 track -0.0013 t 5130s
+block probe avoid-yoked 409 60 hit 0.301 track -0.0044 path -1.153 correct NaN pulses/s 1.90 rate 1.29 t 5131s
+probe probe kagan-yoked 414 30 hit 0.290 track -0.0087 t 5132s
+probe probe avoid-yoked 413 60 hit 0.275 track +0.0016 t 5134s
+block probe avoid-yoked 402 30 hit 0.318 track -0.0020 path +0.037 correct NaN pulses/s 1.88 rate 1.35 t 5136s
+block probe kagan-yoked 405 60 hit 0.303 track -0.0060 path -1.612 correct NaN pulses/s 8.34 rate 1.59 t 5136s
+block probe kagan-yoked 409 60 hit 0.283 track -0.0044 path -1.682 correct NaN pulses/s 7.98 rate 1.64 t 5137s
+probe probe avoid-yoked 409 60 hit 0.261 track -0.0105 t 5137s
+block probe kagan-yoked 413 60 hit 0.297 track +0.0017 path -0.478 correct NaN pulses/s 7.69 rate 1.62 t 5137s
+block probe kagan-yoked 402 60 hit 0.293 track -0.0026 path +0.353 correct NaN pulses/s 7.73 rate 1.59 t 5138s
+probe probe avoid-yoked 402 30 hit 0.333 track -0.0018 t 5142s
+probe probe kagan-yoked 405 60 hit 0.333 track -0.0152 t 5142s
+probe probe kagan-yoked 409 60 hit 0.304 track -0.0135 t 5143s
+probe probe kagan-yoked 402 60 hit 0.333 track -0.0045 t 5143s
+probe probe kagan-yoked 413 60 hit 0.377 track +0.0024 t 5143s
+probe probe avoid-yoked 414 0 hit 0.275 track +0.0004 t 5198s
+block probe kagan-yoked 406 60 hit 0.298 track -0.0043 path -0.343 correct NaN pulses/s 8.72 rate 1.59 t 5202s
+block probe avoid-yoked 406 30 hit 0.336 track -0.0044 path -0.439 correct NaN pulses/s 2.00 rate 1.38 t 5204s
+probe probe kagan-yoked 403 0 hit 0.348 track -0.0002 t 5204s
+block probe kagan-yoked 401 90 hit 0.312 track +0.0067 path +1.269 correct NaN pulses/s 7.52 rate 1.34 t 5206s
+probe probe kagan-yoked 406 60 hit 0.319 track -0.0005 t 5207s
+probe probe avoid-yoked 406 30 hit 0.275 track -0.0069 t 5209s
+probe probe kagan-yoked 401 90 hit 0.304 track +0.0201 t 5210s
+block probe kagan-yoked 410 60 hit 0.318 track +0.0082 path +1.872 correct NaN pulses/s 7.81 rate 1.61 t 5213s
+block probe avoid-yoked 401 90 hit 0.348 track +0.0048 path +0.588 correct NaN pulses/s 1.95 rate 1.06 t 5213s
+block probe avoid-yoked 405 90 hit 0.280 track -0.0033 path -1.304 correct NaN pulses/s 1.97 rate 1.18 t 5213s
+block probe avoid-yoked 410 30 hit 0.316 track -0.0008 path +0.381 correct NaN pulses/s 2.00 rate 1.41 t 5216s
+block probe avoid-yoked 413 90 hit 0.254 track -0.0018 path -0.336 correct NaN pulses/s 2.04 rate 1.15 t 5217s
+probe probe avoid-yoked 401 90 hit 0.290 track +0.0029 t 5217s
+probe probe kagan-yoked 410 60 hit 0.319 track +0.0117 t 5218s
+probe probe avoid-yoked 405 90 hit 0.275 track -0.0034 t 5218s
+block probe kagan-yoked 414 60 hit 0.293 track -0.0049 path -1.454 correct NaN pulses/s 7.91 rate 1.52 t 5219s
+probe probe kagan-yoked 407 0 hit 0.304 track +0.0013 t 5219s
+probe probe avoid-yoked 410 30 hit 0.304 track -0.0090 t 5222s
+probe probe avoid-yoked 413 90 hit 0.377 track +0.0002 t 5222s
+block probe avoid-yoked 409 90 hit 0.273 track -0.0001 path -1.418 correct NaN pulses/s 1.98 rate 1.36 t 5223s
+probe probe kagan-yoked 414 60 hit 0.362 track -0.0170 t 5225s
+block probe avoid-yoked 402 60 hit 0.310 track -0.0013 path +0.049 correct NaN pulses/s 1.93 rate 1.22 t 5225s
+probe probe avoid-yoked 409 90 hit 0.290 track -0.0176 t 5230s
+probe probe avoid-yoked 402 60 hit 0.319 track +0.0004 t 5231s
+block probe kagan-yoked 405 90 hit 0.280 track -0.0065 path -1.695 correct NaN pulses/s 8.16 rate 1.57 t 5232s
+block probe avoid-yoked 414 30 hit 0.336 track -0.0003 path -0.190 correct NaN pulses/s 1.86 rate 1.40 t 5232s
+block probe kagan-yoked 402 90 hit 0.336 track -0.0048 path +0.005 correct NaN pulses/s 8.18 rate 1.63 t 5232s
+block probe kagan-yoked 409 90 hit 0.287 track -0.0066 path -1.917 correct NaN pulses/s 7.88 rate 1.67 t 5235s
+block probe kagan-yoked 413 90 hit 0.303 track +0.0004 path -0.399 correct NaN pulses/s 7.63 rate 1.64 t 5235s
+probe probe kagan-yoked 405 90 hit 0.232 track -0.0078 t 5238s
+probe probe avoid-yoked 414 30 hit 0.304 track -0.0038 t 5238s
+probe probe kagan-yoked 411 0 hit 0.275 track -0.0019 t 5239s
+probe probe kagan-yoked 402 90 hit 0.261 track -0.0137 t 5239s
+probe probe kagan-yoked 409 90 hit 0.333 track -0.0203 t 5242s
+probe probe kagan-yoked 413 90 hit 0.333 track -0.0127 t 5242s
+block probe kagan-yoked 403 30 hit 0.267 track -0.0003 path -0.031 correct NaN pulses/s 8.09 rate 1.66 t 5242s
+block probe avoid-yoked 406 60 hit 0.282 track -0.0063 path -0.997 correct NaN pulses/s 1.99 rate 1.25 t 5243s
+block probe kagan-yoked 401 120 hit 0.313 track +0.0168 path +1.969 correct NaN pulses/s 8.95 rate 1.42 t 5245s
+block probe kagan-yoked 406 90 hit 0.325 track -0.0035 path -0.587 correct NaN pulses/s 7.87 rate 1.61 t 5245s
+probe probe kagan-yoked 403 30 hit 0.333 track -0.0027 t 5249s
+probe probe avoid-yoked 406 60 hit 0.362 track -0.0062 t 5249s
+block probe avoid-yoked 401 120 hit 0.273 track +0.0092 path +0.775 correct NaN pulses/s 1.95 rate 1.04 t 5251s
+probe probe kagan-yoked 401 120 hit 0.304 track +0.0302 t 5251s
+probe probe kagan-yoked 406 90 hit 0.246 track -0.0106 t 5253s
+block probe avoid-yoked 405 120 hit 0.277 track -0.0061 path -1.456 correct NaN pulses/s 1.99 rate 1.23 t 5254s
+probe probe avoid-yoked 401 120 hit 0.333 track +0.0143 t 5257s
+probe probe kagan-yoked 415 0 hit 0.290 track -0.0002 t 5258s
+block probe avoid-yoked 413 120 hit 0.297 track +0.0023 path -0.458 correct NaN pulses/s 1.85 rate 1.19 t 5260s
+block probe kagan-yoked 407 30 hit 0.318 track -0.0012 path -0.206 correct NaN pulses/s 9.28 rate 1.45 t 5260s
+block probe avoid-yoked 410 60 hit 0.295 track +0.0007 path +0.474 correct NaN pulses/s 2.05 rate 1.25 t 5261s
+probe probe avoid-yoked 405 120 hit 0.275 track -0.0061 t 5262s
+block probe kagan-yoked 410 90 hit 0.288 track +0.0067 path +1.865 correct NaN pulses/s 8.53 rate 1.67 t 5263s
+probe probe avoid-yoked 413 120 hit 0.304 track +0.0057 t 5267s
+probe probe kagan-yoked 407 30 hit 0.246 track -0.0054 t 5267s
+probe probe avoid-yoked 410 60 hit 0.290 track +0.0106 t 5267s
+block probe avoid-yoked 402 90 hit 0.307 track -0.0016 path -0.013 correct NaN pulses/s 2.02 rate 1.21 t 5270s
+probe probe kagan-yoked 410 90 hit 0.304 track +0.0132 t 5270s
+block probe kagan-yoked 414 90 hit 0.317 track -0.0073 path -2.349 correct NaN pulses/s 8.70 rate 1.67 t 5271s
+block probe avoid-yoked 409 120 hit 0.293 track -0.0062 path -1.457 correct NaN pulses/s 1.92 rate 1.35 t 5272s
+probe probe avoid-yoked 402 90 hit 0.275 track -0.0078 t 5277s
+probe probe avoid-yoked 403 0 hit 0.348 track -0.0002 t 5278s
+probe probe kagan-yoked 414 90 hit 0.304 track -0.0267 t 5278s
+block probe avoid-yoked 414 60 hit 0.290 track -0.0028 path -0.444 correct NaN pulses/s 1.82 rate 1.20 t 5279s
+probe probe avoid-yoked 409 120 hit 0.304 track -0.0121 t 5280s
+block probe kagan-yoked 411 30 hit 0.292 track +0.0014 path +0.013 correct NaN pulses/s 8.49 rate 1.50 t 5282s
+block probe kagan-yoked 405 120 hit 0.256 track -0.0062 path -1.485 correct NaN pulses/s 8.21 rate 1.61 t 5285s
+probe probe avoid-yoked 414 60 hit 0.290 track -0.0057 t 5286s
+block probe kagan-yoked 402 120 hit 0.277 track -0.0012 path +0.051 correct NaN pulses/s 8.18 rate 1.65 t 5288s
+probe probe kagan-yoked 411 30 hit 0.362 track -0.0040 t 5289s
+block probe avoid-yoked 406 90 hit 0.250 track -0.0062 path -1.211 correct NaN pulses/s 2.03 rate 1.21 t 5289s
+block probe kagan-yoked 409 120 hit 0.274 track -0.0072 path -1.908 correct NaN pulses/s 7.76 rate 1.64 t 5290s
+block probe kagan-yoked 413 120 hit 0.279 track +0.0032 path -0.437 correct NaN pulses/s 8.23 rate 1.65 t 5292s
+probe probe kagan-yoked 405 120 hit 0.319 track -0.0170 t 5293s
+block probe kagan-yoked 403 60 hit 0.280 track -0.0035 path -1.214 correct NaN pulses/s 7.92 rate 1.58 t 5294s
+block probe kagan-yoked 401 150 hit 0.330 track +0.0182 path +3.331 correct NaN pulses/s 7.87 rate 1.54 t 5296s
+probe probe kagan-yoked 402 120 hit 0.290 track -0.0091 t 5296s
+probe probe avoid-yoked 406 90 hit 0.304 track -0.0101 t 5297s
+block probe avoid-yoked 401 150 hit 0.331 track +0.0149 path +1.014 correct NaN pulses/s 1.94 rate 1.06 t 5297s
+probe probe avoid-yoked 407 0 hit 0.304 track +0.0013 t 5297s
+probe probe kagan-yoked 409 120 hit 0.333 track -0.0229 t 5298s
+probe probe kagan-yoked 413 120 hit 0.304 track +0.0033 t 5300s
+probe probe kagan-yoked 403 60 hit 0.319 track -0.0215 t 5302s
+block probe kagan-yoked 406 120 hit 0.306 track -0.0072 path -0.883 correct NaN pulses/s 8.00 rate 1.65 t 5302s
+probe probe kagan-yoked 401 150 hit 0.304 track +0.0263 t 5302s
+probe probe avoid-yoked 401 150 hit 0.290 track +0.0210 t 5304s
+block probe avoid-yoked 405 150 hit 0.301 track -0.0106 path -1.426 correct NaN pulses/s 1.99 rate 1.27 t 5305s
+block probe kagan-yoked 415 30 hit 0.274 track +0.0035 path +0.404 correct NaN pulses/s 8.22 rate 1.71 t 5307s
+block probe avoid-yoked 413 150 hit 0.307 track +0.0022 path -0.487 correct NaN pulses/s 1.84 rate 1.18 t 5307s
+block probe avoid-yoked 410 90 hit 0.272 track +0.0093 path +0.953 correct NaN pulses/s 2.07 rate 1.23 t 5308s
+probe probe kagan-yoked 406 120 hit 0.275 track -0.0155 t 5309s
+block probe kagan-yoked 407 60 hit 0.302 track -0.0020 path -0.219 correct NaN pulses/s 8.40 rate 1.33 t 5310s
+probe probe avoid-yoked 405 150 hit 0.333 track -0.0107 t 5314s
+probe probe avoid-yoked 413 150 hit 0.275 track -0.0088 t 5315s
+probe probe kagan-yoked 415 30 hit 0.290 track +0.0124 t 5315s
+probe probe avoid-yoked 410 90 hit 0.275 track +0.0202 t 5316s
+probe probe kagan-yoked 407 60 hit 0.232 track -0.0043 t 5317s
+probe probe avoid-yoked 411 0 hit 0.275 track -0.0019 t 5319s
+block probe avoid-yoked 402 120 hit 0.305 track -0.0039 path +0.034 correct NaN pulses/s 2.13 rate 1.18 t 5320s
+block probe kagan-yoked 410 120 hit 0.324 track +0.0064 path +1.728 correct NaN pulses/s 8.96 rate 1.64 t 5320s
+block probe avoid-yoked 403 30 hit 0.302 track -0.0024 path +0.006 correct NaN pulses/s 1.97 rate 1.41 t 5325s
+probe probe avoid-yoked 402 120 hit 0.275 track -0.0065 t 5328s
+block probe avoid-yoked 409 150 hit 0.309 track -0.0070 path -1.514 correct NaN pulses/s 1.88 rate 1.40 t 5329s
+probe probe kagan-yoked 410 120 hit 0.319 track +0.0157 t 5330s
+block probe avoid-yoked 414 90 hit 0.340 track +0.0039 path -0.731 correct NaN pulses/s 1.90 rate 1.21 t 5330s
+block probe kagan-yoked 414 120 hit 0.311 track -0.0087 path -2.723 correct NaN pulses/s 8.93 rate 1.71 t 5330s
+probe probe avoid-yoked 403 30 hit 0.275 track -0.0032 t 5333s
+block probe kagan-yoked 411 60 hit 0.270 track -0.0043 path -0.263 correct NaN pulses/s 8.59 rate 1.45 t 5336s
+probe probe avoid-yoked 409 150 hit 0.275 track -0.0229 t 5337s
+probe probe avoid-yoked 414 90 hit 0.304 track +0.0015 t 5337s
+probe probe kagan-yoked 414 120 hit 0.275 track -0.0274 t 5338s
+block probe avoid-yoked 406 120 hit 0.292 track -0.0065 path -1.338 correct NaN pulses/s 2.05 rate 1.22 t 5342s
+block probe avoid-yoked 407 30 hit 0.300 track -0.0023 path -0.112 correct NaN pulses/s 1.99 rate 1.21 t 5343s
+probe probe avoid-yoked 415 0 hit 0.290 track -0.0002 t 5344s
+probe probe kagan-yoked 411 60 hit 0.319 track -0.0010 t 5345s
+block probe kagan-yoked 401 180 hit 0.361 track +0.0169 path +5.237 correct NaN pulses/s 8.32 rate 1.67 t 5346s
+block probe kagan-yoked 405 150 hit 0.315 track -0.0053 path -1.304 correct NaN pulses/s 8.43 rate 1.61 t 5347s
+block probe avoid-yoked 401 180 hit 0.299 track +0.0171 path +1.249 correct NaN pulses/s 1.92 rate 1.05 t 5349s
+probe probe avoid-yoked 406 120 hit 0.232 track -0.0084 t 5351s
+block probe kagan-yoked 402 150 hit 0.340 track +0.0084 path +0.179 correct NaN pulses/s 8.35 rate 1.67 t 5351s
+probe probe avoid-yoked 407 30 hit 0.348 track -0.0123 t 5351s
+probe probe kagan-yoked 401 180 hit 0.304 track +0.0266 t 5353s
+block probe kagan-yoked 409 150 hit 0.350 track -0.0037 path -1.861 correct NaN pulses/s 8.57 rate 1.66 t 5353s
+block probe kagan-yoked 403 90 hit 0.294 track -0.0118 path -2.179 correct NaN pulses/s 8.26 rate 1.65 t 5353s
+block probe kagan-yoked 413 150 hit 0.237 track -0.0027 path -0.476 correct NaN pulses/s 7.88 rate 1.64 t 5356s
+probe probe kagan-yoked 405 150 hit 0.261 track -0.0154 t 5357s
+probe probe avoid-yoked 401 180 hit 0.304 track +0.0143 t 5358s
+probe probe kagan-yoked 402 150 hit 0.319 track -0.0013 t 5360s
+probe probe kagan-yoked 409 150 hit 0.348 track -0.0237 t 5362s
+block probe avoid-yoked 405 180 hit 0.299 track -0.0099 path -1.356 correct NaN pulses/s 1.98 rate 1.31 t 5364s
+probe probe kagan-yoked 403 90 hit 0.261 track -0.0349 t 5364s
+block probe avoid-yoked 413 180 hit 0.271 track +0.0045 path -0.306 correct NaN pulses/s 1.99 rate 1.28 t 5364s
+block probe avoid-yoked 410 120 hit 0.289 track +0.0107 path +1.111 correct NaN pulses/s 2.07 rate 1.22 t 5364s
+probe probe kagan-yoked 404 0 hit 0.377 track +0.0067 t 5365s
+block probe kagan-yoked 406 150 hit 0.294 track -0.0049 path -0.992 correct NaN pulses/s 7.45 rate 1.64 t 5365s
+probe probe kagan-yoked 413 150 hit 0.304 track -0.0149 t 5366s
+block probe kagan-yoked 407 90 hit 0.283 track -0.0043 path +0.024 correct NaN pulses/s 8.10 rate 1.34 t 5369s
+block probe avoid-yoked 411 30 hit 0.282 track +0.0022 path +0.131 correct NaN pulses/s 1.93 rate 1.28 t 5370s
+block probe kagan-yoked 415 60 hit 0.252 track +0.0025 path +0.952 correct NaN pulses/s 8.83 rate 1.59 t 5371s
+probe probe avoid-yoked 410 120 hit 0.304 track +0.0130 t 5372s
+probe probe avoid-yoked 413 180 hit 0.319 track -0.0114 t 5373s
+probe probe kagan-yoked 406 150 hit 0.304 track -0.0064 t 5374s
+probe probe avoid-yoked 405 180 hit 0.290 track -0.0221 t 5374s
+probe probe kagan-yoked 407 90 hit 0.333 track -0.0152 t 5378s
+probe probe avoid-yoked 411 30 hit 0.290 track +0.0018 t 5378s
+block probe avoid-yoked 402 150 hit 0.282 track -0.0058 path -0.028 correct NaN pulses/s 2.21 rate 1.23 t 5380s
+probe probe kagan-yoked 415 60 hit 0.290 track +0.0117 t 5381s
+block probe avoid-yoked 403 60 hit 0.306 track -0.0020 path +0.146 correct NaN pulses/s 1.99 rate 1.23 t 5385s
+block probe avoid-yoked 414 120 hit 0.301 track +0.0081 path -0.812 correct NaN pulses/s 1.83 rate 1.28 t 5387s
+block probe kagan-yoked 410 150 hit 0.299 track +0.0013 path +1.572 correct NaN pulses/s 7.96 rate 1.66 t 5388s
+probe probe avoid-yoked 402 150 hit 0.333 track -0.0144 t 5388s
+block probe avoid-yoked 409 180 hit 0.329 track -0.0067 path -1.554 correct NaN pulses/s 1.98 rate 1.40 t 5391s
+probe probe kagan-yoked 408 0 hit 0.362 track +0.0041 t 5392s
+probe probe avoid-yoked 403 60 hit 0.319 track -0.0050 t 5394s
+probe probe avoid-yoked 414 120 hit 0.290 track -0.0085 t 5396s
+block probe avoid-yoked 407 60 hit 0.288 track -0.0039 path -0.143 correct NaN pulses/s 1.96 rate 1.10 t 5397s
+block probe avoid-yoked 415 30 hit 0.273 track +0.0027 path +0.228 correct NaN pulses/s 1.96 rate 1.42 t 5398s
+probe probe kagan-yoked 410 150 hit 0.348 track +0.0227 t 5398s
+probe probe avoid-yoked 409 180 hit 0.319 track -0.0250 t 5400s
+block probe kagan-yoked 414 150 hit 0.296 track -0.0076 path -2.700 correct NaN pulses/s 9.23 rate 1.71 t 5401s
+block probe avoid-yoked 406 150 hit 0.290 track -0.0074 path -1.417 correct NaN pulses/s 2.05 rate 1.29 t 5401s
+block probe kagan-yoked 411 90 hit 0.229 track -0.0039 path -0.633 correct NaN pulses/s 8.04 rate 1.49 t 5401s
+probe probe avoid-yoked 407 60 hit 0.232 track -0.0032 t 5405s
+probe probe avoid-yoked 415 30 hit 0.290 track +0.0071 t 5408s
+probe probe avoid-yoked 406 150 hit 0.290 track -0.0005 t 5409s
+probe probe kagan-yoked 414 150 hit 0.290 track -0.0256 t 5409s
+probe probe kagan-yoked 411 90 hit 0.275 track +0.0015 t 5411s
+block probe avoid-yoked 401 210 hit 0.319 track +0.0155 path +1.477 correct NaN pulses/s 1.87 rate 1.08 t 5413s
+block probe kagan-yoked 401 210 hit 0.294 track +0.0134 path +6.743 correct NaN pulses/s 8.47 rate 1.74 t 5416s
+probe probe kagan-yoked 412 0 hit 0.304 track -0.0039 t 5417s
+block probe avoid-yoked 410 150 hit 0.273 track +0.0131 path +1.191 correct NaN pulses/s 2.15 rate 1.24 t 5419s
+block probe kagan-yoked 405 180 hit 0.314 track -0.0034 path -1.173 correct NaN pulses/s 8.53 rate 1.61 t 5422s
+block probe avoid-yoked 411 60 hit 0.287 track -0.0039 path +0.238 correct NaN pulses/s 2.03 rate 1.11 t 5422s
+block probe kagan-yoked 402 180 hit 0.298 track +0.0131 path +0.281 correct NaN pulses/s 7.64 rate 1.64 t 5424s
+probe probe avoid-yoked 401 210 hit 0.333 track +0.0151 t 5425s
+block probe kagan-yoked 404 30 hit 0.337 track -0.0017 path -0.187 correct NaN pulses/s 8.71 rate 1.55 t 5425s
+block probe kagan-yoked 403 120 hit 0.281 track -0.0133 path -2.366 correct NaN pulses/s 8.05 rate 1.70 t 5425s
+probe probe avoid-yoked 410 150 hit 0.275 track +0.0175 t 5426s
+probe probe kagan-yoked 401 210 hit 0.333 track +0.0271 t 5428s
+probe probe avoid-yoked 411 60 hit 0.333 track -0.0043 t 5429s
+block probe avoid-yoked 413 210 hit 0.293 track +0.0057 path -0.231 correct NaN pulses/s 2.00 rate 1.29 t 5430s
+block probe kagan-yoked 407 120 hit 0.268 track -0.0089 path +0.250 correct NaN pulses/s 8.43 rate 1.37 t 5432s
+block probe kagan-yoked 413 180 hit 0.316 track +0.0035 path -0.496 correct NaN pulses/s 8.51 rate 1.65 t 5433s
+probe probe kagan-yoked 404 30 hit 0.348 track -0.0002 t 5433s
+probe probe kagan-yoked 403 120 hit 0.290 track -0.0357 t 5433s
+probe probe kagan-yoked 405 180 hit 0.261 track -0.0155 t 5434s
+block probe kagan-yoked 409 180 hit 0.320 track -0.0025 path -1.832 correct NaN pulses/s 8.47 rate 1.66 t 5434s
+probe probe kagan-yoked 402 180 hit 0.261 track +0.0164 t 5435s
+block probe kagan-yoked 406 180 hit 0.265 track -0.0066 path -1.019 correct NaN pulses/s 8.56 rate 1.63 t 5436s
+block probe avoid-yoked 402 180 hit 0.269 track -0.0052 path -0.133 correct NaN pulses/s 2.15 rate 1.26 t 5438s
+probe probe avoid-yoked 413 210 hit 0.319 track -0.0081 t 5439s
+probe probe kagan-yoked 407 120 hit 0.290 track -0.0178 t 5440s
+block probe avoid-yoked 403 90 hit 0.340 track -0.0045 path -0.119 correct NaN pulses/s 1.97 rate 1.21 t 5442s
+probe probe kagan-yoked 416 0 hit 0.275 track -0.0027 t 5442s
+probe probe kagan-yoked 413 180 hit 0.290 track -0.0153 t 5443s
+block probe avoid-yoked 405 210 hit 0.280 track -0.0065 path -1.232 correct NaN pulses/s 1.99 rate 1.33 t 5444s
+block probe kagan-yoked 415 90 hit 0.263 track +0.0140 path +1.831 correct NaN pulses/s 8.30 rate 1.68 t 5444s
+probe probe kagan-yoked 409 180 hit 0.304 track -0.0245 t 5444s
+probe probe kagan-yoked 406 180 hit 0.261 track -0.0119 t 5446s
+probe probe avoid-yoked 402 180 hit 0.319 track -0.0042 t 5449s
+probe probe avoid-yoked 403 90 hit 0.275 track -0.0090 t 5449s
+block probe avoid-yoked 414 150 hit 0.374 track +0.0047 path -0.747 correct NaN pulses/s 1.92 rate 1.36 t 5450s
+block probe avoid-yoked 407 90 hit 0.301 track -0.0026 path -0.158 correct NaN pulses/s 2.08 rate 1.07 t 5451s
+probe probe kagan-yoked 415 90 hit 0.319 track +0.0363 t 5453s
+block probe kagan-yoked 408 30 hit 0.284 track +0.0042 path +0.048 correct NaN pulses/s 7.61 rate 1.60 t 5454s
+block probe avoid-yoked 415 60 hit 0.310 track +0.0067 path +0.659 correct NaN pulses/s 1.95 rate 1.30 t 5458s
+probe probe avoid-yoked 405 210 hit 0.261 track -0.0097 t 5460s
+block probe avoid-yoked 406 180 hit 0.299 track -0.0074 path -1.424 correct NaN pulses/s 2.07 rate 1.31 t 5466s
+probe probe avoid-yoked 407 90 hit 0.290 track +0.0025 t 5466s
+block probe kagan-yoked 410 180 hit 0.277 track +0.0057 path +1.512 correct NaN pulses/s 8.83 rate 1.65 t 5472s
+probe probe avoid-yoked 414 150 hit 0.275 track -0.0086 t 5472s
+probe probe kagan-yoked 408 30 hit 0.290 track +0.0081 t 5485s
+block probe avoid-yoked 409 210 hit 0.316 track -0.0089 path -1.595 correct NaN pulses/s 1.94 rate 1.40 t 5497s
+probe probe avoid-yoked 415 60 hit 0.319 track +0.0042 t 5501s
+probe probe avoid-yoked 404 0 hit 0.377 track +0.0067 t 5505s
+probe probe avoid-yoked 416 0 hit 0.275 track -0.0027 t 5507s
+probe probe avoid-yoked 408 0 hit 0.362 track +0.0041 t 5508s
+probe probe avoid-yoked 412 0 hit 0.304 track -0.0039 t 5509s
+probe probe avoid-yoked 406 180 hit 0.275 track -0.0151 t 5510s
+probe probe kagan-yoked 410 180 hit 0.348 track +0.0247 t 5519s
+block probe kagan-yoked 414 180 hit 0.308 track -0.0097 path -2.633 correct NaN pulses/s 8.74 rate 1.71 t 5536s
+block probe kagan-yoked 411 120 hit 0.293 track -0.0034 path -0.292 correct NaN pulses/s 8.97 rate 1.55 t 5538s
+probe probe avoid-yoked 409 210 hit 0.275 track -0.0163 t 5543s
+block probe avoid-yoked 411 90 hit 0.234 track -0.0020 path +0.291 correct NaN pulses/s 1.99 rate 1.09 t 5552s
+block probe avoid-yoked 410 180 hit 0.314 track +0.0108 path +1.253 correct NaN pulses/s 2.07 rate 1.28 t 5559s
+block probe kagan-yoked 412 30 hit 0.294 track -0.0046 path -1.928 correct NaN pulses/s 8.09 rate 1.85 t 5578s
+block probe avoid-yoked 401 240 hit 0.350 track +0.0164 path +1.728 correct NaN pulses/s 1.91 rate 1.09 t 5579s
+probe probe kagan-yoked 411 120 hit 0.304 track -0.0106 t 5579s
+probe probe kagan-yoked 414 180 hit 0.319 track -0.0252 t 5581s
+probe probe avoid-yoked 411 90 hit 0.261 track -0.0002 t 5589s
+block probe kagan-yoked 401 240 hit 0.256 track +0.0186 path +7.510 correct NaN pulses/s 8.04 rate 1.77 t 5598s
+probe probe avoid-yoked 410 180 hit 0.290 track +0.0090 t 5601s
+probe probe avoid-yoked 401 240 hit 0.188 track +0.0189 t 5618s
+probe probe kagan-yoked 412 30 hit 0.275 track -0.0049 t 5620s
+block probe kagan-yoked 404 60 hit 0.256 track -0.0047 path -0.479 correct NaN pulses/s 7.66 rate 1.47 t 5629s
+block probe kagan-yoked 407 150 hit 0.304 track -0.0032 path +0.449 correct NaN pulses/s 7.58 rate 1.43 t 5635s
+block probe avoid-yoked 413 240 hit 0.252 track +0.0048 path -0.188 correct NaN pulses/s 2.01 rate 1.31 t 5640s
+probe probe kagan-yoked 401 240 hit 0.275 track +0.0184 t 5640s
+block probe kagan-yoked 405 210 hit 0.269 track -0.0048 path -1.051 correct NaN pulses/s 7.35 rate 1.59 t 5649s
+block probe kagan-yoked 402 210 hit 0.232 track +0.0050 path +0.341 correct NaN pulses/s 7.32 rate 1.65 t 5659s
+block probe kagan-yoked 403 150 hit 0.287 track -0.0165 path -2.317 correct NaN pulses/s 7.83 rate 1.70 t 5659s
+block probe avoid-yoked 403 120 hit 0.285 track -0.0066 path -0.589 correct NaN pulses/s 1.98 rate 1.23 t 5663s
+block probe avoid-yoked 402 210 hit 0.277 track -0.0097 path -0.138 correct NaN pulses/s 2.18 rate 1.31 t 5670s
+probe probe kagan-yoked 404 60 hit 0.275 track -0.0077 t 5671s
+probe probe kagan-yoked 407 150 hit 0.333 track -0.0060 t 5677s
+probe probe avoid-yoked 413 240 hit 0.261 track +0.0088 t 5684s
+block probe avoid-yoked 407 120 hit 0.347 track -0.0044 path -0.140 correct NaN pulses/s 2.02 rate 1.03 t 5689s
+block probe kagan-yoked 416 30 hit 0.304 track -0.0029 path -0.396 correct NaN pulses/s 8.56 rate 1.73 t 5693s
+probe probe kagan-yoked 405 210 hit 0.333 track -0.0188 t 5694s
+block probe kagan-yoked 406 210 hit 0.284 track -0.0055 path -1.005 correct NaN pulses/s 8.29 rate 1.64 t 5695s
+block probe kagan-yoked 413 210 hit 0.340 track +0.0079 path -0.492 correct NaN pulses/s 7.78 rate 1.64 t 5699s
+block probe kagan-yoked 409 210 hit 0.315 track -0.0035 path -1.790 correct NaN pulses/s 8.29 rate 1.63 t 5703s
+probe probe kagan-yoked 402 210 hit 0.290 track +0.0048 t 5704s
+probe probe avoid-yoked 403 120 hit 0.304 track -0.0177 t 5704s
+probe probe kagan-yoked 403 150 hit 0.319 track -0.0379 t 5706s
+block probe avoid-yoked 405 240 hit 0.324 track -0.0071 path -1.145 correct NaN pulses/s 2.02 rate 1.35 t 5706s
+probe probe avoid-yoked 402 210 hit 0.333 track -0.0134 t 5714s
+probe probe avoid-yoked 407 120 hit 0.304 track -0.0048 t 5728s
+block probe kagan-yoked 415 120 hit 0.306 track +0.0306 path +2.286 correct NaN pulses/s 7.78 rate 1.69 t 5734s
+probe probe kagan-yoked 416 30 hit 0.319 track -0.0165 t 5735s
+probe probe kagan-yoked 406 210 hit 0.290 track -0.0102 t 5741s
+block probe avoid-yoked 414 180 hit 0.306 track -0.0003 path -0.984 correct NaN pulses/s 2.02 rate 1.41 t 5741s
+probe probe kagan-yoked 413 210 hit 0.290 track -0.0061 t 5746s
+block probe avoid-yoked 415 90 hit 0.273 track +0.0040 path +0.895 correct NaN pulses/s 2.00 rate 1.25 t 5746s
+block probe kagan-yoked 408 60 hit 0.264 track +0.0036 path +0.086 correct NaN pulses/s 8.62 rate 1.44 t 5747s
+probe probe avoid-yoked 405 240 hit 0.348 track -0.0071 t 5749s
+probe probe kagan-yoked 409 210 hit 0.275 track -0.0175 t 5749s
+block probe avoid-yoked 404 30 hit 0.284 track +0.0017 path -0.145 correct NaN pulses/s 1.91 rate 1.32 t 5755s
+block probe avoid-yoked 408 30 hit 0.310 track +0.0026 path -0.152 correct NaN pulses/s 1.95 rate 1.34 t 5762s
+block probe avoid-yoked 416 30 hit 0.307 track +0.0011 path -0.306 correct NaN pulses/s 1.88 rate 1.36 t 5762s
+block probe avoid-yoked 406 210 hit 0.297 track -0.0077 path -1.394 correct NaN pulses/s 2.10 rate 1.37 t 5771s
+block probe avoid-yoked 412 30 hit 0.295 track -0.0035 path -0.762 correct NaN pulses/s 1.94 rate 1.49 t 5775s
+probe probe kagan-yoked 415 120 hit 0.319 track +0.0447 t 5779s
+probe probe avoid-yoked 414 180 hit 0.304 track -0.0109 t 5787s
+probe probe kagan-yoked 408 60 hit 0.232 track +0.0212 t 5788s
+probe probe avoid-yoked 415 90 hit 0.261 track +0.0033 t 5789s
+probe probe avoid-yoked 404 30 hit 0.304 track -0.0010 t 5797s
+probe probe avoid-yoked 408 30 hit 0.290 track +0.0075 t 5805s
+probe probe avoid-yoked 416 30 hit 0.333 track -0.0142 t 5806s
+block probe kagan-yoked 410 210 hit 0.314 track +0.0029 path +1.464 correct NaN pulses/s 8.80 rate 1.64 t 5812s
+block probe avoid-yoked 409 240 hit 0.257 track -0.0069 path -1.627 correct NaN pulses/s 1.90 rate 1.42 t 5814s
+probe probe avoid-yoked 406 210 hit 0.290 track +0.0055 t 5819s
+probe probe avoid-yoked 412 30 hit 0.348 track +0.0016 t 5819s
+block probe avoid-yoked 411 120 hit 0.228 track -0.0014 path +0.390 correct NaN pulses/s 2.12 rate 1.10 t 5824s
+block probe avoid-yoked 401 270 hit 0.326 track +0.0188 path +2.011 correct NaN pulses/s 1.92 rate 1.12 t 5849s
+block probe avoid-yoked 410 210 hit 0.318 track +0.0103 path +1.311 correct NaN pulses/s 2.07 rate 1.30 t 5861s
+probe probe kagan-yoked 410 210 hit 0.246 track +0.0011 t 5861s
+probe probe avoid-yoked 409 240 hit 0.319 track -0.0182 t 5861s
+probe probe avoid-yoked 411 120 hit 0.246 track -0.0072 t 5866s
+block probe kagan-yoked 411 150 hit 0.286 track -0.0049 path +0.067 correct NaN pulses/s 8.13 rate 1.55 t 5867s
+block probe kagan-yoked 414 210 hit 0.323 track -0.0063 path -2.557 correct NaN pulses/s 9.10 rate 1.71 t 5885s
+probe probe avoid-yoked 401 270 hit 0.275 track +0.0155 t 5890s
+block probe kagan-yoked 401 270 hit 0.332 track +0.0138 path +7.688 correct NaN pulses/s 8.30 rate 1.77 t 5901s
+probe probe avoid-yoked 410 210 hit 0.261 track +0.0048 t 5908s
+probe probe kagan-yoked 411 150 hit 0.333 track -0.0133 t 5913s
+block probe kagan-yoked 412 60 hit 0.345 track +0.0038 path -2.350 correct NaN pulses/s 8.27 rate 1.73 t 5927s
+probe probe kagan-yoked 414 210 hit 0.348 track -0.0255 t 5934s
+probe probe kagan-yoked 401 270 hit 0.362 track +0.0223 t 5944s
+block probe avoid-yoked 413 270 hit 0.278 track +0.0065 path -0.177 correct NaN pulses/s 2.03 rate 1.37 t 5953s
+block probe kagan-yoked 404 90 hit 0.321 track -0.0052 path -0.679 correct NaN pulses/s 8.27 rate 1.55 t 5957s
+block probe kagan-yoked 407 180 hit 0.310 track -0.0008 path +0.555 correct NaN pulses/s 7.92 rate 1.50 t 5958s
+block probe avoid-yoked 407 150 hit 0.322 track -0.0038 path -0.181 correct NaN pulses/s 1.85 rate 1.04 t 5959s
+block probe avoid-yoked 403 150 hit 0.305 track -0.0096 path -0.766 correct NaN pulses/s 2.00 rate 1.27 t 5962s
+probe probe kagan-yoked 412 60 hit 0.319 track -0.0257 t 5972s
+block probe avoid-yoked 402 240 hit 0.305 track -0.0089 path -0.040 correct NaN pulses/s 2.19 rate 1.34 t 5982s
+block probe kagan-yoked 405 240 hit 0.326 track -0.0021 path -0.989 correct NaN pulses/s 7.26 rate 1.61 t 5984s
+probe probe avoid-yoked 407 150 hit 0.319 track -0.0034 t 5997s
+probe probe avoid-yoked 413 270 hit 0.246 track +0.0127 t 5999s
+probe probe kagan-yoked 404 90 hit 0.275 track -0.0029 t 5999s
+probe probe kagan-yoked 407 180 hit 0.261 track -0.0067 t 6002s
+block probe kagan-yoked 402 240 hit 0.305 track +0.0124 path +0.357 correct NaN pulses/s 8.36 rate 1.64 t 6002s
+block probe avoid-yoked 405 270 hit 0.315 track -0.0022 path -1.074 correct NaN pulses/s 2.03 rate 1.37 t 6004s
+probe probe avoid-yoked 403 150 hit 0.319 track -0.0178 t 6007s
+block probe kagan-yoked 403 180 hit 0.286 track -0.0072 path -2.209 correct NaN pulses/s 9.73 rate 1.71 t 6017s
+probe probe avoid-yoked 402 240 hit 0.348 track -0.0026 t 6028s
+block probe kagan-yoked 416 60 hit 0.314 track -0.0042 path -0.494 correct NaN pulses/s 8.16 rate 1.64 t 6030s
+probe probe kagan-yoked 405 240 hit 0.377 track -0.0002 t 6031s
+block probe kagan-yoked 406 240 hit 0.279 track -0.0068 path -0.991 correct NaN pulses/s 7.31 rate 1.63 t 6038s
+block probe kagan-yoked 413 240 hit 0.304 track +0.0098 path -0.465 correct NaN pulses/s 8.07 rate 1.64 t 6044s
+block probe avoid-yoked 404 60 hit 0.335 track -0.0009 path -0.182 correct NaN pulses/s 1.95 rate 1.18 t 6044s
+block probe kagan-yoked 409 240 hit 0.310 track -0.0090 path -1.745 correct NaN pulses/s 8.21 rate 1.64 t 6044s
+block probe avoid-yoked 415 120 hit 0.310 track +0.0053 path +1.108 correct NaN pulses/s 1.93 rate 1.31 t 6047s
+probe probe avoid-yoked 405 270 hit 0.275 track -0.0053 t 6048s
+probe probe kagan-yoked 402 240 hit 0.319 track +0.0130 t 6049s
+block probe avoid-yoked 408 60 hit 0.335 track +0.0089 path -0.055 correct NaN pulses/s 2.00 rate 1.19 t 6053s
+probe probe kagan-yoked 403 180 hit 0.304 track -0.0323 t 6064s
+block probe avoid-yoked 416 60 hit 0.273 track -0.0009 path -0.653 correct NaN pulses/s 1.95 rate 1.29 t 6067s
+block probe avoid-yoked 414 210 hit 0.307 track -0.0116 path -1.347 correct NaN pulses/s 2.06 rate 1.46 t 6069s
+block probe kagan-yoked 408 90 hit 0.274 track +0.0045 path +1.028 correct NaN pulses/s 7.40 rate 1.52 t 6070s
+probe probe kagan-yoked 416 60 hit 0.290 track -0.0094 t 6075s
+block probe avoid-yoked 412 60 hit 0.332 track -0.0130 path -2.361 correct NaN pulses/s 1.97 rate 1.27 t 6076s
+probe probe kagan-yoked 406 240 hit 0.333 track -0.0157 t 6082s
+block probe kagan-yoked 415 150 hit 0.297 track +0.0304 path +2.244 correct NaN pulses/s 8.81 rate 1.65 t 6083s
+probe probe avoid-yoked 404 60 hit 0.304 track -0.0049 t 6085s
+probe probe kagan-yoked 413 240 hit 0.333 track +0.0082 t 6090s
+probe probe avoid-yoked 415 120 hit 0.290 track +0.0079 t 6090s
+probe probe kagan-yoked 409 240 hit 0.217 track -0.0168 t 6090s
+block probe avoid-yoked 406 240 hit 0.281 track -0.0065 path -1.384 correct NaN pulses/s 2.08 rate 1.40 t 6090s
+probe probe avoid-yoked 408 60 hit 0.348 track +0.0122 t 6094s
+block probe avoid-yoked 411 150 hit 0.285 track +0.0015 path +0.529 correct NaN pulses/s 2.21 rate 1.11 t 6104s
+probe probe avoid-yoked 416 60 hit 0.333 track +0.0021 t 6109s
+probe probe kagan-yoked 408 90 hit 0.261 track +0.0274 t 6113s
+probe probe avoid-yoked 414 210 hit 0.362 track -0.0067 t 6116s
+probe probe avoid-yoked 412 60 hit 0.319 track -0.0168 t 6118s
+block probe avoid-yoked 401 300 hit 0.338 track +0.0182 path +2.429 correct NaN pulses/s 1.90 rate 1.14 t 6123s
+probe probe kagan-yoked 415 150 hit 0.348 track +0.0438 t 6129s
+block probe avoid-yoked 409 270 hit 0.320 track -0.0042 path -1.656 correct NaN pulses/s 2.03 rate 1.42 t 6134s
+probe probe avoid-yoked 406 240 hit 0.406 track -0.0145 t 6137s
+probe probe avoid-yoked 411 150 hit 0.348 track +0.0051 t 6143s
+block probe kagan-yoked 410 240 hit 0.297 track +0.0030 path +1.407 correct NaN pulses/s 8.01 rate 1.66 t 6161s
+probe probe avoid-yoked 401 300 hit 0.319 track +0.0272 t 6164s
+block probe avoid-yoked 410 240 hit 0.324 track +0.0077 path +1.313 correct NaN pulses/s 2.05 rate 1.34 t 6173s
+probe probe avoid-yoked 409 270 hit 0.304 track -0.0184 t 6180s
+block probe kagan-yoked 401 300 hit 0.310 track +0.0136 path +7.580 correct NaN pulses/s 8.80 rate 1.76 t 6199s
+block probe kagan-yoked 411 180 hit 0.285 track -0.0010 path +0.246 correct NaN pulses/s 8.79 rate 1.56 t 6201s
+probe probe kagan-yoked 410 240 hit 0.246 track +0.0136 t 6207s
+probe probe avoid-yoked 410 240 hit 0.275 track +0.0121 t 6218s
+block probe avoid-yoked 407 180 hit 0.255 track -0.0048 path -0.198 correct NaN pulses/s 1.74 rate 1.03 t 6224s
+block probe kagan-yoked 414 240 hit 0.272 track -0.0070 path -2.455 correct NaN pulses/s 8.11 rate 1.70 t 6237s
+probe probe kagan-yoked 401 300 hit 0.290 track +0.0248 t 6238s
+probe probe kagan-yoked 411 180 hit 0.275 track -0.0040 t 6246s
+probe probe avoid-yoked 407 180 hit 0.290 track -0.0059 t 6261s
+block probe avoid-yoked 413 300 hit 0.294 track +0.0062 path -0.224 correct NaN pulses/s 2.10 rate 1.39 t 6266s
+block probe avoid-yoked 403 180 hit 0.277 track -0.0074 path -0.810 correct NaN pulses/s 1.95 rate 1.32 t 6267s
+block probe kagan-yoked 412 90 hit 0.283 track +0.0161 path -1.716 correct NaN pulses/s 7.83 rate 1.76 t 6280s
+probe probe kagan-yoked 414 240 hit 0.275 track -0.0311 t 6283s
+block probe kagan-yoked 404 120 hit 0.330 track -0.0127 path -0.855 correct NaN pulses/s 7.64 rate 1.58 t 6287s
+block probe kagan-yoked 407 210 hit 0.299 track -0.0026 path +0.634 correct NaN pulses/s 9.30 rate 1.57 t 6288s
+block probe avoid-yoked 402 270 hit 0.277 track -0.0065 path +0.040 correct NaN pulses/s 2.17 rate 1.39 t 6294s
+block probe avoid-yoked 405 300 hit 0.286 track -0.0060 path -1.042 correct NaN pulses/s 1.99 rate 1.37 t 6301s
+probe probe avoid-yoked 403 180 hit 0.275 track -0.0157 t 6311s
+probe probe avoid-yoked 413 300 hit 0.333 track +0.0103 t 6311s
+block probe kagan-yoked 405 270 hit 0.291 track -0.0019 path -0.982 correct NaN pulses/s 8.34 rate 1.60 t 6317s
+block probe avoid-yoked 404 90 hit 0.302 track -0.0020 path -0.172 correct NaN pulses/s 2.01 rate 1.17 t 6324s
+probe probe kagan-yoked 412 90 hit 0.261 track +0.0094 t 6327s
+probe probe kagan-yoked 404 120 hit 0.348 track -0.0126 t 6330s
+probe probe kagan-yoked 407 210 hit 0.290 track +0.0005 t 6333s
+block probe avoid-yoked 408 90 hit 0.313 track +0.0150 path +0.403 correct NaN pulses/s 2.06 rate 1.17 t 6334s
+probe probe avoid-yoked 402 270 hit 0.348 track -0.0024 t 6337s
+block probe kagan-yoked 402 270 hit 0.298 track +0.0102 path +0.385 correct NaN pulses/s 8.44 rate 1.62 t 6340s
+probe probe avoid-yoked 405 300 hit 0.290 track -0.0094 t 6345s
+block probe avoid-yoked 415 150 hit 0.324 track +0.0092 path +1.291 correct NaN pulses/s 1.99 rate 1.32 t 6345s
+probe probe kagan-yoked 405 270 hit 0.333 track -0.0191 t 6360s
+block probe avoid-yoked 416 90 hit 0.290 track -0.0013 path -0.680 correct NaN pulses/s 1.86 rate 1.28 t 6362s
+block probe kagan-yoked 403 210 hit 0.264 track -0.0145 path -1.974 correct NaN pulses/s 8.02 rate 1.71 t 6363s
+block probe avoid-yoked 412 90 hit 0.320 track -0.0045 path -3.131 correct NaN pulses/s 2.00 rate 1.25 t 6364s
+probe probe avoid-yoked 404 90 hit 0.348 track +0.0004 t 6365s
+block probe kagan-yoked 416 90 hit 0.298 track -0.0071 path -0.591 correct NaN pulses/s 8.03 rate 1.63 t 6365s
+block probe kagan-yoked 406 270 hit 0.288 track -0.0095 path -0.978 correct NaN pulses/s 8.59 rate 1.64 t 6371s
+probe probe avoid-yoked 408 90 hit 0.319 track +0.0175 t 6374s
+block probe kagan-yoked 409 270 hit 0.320 track -0.0041 path -1.716 correct NaN pulses/s 8.24 rate 1.63 t 6377s
+block probe kagan-yoked 413 270 hit 0.285 track +0.0045 path -0.440 correct NaN pulses/s 7.98 rate 1.64 t 6380s
+block probe avoid-yoked 411 180 hit 0.268 track +0.0029 path +0.972 correct NaN pulses/s 2.12 rate 1.17 t 6381s
+probe probe kagan-yoked 402 270 hit 0.246 track +0.0120 t 6386s
+probe probe avoid-yoked 415 150 hit 0.333 track +0.0168 t 6389s
+block probe avoid-yoked 414 240 hit 0.334 track -0.0120 path -1.591 correct NaN pulses/s 1.95 rate 1.48 t 6392s
+block probe avoid-yoked 401 330 hit 0.293 track +0.0219 path +3.185 correct NaN pulses/s 1.91 rate 1.20 t 6399s
+block probe avoid-yoked 406 270 hit 0.296 track -0.0084 path -1.385 correct NaN pulses/s 2.04 rate 1.39 t 6400s
+block probe kagan-yoked 408 120 hit 0.304 track +0.0082 path +1.862 correct NaN pulses/s 8.26 rate 1.64 t 6401s
+probe probe avoid-yoked 416 90 hit 0.290 track +0.0120 t 6405s
+probe probe avoid-yoked 412 90 hit 0.290 track -0.0072 t 6406s
+probe probe kagan-yoked 416 90 hit 0.290 track +0.0065 t 6409s
+probe probe kagan-yoked 403 210 hit 0.319 track -0.0190 t 6410s
+probe probe kagan-yoked 406 270 hit 0.275 track -0.0098 t 6415s
+block probe kagan-yoked 415 180 hit 0.340 track +0.0271 path +2.101 correct NaN pulses/s 8.11 rate 1.64 t 6417s
+probe probe kagan-yoked 409 270 hit 0.333 track -0.0184 t 6420s
+probe probe avoid-yoked 411 180 hit 0.391 track +0.0107 t 6420s
+probe probe kagan-yoked 413 270 hit 0.290 track -0.0030 t 6426s
+probe probe avoid-yoked 414 240 hit 0.304 track -0.0227 t 6438s
+probe probe avoid-yoked 401 330 hit 0.304 track +0.0257 t 6440s
+probe probe avoid-yoked 406 270 hit 0.232 track -0.0075 t 6444s
+block probe avoid-yoked 409 300 hit 0.258 track -0.0091 path -1.669 correct NaN pulses/s 1.89 rate 1.41 t 6445s
+probe probe kagan-yoked 408 120 hit 0.290 track +0.0287 t 6446s
+probe probe kagan-yoked 415 180 hit 0.304 track +0.0487 t 6461s
+block probe avoid-yoked 410 270 hit 0.288 track +0.0097 path +1.288 correct NaN pulses/s 1.95 rate 1.36 t 6478s
+block probe avoid-yoked 407 210 hit 0.292 track -0.0048 path -0.184 correct NaN pulses/s 1.68 rate 1.05 t 6483s
+probe probe avoid-yoked 409 300 hit 0.275 track -0.0182 t 6489s
+block probe kagan-yoked 401 330 hit 0.299 track +0.0171 path +7.285 correct NaN pulses/s 8.45 rate 1.74 t 6493s
+block probe kagan-yoked 410 270 hit 0.309 track +0.0054 path +1.370 correct NaN pulses/s 7.87 rate 1.65 t 6497s
+probe probe avoid-yoked 407 210 hit 0.261 track -0.0017 t 6520s
+probe probe avoid-yoked 410 270 hit 0.275 track +0.0180 t 6523s
+block probe kagan-yoked 411 210 hit 0.285 track -0.0031 path +0.340 correct NaN pulses/s 7.64 rate 1.56 t 6525s
+probe probe kagan-yoked 401 330 hit 0.290 track +0.0260 t 6532s
+probe probe kagan-yoked 410 270 hit 0.261 track +0.0200 t 6541s
+block probe avoid-yoked 403 210 hit 0.307 track -0.0043 path -0.852 correct NaN pulses/s 1.99 rate 1.36 t 6569s
+probe probe kagan-yoked 411 210 hit 0.275 track -0.0107 t 6570s
+block probe avoid-yoked 413 330 hit 0.215 track -0.0034 path -0.285 correct NaN pulses/s 2.21 rate 1.37 t 6572s
+block probe kagan-yoked 414 270 hit 0.309 track -0.0095 path -2.363 correct NaN pulses/s 8.37 rate 1.70 t 6577s
+block probe avoid-yoked 405 330 hit 0.290 track -0.0036 path -0.996 correct NaN pulses/s 1.98 rate 1.39 t 6596s
+block probe avoid-yoked 402 300 hit 0.299 track -0.0060 path +0.105 correct NaN pulses/s 2.12 rate 1.40 t 6601s
+block probe avoid-yoked 404 120 hit 0.276 track -0.0007 path +0.036 correct NaN pulses/s 2.00 rate 1.23 t 6606s
+block probe kagan-yoked 404 150 hit 0.326 track -0.0097 path -1.012 correct NaN pulses/s 9.49 rate 1.58 t 6611s
+block probe avoid-yoked 408 120 hit 0.318 track +0.0214 path +1.500 correct NaN pulses/s 2.03 rate 1.21 t 6612s
+probe probe avoid-yoked 403 210 hit 0.319 track -0.0086 t 6615s
+block probe kagan-yoked 407 240 hit 0.278 track -0.0025 path +0.718 correct NaN pulses/s 8.54 rate 1.59 t 6617s
+probe probe avoid-yoked 413 330 hit 0.246 track +0.0031 t 6618s
+probe probe kagan-yoked 414 270 hit 0.290 track -0.0250 t 6623s
+block probe kagan-yoked 412 120 hit 0.332 track +0.0106 path -1.415 correct NaN pulses/s 8.00 rate 1.74 t 6625s
+probe probe avoid-yoked 405 330 hit 0.232 track -0.0122 t 6638s
+block probe kagan-yoked 405 300 hit 0.306 track -0.0028 path -0.960 correct NaN pulses/s 7.93 rate 1.60 t 6641s
+block probe avoid-yoked 415 180 hit 0.278 track +0.0186 path +1.730 correct NaN pulses/s 1.99 rate 1.36 t 6646s
+probe probe avoid-yoked 402 300 hit 0.333 track +0.0044 t 6646s
+probe probe avoid-yoked 404 120 hit 0.304 track +0.0018 t 6648s
+block probe avoid-yoked 416 120 hit 0.315 track -0.0020 path -0.610 correct NaN pulses/s 1.86 rate 1.28 t 6655s
+probe probe avoid-yoked 408 120 hit 0.420 track +0.0168 t 6655s
+probe probe kagan-yoked 404 150 hit 0.275 track -0.0107 t 6656s
+block probe avoid-yoked 412 120 hit 0.337 track -0.0013 path -3.145 correct NaN pulses/s 1.91 rate 1.31 t 6658s
+block probe avoid-yoked 411 210 hit 0.340 track +0.0021 path +1.573 correct NaN pulses/s 2.13 rate 1.21 t 6660s
+probe probe kagan-yoked 407 240 hit 0.217 track +0.0046 t 6663s
+probe probe kagan-yoked 412 120 hit 0.304 track -0.0313 t 6671s
+block probe kagan-yoked 402 300 hit 0.300 track +0.0161 path +0.438 correct NaN pulses/s 7.71 rate 1.65 t 6676s
+block probe avoid-yoked 401 360 hit 0.314 track +0.0188 path +4.940 correct NaN pulses/s 1.92 rate 1.30 t 6682s
+probe probe kagan-yoked 405 300 hit 0.275 track -0.0210 t 6684s
+probe probe avoid-yoked 415 180 hit 0.304 track +0.0315 t 6690s
+block probe kagan-yoked 416 120 hit 0.290 track -0.0080 path -0.643 correct NaN pulses/s 8.86 rate 1.63 t 6697s
+probe probe avoid-yoked 416 120 hit 0.319 track +0.0097 t 6698s
+block probe kagan-yoked 406 300 hit 0.286 track -0.0069 path -0.962 correct NaN pulses/s 7.92 rate 1.63 t 6701s
+block probe kagan-yoked 409 300 hit 0.273 track -0.0052 path -1.710 correct NaN pulses/s 7.68 rate 1.63 t 6701s
+probe probe avoid-yoked 412 120 hit 0.304 track -0.0347 t 6702s
+probe probe avoid-yoked 411 210 hit 0.217 track -0.0014 t 6703s
+block probe kagan-yoked 403 240 hit 0.301 track -0.0137 path -1.704 correct NaN pulses/s 8.18 rate 1.69 t 6706s
+block probe avoid-yoked 406 300 hit 0.284 track -0.0067 path -1.370 correct NaN pulses/s 2.12 rate 1.42 t 6710s
+block probe avoid-yoked 414 270 hit 0.353 track -0.0092 path -1.706 correct NaN pulses/s 2.01 rate 1.47 t 6711s
+block probe kagan-yoked 413 300 hit 0.340 track +0.0040 path -0.426 correct NaN pulses/s 8.50 rate 1.62 t 6712s
+probe probe kagan-yoked 402 300 hit 0.275 track +0.0061 t 6723s
+probe probe avoid-yoked 401 360 hit 0.275 track +0.0159 t 6726s
+block probe kagan-yoked 408 150 hit 0.337 track +0.0131 path +2.218 correct NaN pulses/s 8.15 rate 1.76 t 6743s
+probe probe kagan-yoked 416 120 hit 0.304 track +0.0067 t 6743s
+block probe avoid-yoked 407 240 hit 0.269 track -0.0066 path -0.183 correct NaN pulses/s 1.73 rate 1.04 t 6744s
+probe probe kagan-yoked 406 300 hit 0.290 track -0.0130 t 6746s
+probe probe kagan-yoked 409 300 hit 0.319 track -0.0220 t 6747s
+block probe kagan-yoked 415 210 hit 0.263 track +0.0299 path +1.956 correct NaN pulses/s 8.08 rate 1.61 t 6748s
+probe probe kagan-yoked 403 240 hit 0.362 track -0.0257 t 6752s
+probe probe avoid-yoked 406 300 hit 0.246 track -0.0159 t 6754s
+block probe avoid-yoked 409 330 hit 0.309 track -0.0056 path -1.678 correct NaN pulses/s 2.00 rate 1.42 t 6756s
+probe probe kagan-yoked 413 300 hit 0.319 track -0.0016 t 6757s
+probe probe avoid-yoked 414 270 hit 0.290 track -0.0278 t 6757s
+probe probe avoid-yoked 407 240 hit 0.290 track -0.0038 t 6780s
+probe probe kagan-yoked 408 150 hit 0.362 track +0.0267 t 6787s
+block probe avoid-yoked 410 300 hit 0.326 track +0.0095 path +1.269 correct NaN pulses/s 1.94 rate 1.37 t 6787s
+block probe kagan-yoked 401 360 hit 0.304 track +0.0103 path +6.744 correct NaN pulses/s 7.03 rate 1.71 t 6789s
+probe probe kagan-yoked 415 210 hit 0.319 track +0.0414 t 6792s
+probe probe avoid-yoked 409 330 hit 0.261 track -0.0261 t 6800s
+probe probe kagan-yoked 401 360 hit 0.348 track +0.0256 t 6827s
+block probe kagan-yoked 410 300 hit 0.335 track +0.0018 path +1.330 correct NaN pulses/s 7.69 rate 1.63 t 6830s
+probe probe avoid-yoked 410 300 hit 0.362 track +0.0309 t 6830s
+block probe kagan-yoked 411 240 hit 0.278 track -0.0050 path +0.378 correct NaN pulses/s 8.05 rate 1.54 t 6847s
+probe probe kagan-yoked 410 300 hit 0.319 track +0.0289 t 6873s
+block probe avoid-yoked 413 360 hit 0.284 track +0.0064 path -0.318 correct NaN pulses/s 2.11 rate 1.43 t 6878s
+block probe avoid-yoked 403 240 hit 0.276 track -0.0071 path -0.968 correct NaN pulses/s 1.97 rate 1.43 t 6878s
+block probe avoid-yoked 405 360 hit 0.328 track -0.0078 path -0.989 correct NaN pulses/s 1.99 rate 1.40 t 6881s
+probe probe kagan-yoked 411 240 hit 0.290 track -0.0151 t 6891s
+block probe avoid-yoked 404 150 hit 0.308 track -0.0034 path +0.284 correct NaN pulses/s 2.09 rate 1.27 t 6892s
+block probe avoid-yoked 408 150 hit 0.304 track +0.0096 path +3.744 correct NaN pulses/s 2.06 rate 1.35 t 6904s
+block probe avoid-yoked 402 330 hit 0.289 track -0.0078 path +0.164 correct NaN pulses/s 2.11 rate 1.41 t 6906s
+block probe kagan-yoked 414 300 hit 0.310 track -0.0093 path -2.268 correct NaN pulses/s 8.66 rate 1.70 t 6914s
+probe probe avoid-yoked 405 360 hit 0.261 track -0.0164 t 6919s
+probe probe avoid-yoked 413 360 hit 0.348 track +0.0004 t 6919s
+probe probe avoid-yoked 403 240 hit 0.319 track -0.0156 t 6922s
+block probe kagan-yoked 404 180 hit 0.278 track -0.0126 path -1.074 correct NaN pulses/s 8.37 rate 1.58 t 6932s
+probe probe avoid-yoked 404 150 hit 0.261 track -0.0055 t 6932s
+block probe avoid-yoked 411 240 hit 0.283 track -0.0012 path +2.203 correct NaN pulses/s 2.09 rate 1.27 t 6939s
+block probe kagan-yoked 407 270 hit 0.304 track +0.0024 path +0.758 correct NaN pulses/s 7.76 rate 1.60 t 6940s
+block probe avoid-yoked 415 210 hit 0.311 track +0.0335 path +2.203 correct NaN pulses/s 1.98 rate 1.36 t 6940s
+block probe avoid-yoked 416 150 hit 0.310 track -0.0069 path -0.640 correct NaN pulses/s 1.91 rate 1.30 t 6943s
+probe probe avoid-yoked 408 150 hit 0.290 track +0.0022 t 6944s
+probe probe avoid-yoked 402 330 hit 0.333 track +0.0044 t 6946s
+block probe kagan-yoked 405 330 hit 0.271 track -0.0012 path -0.940 correct NaN pulses/s 8.06 rate 1.60 t 6951s
+block probe avoid-yoked 412 150 hit 0.292 track +0.0010 path -3.066 correct NaN pulses/s 1.90 rate 1.36 t 6952s
+probe probe kagan-yoked 414 300 hit 0.261 track -0.0232 t 6955s
+block probe kagan-yoked 412 150 hit 0.308 track +0.0063 path -1.233 correct NaN pulses/s 7.99 rate 1.72 t 6957s
+probe probe kagan-yoked 404 180 hit 0.261 track +0.0002 t 6971s
+probe probe avoid-yoked 411 240 hit 0.319 track -0.0016 t 6977s
+probe probe avoid-yoked 415 210 hit 0.333 track +0.0372 t 6979s
+probe probe kagan-yoked 407 270 hit 0.246 track +0.0032 t 6980s
+probe probe avoid-yoked 416 150 hit 0.261 track -0.0064 t 6983s
+block probe avoid-yoked 407 270 hit 0.288 track -0.0078 path -0.181 correct NaN pulses/s 1.64 rate 1.05 t 6988s
+probe probe kagan-yoked 405 330 hit 0.333 track -0.0154 t 6989s
+probe probe avoid-yoked 412 150 hit 0.232 track -0.0078 t 6992s
+block probe kagan-yoked 402 330 hit 0.312 track +0.0143 path +0.485 correct NaN pulses/s 8.25 rate 1.64 t 6993s
+block probe kagan-yoked 409 330 hit 0.315 track -0.0036 path -1.708 correct NaN pulses/s 8.16 rate 1.63 t 6998s
+probe probe kagan-yoked 412 150 hit 0.304 track +0.0022 t 6999s
+block probe avoid-yoked 406 330 hit 0.329 track -0.0085 path -1.347 correct NaN pulses/s 2.07 rate 1.40 t 7002s
+block probe kagan-yoked 406 330 hit 0.252 track -0.0079 path -0.957 correct NaN pulses/s 7.27 rate 1.62 t 7011s
+block probe avoid-yoked 414 300 hit 0.303 track -0.0157 path -1.785 correct NaN pulses/s 1.89 rate 1.47 t 7012s
+block probe kagan-yoked 416 150 hit 0.304 track -0.0056 path -0.683 correct NaN pulses/s 8.28 rate 1.65 t 7012s
+block probe kagan-yoked 413 330 hit 0.236 track +0.0021 path -0.412 correct NaN pulses/s 7.78 rate 1.63 t 7020s
+probe probe avoid-yoked 407 270 hit 0.290 track -0.0106 t 7021s
+block probe kagan-yoked 403 270 hit 0.256 track -0.0152 path -1.461 correct NaN pulses/s 7.63 rate 1.68 t 7027s
+probe probe kagan-yoked 402 330 hit 0.290 track +0.0094 t 7032s
+probe probe kagan-yoked 409 330 hit 0.290 track -0.0198 t 7033s
+probe probe avoid-yoked 406 330 hit 0.304 track -0.0016 t 7041s
+block probe avoid-yoked 409 360 hit 0.331 track -0.0042 path -1.674 correct NaN pulses/s 1.99 rate 1.45 t 7042s
+probe probe kagan-yoked 406 330 hit 0.377 track +0.0040 t 7050s
+probe probe kagan-yoked 416 150 hit 0.290 track -0.0009 t 7052s
+probe probe avoid-yoked 414 300 hit 0.304 track -0.0240 t 7053s
+block probe kagan-yoked 415 240 hit 0.324 track +0.0290 path +1.831 correct NaN pulses/s 7.81 rate 1.62 t 7056s
+probe probe kagan-yoked 413 330 hit 0.319 track +0.0068 t 7058s
+block probe kagan-yoked 408 180 hit 0.323 track +0.0119 path +2.224 correct NaN pulses/s 8.28 rate 1.78 t 7061s
+block probe avoid-yoked 410 330 hit 0.266 track +0.0089 path +1.271 correct NaN pulses/s 1.99 rate 1.37 t 7066s
+probe probe kagan-yoked 403 270 hit 0.275 track -0.0243 t 7068s
+probe probe avoid-yoked 409 360 hit 0.333 track -0.0133 t 7081s
+probe probe kagan-yoked 415 240 hit 0.290 track +0.0403 t 7094s
+probe probe kagan-yoked 408 180 hit 0.319 track +0.0241 t 7101s
+probe probe avoid-yoked 410 330 hit 0.261 track +0.0228 t 7104s
+block probe kagan-yoked 410 330 hit 0.297 track +0.0043 path +1.313 correct NaN pulses/s 8.29 rate 1.65 t 7235s
+block probe kagan-yoked 411 270 hit 0.240 track -0.0063 path +0.431 correct NaN pulses/s 8.27 rate 1.56 t 7245s
+block probe avoid-yoked 404 180 hit 0.348 track -0.0086 path +0.142 correct NaN pulses/s 2.04 rate 1.31 t 7258s
+block probe avoid-yoked 403 270 hit 0.289 track -0.0053 path -1.133 correct NaN pulses/s 1.98 rate 1.47 t 7262s
+probe probe kagan-yoked 410 330 hit 0.246 track +0.0211 t 7274s
+probe probe kagan-yoked 411 270 hit 0.333 track -0.0170 t 7284s
+block probe avoid-yoked 402 360 hit 0.269 track -0.0030 path +0.212 correct NaN pulses/s 2.03 rate 1.43 t 7285s
+block probe avoid-yoked 408 180 hit 0.286 track +0.0060 path +6.554 correct NaN pulses/s 2.03 rate 1.50 t 7287s
+probe probe avoid-yoked 404 180 hit 0.333 track -0.0023 t 7296s
+block probe avoid-yoked 411 270 hit 0.334 track -0.0004 path +2.494 correct NaN pulses/s 2.28 rate 1.32 t 7302s
+probe probe avoid-yoked 403 270 hit 0.304 track -0.0118 t 7302s
+block probe avoid-yoked 416 180 hit 0.285 track -0.0106 path -0.715 correct NaN pulses/s 1.91 rate 1.33 t 7313s
+block probe avoid-yoked 415 240 hit 0.282 track +0.0353 path +2.476 correct NaN pulses/s 1.96 rate 1.40 t 7314s
+block probe kagan-yoked 414 330 hit 0.268 track -0.0128 path -2.187 correct NaN pulses/s 8.07 rate 1.69 t 7317s
+block probe avoid-yoked 407 300 hit 0.253 track -0.0065 path -0.193 correct NaN pulses/s 1.68 rate 1.07 t 7322s
+block probe kagan-yoked 404 210 hit 0.287 track -0.0094 path -1.073 correct NaN pulses/s 7.39 rate 1.57 t 7322s
+probe probe avoid-yoked 402 360 hit 0.275 track -0.0116 t 7324s
+probe probe avoid-yoked 408 180 hit 0.319 track +0.0089 t 7328s
+block probe avoid-yoked 412 180 hit 0.289 track +0.0033 path -2.950 correct NaN pulses/s 1.86 rate 1.42 t 7331s
+block probe kagan-yoked 405 360 hit 0.300 track -0.0009 path -0.926 correct NaN pulses/s 7.54 rate 1.59 t 7333s
+block probe kagan-yoked 407 300 hit 0.270 track +0.0014 path +0.812 correct NaN pulses/s 8.13 rate 1.61 t 7335s
+probe probe avoid-yoked 411 270 hit 0.348 track +0.0046 t 7340s
+probe probe avoid-yoked 416 180 hit 0.261 track -0.0067 t 7351s
+probe probe avoid-yoked 415 240 hit 0.319 track +0.0433 t 7353s
+probe probe avoid-yoked 407 300 hit 0.348 track -0.0031 t 7354s
+probe probe kagan-yoked 414 330 hit 0.246 track -0.0239 t 7357s
+probe probe kagan-yoked 404 210 hit 0.290 track +0.0044 t 7360s
+block probe kagan-yoked 409 360 hit 0.317 track -0.0058 path -1.710 correct NaN pulses/s 8.00 rate 1.62 t 7364s
+block probe kagan-yoked 412 180 hit 0.289 track +0.0130 path -1.105 correct NaN pulses/s 8.62 rate 1.75 t 7366s
+probe probe kagan-yoked 405 360 hit 0.319 track -0.0283 t 7369s
+probe probe avoid-yoked 412 180 hit 0.246 track -0.0152 t 7370s
+probe probe kagan-yoked 407 300 hit 0.319 track +0.0097 t 7373s
+block probe avoid-yoked 406 360 hit 0.304 track -0.0103 path -1.336 correct NaN pulses/s 2.11 rate 1.42 t 7375s
+block probe kagan-yoked 402 360 hit 0.385 track +0.0171 path +0.526 correct NaN pulses/s 8.09 rate 1.62 t 7382s
+block probe avoid-yoked 414 330 hit 0.333 track -0.0178 path -1.861 correct NaN pulses/s 1.88 rate 1.47 t 7393s
+probe probe kagan-yoked 409 360 hit 0.362 track -0.0218 t 7396s
+block probe kagan-yoked 406 360 hit 0.294 track -0.0067 path -0.945 correct NaN pulses/s 8.13 rate 1.64 t 7400s
+probe probe kagan-yoked 412 180 hit 0.290 track -0.0005 t 7403s
+block probe kagan-yoked 416 180 hit 0.289 track -0.0066 path -0.719 correct NaN pulses/s 8.12 rate 1.65 t 7405s
+block probe kagan-yoked 413 360 hit 0.304 track +0.0055 path -0.402 correct NaN pulses/s 9.57 rate 1.64 t 7405s
+probe probe avoid-yoked 406 360 hit 0.304 track -0.0165 t 7410s
+probe probe kagan-yoked 402 360 hit 0.261 track -0.0039 t 7416s
+block probe kagan-yoked 403 300 hit 0.292 track -0.0129 path -1.329 correct NaN pulses/s 9.25 rate 1.66 t 7420s
+probe probe avoid-yoked 414 330 hit 0.290 track -0.0188 t 7427s
+block probe avoid-yoked 410 360 hit 0.294 track +0.0141 path +1.271 correct NaN pulses/s 1.89 rate 1.38 t 7429s
+probe probe kagan-yoked 406 360 hit 0.261 track -0.0156 t 7432s
+probe probe kagan-yoked 413 360 hit 0.348 track +0.0007 t 7434s
+probe probe kagan-yoked 416 180 hit 0.290 track -0.0042 t 7437s
+block probe kagan-yoked 415 270 hit 0.354 track +0.0235 path +1.732 correct NaN pulses/s 7.66 rate 1.61 t 7437s
+probe probe kagan-yoked 403 300 hit 0.304 track -0.0352 t 7451s
+block probe kagan-yoked 408 210 hit 0.296 track +0.0085 path +2.056 correct NaN pulses/s 7.67 rate 1.81 t 7452s
+probe probe avoid-yoked 410 360 hit 0.304 track +0.0102 t 7459s
+probe probe kagan-yoked 415 270 hit 0.348 track +0.0419 t 7465s
+probe probe kagan-yoked 408 210 hit 0.333 track +0.0261 t 7481s
+block probe avoid-yoked 404 210 hit 0.343 track -0.0133 path -0.204 correct NaN pulses/s 2.03 rate 1.35 t 7488s
+block probe kagan-yoked 410 360 hit 0.339 track -0.0002 path +1.313 correct NaN pulses/s 8.47 rate 1.63 t 7488s
+block probe kagan-yoked 411 300 hit 0.259 track -0.0038 path +0.477 correct NaN pulses/s 8.91 rate 1.56 t 7495s
+block probe avoid-yoked 403 300 hit 0.291 track -0.0045 path -1.335 correct NaN pulses/s 1.96 rate 1.48 t 7501s
+block probe avoid-yoked 407 330 hit 0.313 track -0.0105 path -0.245 correct NaN pulses/s 1.66 rate 1.08 t 7509s
+probe probe kagan-yoked 410 360 hit 0.333 track +0.0212 t 7514s
+probe probe avoid-yoked 404 210 hit 0.275 track -0.0014 t 7514s
+probe probe kagan-yoked 411 300 hit 0.232 track -0.0057 t 7523s
+block probe avoid-yoked 411 300 hit 0.383 track -+0.0000 path +2.518 correct NaN pulses/s 2.05 rate 1.42 t 7523s
+block probe avoid-yoked 416 210 hit 0.306 track -0.0088 path -0.805 correct NaN pulses/s 1.87 rate 1.33 t 7526s
+probe probe avoid-yoked 403 300 hit 0.319 track -0.0088 t 7529s
+block probe avoid-yoked 408 210 hit 0.303 track +0.0100 path +9.063 correct NaN pulses/s 2.06 rate 1.67 t 7530s
+block probe avoid-yoked 415 270 hit 0.308 track +0.0365 path +2.542 correct NaN pulses/s 1.99 rate 1.41 t 7532s
+probe probe avoid-yoked 407 330 hit 0.232 track -0.0079 t 7532s
+block probe avoid-yoked 412 210 hit 0.302 track +0.0045 path -2.841 correct NaN pulses/s 1.95 rate 1.44 t 7546s
+block probe kagan-yoked 404 240 hit 0.282 track -0.0139 path -1.066 correct NaN pulses/s 8.27 rate 1.59 t 7547s
+block probe kagan-yoked 414 360 hit 0.377 track -0.0095 path -2.134 correct NaN pulses/s 10.00 rate 1.68 t 7548s
+probe probe avoid-yoked 411 300 hit 0.246 track +0.0034 t 7549s
+probe probe avoid-yoked 416 210 hit 0.275 track -0.0183 t 7553s
+block probe kagan-yoked 407 330 hit 0.325 track +0.0035 path +0.883 correct NaN pulses/s 8.07 rate 1.61 t 7557s
+probe probe avoid-yoked 415 270 hit 0.333 track +0.0461 t 7557s
+probe probe avoid-yoked 408 210 hit 0.275 track +0.0110 t 7559s
+probe probe kagan-yoked 404 240 hit 0.319 track -0.0039 t 7573s
+probe probe avoid-yoked 412 210 hit 0.333 track -0.0074 t 7573s
+probe probe kagan-yoked 414 360 hit 0.261 track -0.0242 t 7574s
+probe probe kagan-yoked 407 330 hit 0.261 track -0.0023 t 7583s
+block probe kagan-yoked 412 210 hit 0.324 track +0.0115 path -0.996 correct NaN pulses/s 8.90 rate 1.73 t 7588s
+block probe avoid-yoked 414 360 hit 0.327 track -0.0157 path -1.908 correct NaN pulses/s 1.87 rate 1.48 t 7590s
+block probe kagan-yoked 416 210 hit 0.333 track -0.0116 path -0.772 correct NaN pulses/s 8.24 rate 1.64 t 7608s
+probe probe kagan-yoked 412 210 hit 0.290 track -0.0169 t 7614s
+probe probe avoid-yoked 414 360 hit 0.290 track -0.0290 t 7614s
+block probe kagan-yoked 403 330 hit 0.310 track -0.0121 path -1.220 correct NaN pulses/s 8.04 rate 1.66 t 7620s
+block probe kagan-yoked 415 300 hit 0.241 track +0.0251 path +1.628 correct NaN pulses/s 9.23 rate 1.62 t 7630s
+probe probe kagan-yoked 416 210 hit 0.275 track -0.0187 t 7632s
+probe probe kagan-yoked 403 330 hit 0.362 track -0.0277 t 7642s
+block probe kagan-yoked 408 240 hit 0.332 track +0.0082 path +1.971 correct NaN pulses/s 8.49 rate 1.79 t 7651s
+probe probe kagan-yoked 415 300 hit 0.377 track +0.0163 t 7652s
+block probe avoid-yoked 407 360 hit 0.293 track -0.0124 path -0.341 correct NaN pulses/s 1.69 rate 1.09 t 7655s
+block probe avoid-yoked 404 240 hit 0.341 track -0.0195 path -0.541 correct NaN pulses/s 2.05 rate 1.34 t 7656s
+probe probe avoid-yoked 407 360 hit 0.304 track -0.0082 t 7675s
+probe probe kagan-yoked 408 240 hit 0.348 track +0.0209 t 7675s
+block probe kagan-yoked 411 330 hit 0.287 track -0.0050 path +0.499 correct NaN pulses/s 8.08 rate 1.56 t 7675s
+block probe avoid-yoked 403 330 hit 0.266 track -0.0059 path -1.563 correct NaN pulses/s 2.01 rate 1.50 t 7676s
+probe probe avoid-yoked 404 240 hit 0.319 track -0.0066 t 7677s
+block probe avoid-yoked 411 330 hit 0.299 track -0.0018 path +2.290 correct NaN pulses/s 2.12 rate 1.35 t 7685s
+block probe avoid-yoked 416 240 hit 0.302 track -0.0116 path -0.831 correct NaN pulses/s 1.90 rate 1.37 t 7690s
+probe probe kagan-yoked 411 330 hit 0.362 track -0.0001 t 7696s
+block probe avoid-yoked 415 300 hit 0.291 track +0.0366 path +2.519 correct NaN pulses/s 2.06 rate 1.43 t 7697s
+probe probe avoid-yoked 403 330 hit 0.290 track -0.0097 t 7699s
+probe probe avoid-yoked 411 330 hit 0.362 track +0.0047 t 7706s
+probe probe avoid-yoked 416 240 hit 0.261 track +0.0018 t 7712s
+block probe avoid-yoked 408 240 hit 0.371 track +0.0138 path +10.676 correct NaN pulses/s 2.01 rate 1.75 t 7714s
+block probe avoid-yoked 412 240 hit 0.335 track +0.0092 path -2.673 correct NaN pulses/s 1.90 rate 1.48 t 7714s
+block probe kagan-yoked 404 270 hit 0.308 track -0.0083 path -1.062 correct NaN pulses/s 8.02 rate 1.59 t 7718s
+probe probe avoid-yoked 415 300 hit 0.333 track +0.0359 t 7719s
+block probe kagan-yoked 407 360 hit 0.312 track -0.0044 path +0.926 correct NaN pulses/s 8.33 rate 1.61 t 7727s
+probe probe avoid-yoked 412 240 hit 0.304 track -0.0051 t 7737s
+probe probe avoid-yoked 408 240 hit 0.319 track +0.0088 t 7738s
+probe probe kagan-yoked 404 270 hit 0.304 track -0.0057 t 7739s
+probe probe kagan-yoked 407 360 hit 0.261 track -0.0053 t 7749s
+block probe kagan-yoked 412 240 hit 0.283 track +0.0109 path -0.936 correct NaN pulses/s 8.11 rate 1.69 t 7759s
+block probe kagan-yoked 416 240 hit 0.299 track -0.0076 path -0.793 correct NaN pulses/s 7.48 rate 1.63 t 7771s
+block probe kagan-yoked 403 360 hit 0.314 track -0.0141 path -1.130 correct NaN pulses/s 8.03 rate 1.65 t 7777s
+probe probe kagan-yoked 412 240 hit 0.290 track -0.0048 t 7780s
+block probe kagan-yoked 415 330 hit 0.253 track +0.0235 path +1.540 correct NaN pulses/s 8.81 rate 1.62 t 7788s
+probe probe kagan-yoked 416 240 hit 0.304 track -0.0305 t 7792s
+probe probe kagan-yoked 403 360 hit 0.203 track -0.0298 t 7797s
+block probe avoid-yoked 404 270 hit 0.329 track -0.0178 path -0.814 correct NaN pulses/s 2.04 rate 1.35 t 7798s
+probe probe kagan-yoked 415 330 hit 0.362 track +0.0321 t 7807s
+block probe kagan-yoked 408 270 hit 0.383 track +0.0076 path +1.953 correct NaN pulses/s 8.19 rate 1.81 t 7815s
+probe probe avoid-yoked 404 270 hit 0.275 track -0.0030 t 7816s
+block probe kagan-yoked 411 360 hit 0.318 track -0.0035 path +0.505 correct NaN pulses/s 7.93 rate 1.55 t 7822s
+block probe avoid-yoked 411 360 hit 0.312 track -0.0017 path +2.127 correct NaN pulses/s 2.20 rate 1.38 t 7823s
+block probe avoid-yoked 403 360 hit 0.285 track -0.0044 path -1.805 correct NaN pulses/s 1.92 rate 1.53 t 7825s
+block probe avoid-yoked 416 270 hit 0.330 track -0.0077 path -0.854 correct NaN pulses/s 1.88 rate 1.36 t 7829s
+probe probe kagan-yoked 408 270 hit 0.348 track +0.0255 t 7834s
+block probe avoid-yoked 415 330 hit 0.293 track +0.0399 path +2.514 correct NaN pulses/s 1.99 rate 1.41 t 7836s
+probe probe kagan-yoked 411 360 hit 0.275 track -0.0076 t 7841s
+probe probe avoid-yoked 411 360 hit 0.275 track -0.0023 t 7842s
+probe probe avoid-yoked 403 360 hit 0.333 track -0.0176 t 7844s
+probe probe avoid-yoked 416 270 hit 0.333 track -0.0168 t 7847s
+probe probe avoid-yoked 415 330 hit 0.319 track +0.0450 t 7852s
+block probe avoid-yoked 412 270 hit 0.352 track +0.0074 path -2.605 correct NaN pulses/s 1.94 rate 1.46 t 7852s
+block probe kagan-yoked 404 300 hit 0.290 track -0.0089 path -1.064 correct NaN pulses/s 8.14 rate 1.58 t 7857s
+block probe avoid-yoked 408 270 hit 0.340 track +0.0138 path +11.476 correct NaN pulses/s 2.07 rate 1.79 t 7863s
+probe probe avoid-yoked 412 270 hit 0.362 track -0.0292 t 7867s
+probe probe kagan-yoked 404 300 hit 0.232 track -0.0158 t 7872s
+probe probe avoid-yoked 408 270 hit 0.319 track +0.0131 t 7879s
+block probe kagan-yoked 412 270 hit 0.294 track +0.0127 path -0.899 correct NaN pulses/s 9.12 rate 1.70 t 7890s
+block probe kagan-yoked 416 270 hit 0.313 track -0.0095 path -0.803 correct NaN pulses/s 8.24 rate 1.64 t 7897s
+block probe kagan-yoked 415 360 hit 0.271 track +0.0228 path +1.490 correct NaN pulses/s 8.47 rate 1.60 t 7906s
+probe probe kagan-yoked 412 270 hit 0.348 track -0.0261 t 7907s
+block probe avoid-yoked 404 300 hit 0.305 track -0.0201 path -0.990 correct NaN pulses/s 2.02 rate 1.36 t 7908s
+probe probe kagan-yoked 416 270 hit 0.290 track -0.0163 t 7913s
+probe probe kagan-yoked 415 360 hit 0.348 track +0.0319 t 7921s
+probe probe avoid-yoked 404 300 hit 0.333 track -0.0128 t 7922s
+block probe avoid-yoked 416 300 hit 0.309 track -0.0062 path -0.866 correct NaN pulses/s 1.88 rate 1.40 t 7932s
+block probe kagan-yoked 408 300 hit 0.315 track +0.0072 path +1.927 correct NaN pulses/s 8.48 rate 1.82 t 7935s
+block probe avoid-yoked 415 360 hit 0.282 track +0.0396 path +2.487 correct NaN pulses/s 1.96 rate 1.43 t 7938s
+probe probe avoid-yoked 416 300 hit 0.275 track -0.0202 t 7946s
+probe probe kagan-yoked 408 300 hit 0.333 track +0.0130 t 7949s
+probe probe avoid-yoked 415 360 hit 0.333 track +0.0473 t 7951s
+block probe avoid-yoked 412 300 hit 0.311 track +0.0084 path -2.547 correct NaN pulses/s 1.96 rate 1.46 t 7953s
+block probe kagan-yoked 404 330 hit 0.295 track -0.0124 path -1.070 correct NaN pulses/s 7.37 rate 1.57 t 7959s
+probe probe avoid-yoked 412 300 hit 0.232 track -0.0062 t 7965s
+probe probe kagan-yoked 404 330 hit 0.232 track -0.0058 t 7970s
+block probe avoid-yoked 408 300 hit 0.318 track +0.0121 path +11.678 correct NaN pulses/s 2.00 rate 1.79 t 7971s
+probe probe avoid-yoked 408 300 hit 0.377 track +0.0080 t 7984s
+block probe kagan-yoked 412 300 hit 0.260 track +0.0109 path -0.866 correct NaN pulses/s 7.89 rate 1.70 t 7990s
+block probe avoid-yoked 404 330 hit 0.316 track -0.0168 path -1.114 correct NaN pulses/s 2.03 rate 1.37 t 7992s
+block probe kagan-yoked 416 300 hit 0.275 track -0.0090 path -0.814 correct NaN pulses/s 8.72 rate 1.65 t 7992s
+probe probe kagan-yoked 412 300 hit 0.217 track +0.0002 t 8001s
+probe probe avoid-yoked 404 330 hit 0.232 track -0.0078 t 8003s
+probe probe kagan-yoked 416 300 hit 0.290 track -0.0192 t 8004s
+block probe avoid-yoked 416 330 hit 0.322 track -0.0055 path -0.862 correct NaN pulses/s 1.86 rate 1.40 t 8014s
+probe probe avoid-yoked 416 330 hit 0.304 track -0.0045 t 8025s
+block probe kagan-yoked 408 330 hit 0.299 track +0.0014 path +1.909 correct NaN pulses/s 8.28 rate 1.82 t 8026s
+block probe avoid-yoked 412 330 hit 0.272 track +0.0034 path -2.497 correct NaN pulses/s 1.94 rate 1.47 t 8034s
+probe probe kagan-yoked 408 330 hit 0.333 track +0.0128 t 8038s
+block probe kagan-yoked 404 360 hit 0.294 track -0.0107 path -1.064 correct NaN pulses/s 7.69 rate 1.57 t 8042s
+probe probe avoid-yoked 412 330 hit 0.304 track +0.0033 t 8046s
+probe probe kagan-yoked 404 360 hit 0.290 track -0.0193 t 8053s
+block probe avoid-yoked 408 330 hit 0.333 track +0.0145 path +11.454 correct NaN pulses/s 2.11 rate 1.78 t 8059s
+block probe avoid-yoked 404 360 hit 0.316 track -0.0166 path -1.202 correct NaN pulses/s 1.98 rate 1.39 t 8067s
+probe probe avoid-yoked 408 330 hit 0.275 track +0.0136 t 8071s
+block probe kagan-yoked 412 330 hit 0.267 track +0.0134 path -0.854 correct NaN pulses/s 7.96 rate 1.67 t 8073s
+block probe kagan-yoked 416 330 hit 0.322 track -0.0074 path -0.815 correct NaN pulses/s 8.18 rate 1.62 t 8073s
+probe probe avoid-yoked 404 360 hit 0.348 track -0.0193 t 8077s
+probe probe kagan-yoked 412 330 hit 0.304 track +0.0093 t 8082s
+probe probe kagan-yoked 416 330 hit 0.290 track -0.0045 t 8082s
+block probe avoid-yoked 416 360 hit 0.329 track -0.0007 path -0.848 correct NaN pulses/s 1.77 rate 1.41 t 8085s
+probe probe avoid-yoked 416 360 hit 0.348 track -0.0098 t 8094s
+block probe avoid-yoked 412 360 hit 0.320 track +0.0047 path -2.440 correct NaN pulses/s 1.91 rate 1.47 t 8100s
+block probe kagan-yoked 408 360 hit 0.309 track +0.0055 path +1.916 correct NaN pulses/s 8.10 rate 1.83 t 8101s
+probe probe avoid-yoked 412 360 hit 0.275 track -0.0179 t 8107s
+probe probe kagan-yoked 408 360 hit 0.333 track +0.0140 t 8108s
+block probe avoid-yoked 408 360 hit 0.388 track +0.0123 path +10.938 correct NaN pulses/s 2.06 rate 1.76 t 8118s
+block probe kagan-yoked 416 360 hit 0.305 track -0.0104 path -0.814 correct NaN pulses/s 8.00 rate 1.63 t 8123s
+probe probe avoid-yoked 408 360 hit 0.304 track +0.0153 t 8124s
+block probe kagan-yoked 412 360 hit 0.294 track +0.0156 path -0.839 correct NaN pulses/s 8.31 rate 1.71 t 8124s
+probe probe kagan-yoked 416 360 hit 0.333 track -0.0168 t 8129s
+probe probe kagan-yoked 412 360 hit 0.217 track -0.0102 t 8130s
+probe-stats probe 0 min kagan−kagan-yoked: track +0.000 p 1.000, change +0.000 p 1.000 | hit +0.000 p 1.000, change +0.000 p 1.000
+probe-stats probe 0 min avoid−avoid-yoked: track +0.000 p 1.000, change +0.000 p 1.000 | hit +0.000 p 1.000, change +0.000 p 1.000
+probe-stats probe 0 min avoid−kagan: track +0.000 p 1.000, change +0.000 p 1.000 | hit +0.000 p 1.000, change +0.000 p 1.000
+probe-stats probe 30 min kagan−kagan-yoked: track -+0.000 p 0.490, change -+0.000 p 0.490 | hit -0.007 p 0.792, change -0.007 p 0.792
+probe-stats probe 30 min avoid−avoid-yoked: track -0.001 p 0.874, change -0.001 p 0.874 | hit -0.036 p 0.994, change -0.036 p 0.994
+probe-stats probe 30 min avoid−kagan: track -0.003 p 0.928, change -0.003 p 0.928 | hit +0.014 p 0.780, change +0.014 p 0.780
+probe-stats probe 60 min kagan−kagan-yoked: track +0.002 p 0.072, change +0.002 p 0.072 | hit -0.014 p 0.702, change -0.014 p 0.702
+probe-stats probe 60 min avoid−avoid-yoked: track +0.000 p 0.510, change +0.000 p 0.510 | hit +0.000 p 0.385, change +0.000 p 0.385
+probe-stats probe 60 min avoid−kagan: track -0.002 p 0.550, change -0.002 p 0.550 | hit +0.000 p 0.386, change +0.000 p 0.386
+probe-stats probe 90 min kagan−kagan-yoked: track -0.001 p 0.609, change -0.001 p 0.609 | hit +0.014 p 0.304, change +0.014 p 0.304
+probe-stats probe 90 min avoid−avoid-yoked: track -0.001 p 0.798, change -0.001 p 0.798 | hit +0.000 p 0.440, change +0.000 p 0.440
+probe-stats probe 90 min avoid−kagan: track +0.003 p 0.450, change +0.003 p 0.450 | hit +0.000 p 0.243, change +0.000 p 0.243
+probe-stats probe 120 min kagan−kagan-yoked: track -0.001 p 0.647, change -0.001 p 0.647 | hit +0.014 p 0.081, change +0.014 p 0.081
+probe-stats probe 120 min avoid−avoid-yoked: track -+0.000 p 0.410, change -+0.000 p 0.410 | hit -0.014 p 0.782, change -0.014 p 0.782
+probe-stats probe 120 min avoid−kagan: track +0.003 p 0.106, change +0.003 p 0.106 | hit -0.022 p 0.955, change -0.022 p 0.955
+probe-stats probe 150 min kagan−kagan-yoked: track -+0.000 p 0.590, change -+0.000 p 0.590 | hit -0.007 p 0.958, change -0.007 p 0.958
+probe-stats probe 150 min avoid−avoid-yoked: track +0.000 p 0.684, change +0.000 p 0.684 | hit +0.000 p 0.180, change +0.000 p 0.180
+probe-stats probe 150 min avoid−kagan: track +0.001 p 0.530, change +0.001 p 0.530 | hit +0.000 p 0.432, change +0.000 p 0.432
+probe-stats probe 180 min kagan−kagan-yoked: track -0.001 p 0.912, change -0.001 p 0.912 | hit +0.014 p 0.008, change +0.014 p 0.008
+probe-stats probe 180 min avoid−avoid-yoked: track -+0.000 p 0.430, change -+0.000 p 0.430 | hit +0.014 p 0.113, change +0.014 p 0.113
+probe-stats probe 180 min avoid−kagan: track -0.001 p 0.768, change -0.001 p 0.768 | hit -0.007 p 0.543, change -0.007 p 0.543
+probe-stats probe 210 min kagan−kagan-yoked: track -+0.000 p 0.839, change -+0.000 p 0.839 | hit +0.000 p 0.510, change +0.000 p 0.510
+probe-stats probe 210 min avoid−avoid-yoked: track +0.000 p 0.719, change +0.000 p 0.719 | hit +0.000 p 0.432, change +0.000 p 0.432
+probe-stats probe 210 min avoid−kagan: track +0.001 p 0.248, change +0.001 p 0.248 | hit +0.007 p 0.518, change +0.007 p 0.518
+probe-stats probe 240 min kagan−kagan-yoked: track -0.001 p 0.609, change -0.001 p 0.609 | hit +0.000 p 0.358, change +0.000 p 0.358
+probe-stats probe 240 min avoid−avoid-yoked: track -0.003 p 0.783, change -0.003 p 0.783 | hit +0.007 p 0.286, change +0.007 p 0.286
+probe-stats probe 240 min avoid−kagan: track +0.000 p 0.410, change +0.000 p 0.410 | hit +0.000 p 0.342, change +0.000 p 0.342
+probe-stats probe 270 min kagan−kagan-yoked: track +0.001 p 0.161, change +0.001 p 0.161 | hit +0.000 p 0.258, change +0.000 p 0.258
+probe-stats probe 270 min avoid−avoid-yoked: track -+0.000 p 0.174, change -+0.000 p 0.174 | hit +0.022 p 0.083, change +0.022 p 0.083
+probe-stats probe 270 min avoid−kagan: track +0.001 p 0.248, change +0.001 p 0.248 | hit +0.000 p 0.464, change +0.000 p 0.464
+probe-stats probe 300 min kagan−kagan-yoked: track -+0.000 p 0.470, change -+0.000 p 0.470 | hit +0.014 p 0.020, change +0.014 p 0.020
+probe-stats probe 300 min avoid−avoid-yoked: track -0.002 p 0.920, change -0.002 p 0.920 | hit +0.000 p 0.317, change +0.000 p 0.317
+probe-stats probe 300 min avoid−kagan: track +0.003 p 0.188, change +0.003 p 0.188 | hit -0.007 p 0.451, change -0.007 p 0.451
+probe-stats probe 330 min kagan−kagan-yoked: track -0.001 p 0.628, change -0.001 p 0.628 | hit +0.014 p 0.549, change +0.014 p 0.549
+probe-stats probe 330 min avoid−avoid-yoked: track -+0.000 p 0.839, change -+0.000 p 0.839 | hit +0.000 p 0.137, change +0.000 p 0.137
+probe-stats probe 330 min avoid−kagan: track -0.001 p 0.609, change -0.001 p 0.609 | hit +0.000 p 0.725, change +0.000 p 0.725
+probe-stats probe 360 min kagan−kagan-yoked: track +0.001 p 0.609, change +0.001 p 0.609 | hit -0.007 p 0.223, change -0.007 p 0.223
+probe-stats probe 360 min avoid−avoid-yoked: track +0.000 p 0.570, change +0.000 p 0.570 | hit -0.007 p 0.778, change -0.007 p 0.778
+probe-stats probe 360 min avoid−kagan: track +0.001 p 0.316, change +0.001 p 0.316 | hit -0.022 p 0.746, change -0.022 p 0.746
+stats probe 30 min kagan−kagan-yoked: track -0.001 6/16 p 0.851 | hit +0.013 11/16 p 0.161 | path -0.030 4/16 p 0.942
+stats probe 30 min avoid−avoid-yoked: track +0.001 12/16 p 0.037 | hit +0.021 9/16 p 0.088 | path +0.003 8/16 p 0.298
+stats probe 30 min avoid−kagan: track +0.002 10/16 p 0.037 | hit -0.003 8/16 p 0.647 | path +0.086 12/16 p 0.033
+stats probe 60 min kagan−kagan-yoked: track +0.001 12/16 p 0.017 | hit +0.018 9/16 p 0.042 | path -0.006 7/16 p 0.570
+stats probe 60 min avoid−avoid-yoked: track +0.001 9/16 p 0.058 | hit +0.041 14/16 p 0.000 | path +0.018 10/16 p 0.372
+stats probe 60 min avoid−kagan: track +0.000 8/16 p 0.550 | hit +0.023 13/16 p 0.019 | path +0.100 9/16 p 0.174
+stats probe 90 min kagan−kagan-yoked: track +0.001 11/16 p 0.033 | hit +0.009 9/16 p 0.248 | path +0.004 8/16 p 0.666
+stats probe 90 min avoid−avoid-yoked: track +0.001 9/16 p 0.188 | hit +0.043 13/16 p 0.001 | path +0.019 10/16 p 0.298
+stats probe 90 min avoid−kagan: track +0.000 8/16 p 0.628 | hit +0.031 12/16 p 0.008 | path -0.034 8/16 p 0.248
+stats probe 120 min kagan−kagan-yoked: track +0.001 9/16 p 0.248 | hit +0.031 14/16 p 0.003 | path +0.000 8/16 p 0.530
+stats probe 120 min avoid−avoid-yoked: track +0.000 10/16 p 0.126 | hit +0.020 13/16 p 0.001 | path -0.032 7/16 p 0.490
+stats probe 120 min avoid−kagan: track +0.001 8/16 p 0.248 | hit -0.001 7/16 p 0.530 | path -0.099 7/16 p 0.334
+stats probe 150 min kagan−kagan-yoked: track +0.000 8/16 p 0.609 | hit +0.007 9/16 p 0.188 | path -0.008 8/16 p 0.812
+stats probe 150 min avoid−avoid-yoked: track +0.001 9/16 p 0.232 | hit +0.020 13/16 p 0.012 | path -0.055 6/16 p 0.702
+stats probe 150 min avoid−kagan: track +0.001 9/16 p 0.410 | hit +0.014 11/16 p 0.137 | path +0.082 8/16 p 0.217
+stats probe 180 min kagan−kagan-yoked: track -+0.000 8/16 p 0.752 | hit +0.025 12/16 p 0.009 | path -0.077 6/16 p 0.912
+stats probe 180 min avoid−avoid-yoked: track -0.001 6/16 p 0.647 | hit +0.042 13/16 p 0.002 | path -0.052 6/16 p 0.752
+stats probe 180 min avoid−kagan: track -+0.000 7/16 p 0.702 | hit -0.006 7/16 p 0.719 | path +0.068 8/16 p 0.217
+stats probe 210 min kagan−kagan-yoked: track +0.001 9/16 p 0.334 | hit +0.015 9/16 p 0.202 | path -0.064 6/16 p 0.928
+stats probe 210 min avoid−avoid-yoked: track +0.001 8/16 p 0.264 | hit +0.030 15/16 p 0.000 | path -0.051 6/16 p 0.768
+stats probe 210 min avoid−kagan: track -0.001 6/16 p 0.752 | hit +0.031 13/16 p 0.014 | path +0.140 10/16 p 0.174
+stats probe 240 min kagan−kagan-yoked: track +0.001 9/16 p 0.334 | hit +0.007 10/16 p 0.126 | path -0.065 6/16 p 0.935
+stats probe 240 min avoid−avoid-yoked: track +0.001 9/16 p 0.510 | hit +0.031 12/16 p 0.017 | path -0.041 7/16 p 0.752
+stats probe 240 min avoid−kagan: track -0.001 7/16 p 0.736 | hit +0.030 14/16 p 0.001 | path +0.113 10/16 p 0.217
+stats probe 270 min kagan−kagan-yoked: track +0.001 10/16 p 0.353 | hit +0.010 9/16 p 0.248 | path -0.041 6/16 p 0.928
+stats probe 270 min avoid−avoid-yoked: track -+0.000 7/16 p 0.736 | hit +0.019 8/16 p 0.126 | path -0.038 7/16 p 0.752
+stats probe 270 min avoid−kagan: track -0.002 7/16 p 0.490 | hit +0.013 11/16 p 0.072 | path +0.059 9/16 p 0.298
+stats probe 300 min kagan−kagan-yoked: track -0.001 6/16 p 0.719 | hit +0.024 12/16 p 0.022 | path -0.008 8/16 p 0.798
+stats probe 300 min avoid−avoid-yoked: track +0.001 12/16 p 0.080 | hit +0.026 14/16 p 0.004 | path -0.045 7/16 p 0.768
+stats probe 300 min avoid−kagan: track -+0.000 7/16 p 0.430 | hit +0.015 9/16 p 0.188 | path +0.018 9/16 p 0.430
+stats probe 330 min kagan−kagan-yoked: track +0.001 9/16 p 0.470 | hit +0.016 14/16 p 0.012 | path +0.008 8/16 p 0.647
+stats probe 330 min avoid−avoid-yoked: track +0.000 8/16 p 0.298 | hit +0.041 11/16 p 0.011 | path -0.046 7/16 p 0.736
+stats probe 330 min avoid−kagan: track -0.002 7/16 p 0.510 | hit +0.040 11/16 p 0.009 | path -0.034 7/16 p 0.430
+stats probe 360 min kagan−kagan-yoked: track +0.001 11/16 p 0.052 | hit -+0.000 8/16 p 0.430 | path +0.015 9/16 p 0.609
+stats probe 360 min avoid−avoid-yoked: track -0.002 7/16 p 0.550 | hit +0.031 14/16 p 0.000 | path -0.050 7/16 p 0.666
+stats probe 360 min avoid−kagan: track -0.002 7/16 p 0.590 | hit +0.031 13/16 p 0.012 | path -0.075 6/16 p 0.470
+=== probe done in 136 min
+# pong-ka-probe done in 135,5 min

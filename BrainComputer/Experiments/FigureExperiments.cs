@@ -1,0 +1,88 @@
+using System.Globalization;
+using System.Text;
+using CultureTraining;
+using DeviceSimulator;
+using NeuroInterfaces;
+
+namespace Experiments
+{
+    /// <summary>Data for the figures of the README and the papers, as CSV next to the report; tools/figures draws them.</summary>
+    public static class FigureExperiments
+    {
+        /// <summary>All of them, by name.</summary>
+        public static IEnumerable<Experiment> All => new[]
+        {
+            new Experiment("figure-pong", "A stretch of Pong with avoidance on one culture (16×16, STDP 0.01, seed 401): ball, paddle, pulses and spikes of 30 s after a minute of play, as CSV.", PongTrace),
+        };
+
+        private static void PongTrace(Report r)
+        {
+            string folder = Path.Combine(Path.GetDirectoryName(r.File)!, "figure-pong");
+            Directory.CreateDirectory(folder);
+            PongSettings game = PongSettings.For(16, 16);
+            var culture = new Taped(new CultureNetwork(PongExperiments.WeakStdp(0.01) with { Seed = 401 }));
+            var pong = new PongGame(culture, game, PongCondition.Avoidance);
+            pong.Play(60_000);
+
+            var ticks = new StringBuilder("t_ms,ball_x,ball_y,paddle,signal\n");
+            var pulses = new StringBuilder("t_ms,kind,channels\n");
+            pong.Ticked += (x, y, signal) => ticks.AppendLine(string.Format(CultureInfo.InvariantCulture,
+                "{0},{1:0.0000},{2:0.0000},{3:0.0000},{4:0.0000}", culture.TimeMs, x, y, pong.Paddle, signal));
+            pong.Pulsed += (t, channels, kind) => pulses.AppendLine($"{t},{kind},{string.Join(' ', channels)}");
+            culture.Spikes.Clear();
+            culture.Taping = true;
+            PongResult before = pong.Result;
+            pong.Play(30_000);
+            PongResult after = pong.Result;
+
+            var spikes = new StringBuilder("t_ms,channel,row,col,region\n");
+            var up = game.UpChannels.ToHashSet();
+            var down = game.DownChannels.ToHashSet();
+            var sensory = game.SensoryChannels.ToHashSet();
+            foreach (ElectrodeSpike s in culture.Spikes)
+            {
+                string region = up.Contains(s.Channel) ? "up" : down.Contains(s.Channel) ? "down" : sensory.Contains(s.Channel) ? "sensory" : "other";
+                spikes.AppendLine($"{s.TimeMs},{s.Channel},{s.Channel / 16},{s.Channel % 16},{region}");
+            }
+            var layout = new StringBuilder("channel,row,col,region\n");
+            for (int ch = 0; ch < 256; ++ch)
+            {
+                string region = up.Contains(ch) ? "up" : down.Contains(ch) ? "down" : sensory.Contains(ch) ? "sensory" : "other";
+                layout.AppendLine($"{ch},{ch / 16},{ch % 16},{region}");
+            }
+            var events = new StringBuilder("t_ms,event\n");
+            foreach (long t in after.HitTimes.Skip(before.HitTimes.Count)) { events.AppendLine($"{t},hit"); }
+            foreach (Rally rally in after.Rallies.Skip(before.Rallies.Count)) { events.AppendLine($"{rally.EndMs},miss"); }
+            File.WriteAllText(Path.Combine(folder, "events.csv"), events.ToString());
+            File.WriteAllText(Path.Combine(folder, "ticks.csv"), ticks.ToString());
+            File.WriteAllText(Path.Combine(folder, "pulses.csv"), pulses.ToString());
+            File.WriteAllText(Path.Combine(folder, "spikes.csv"), spikes.ToString());
+            File.WriteAllText(Path.Combine(folder, "layout.csv"), layout.ToString());
+            r.Line(string.Format(CultureInfo.InvariantCulture, "figure-pong: {0} spikes, {1} hits, {2} rallies in 30 s; CSV in {3}",
+                culture.Spikes.Count, after.HitTimes.Count - before.HitTimes.Count, after.Rallies.Count - before.Rallies.Count, folder));
+        }
+
+        /// <summary>A closed loop that keeps the spikes it passes on, while <see cref="Taping"/>.</summary>
+        private sealed class Taped(IClosedLoop inner) : IClosedLoop
+        {
+            public List<ElectrodeSpike> Spikes { get; } = new();
+
+            public bool Taping { get; set; }
+
+            public int Rows => inner.Rows;
+
+            public int Cols => inner.Cols;
+
+            public long TimeMs => inner.TimeMs;
+
+            public IReadOnlyList<ElectrodeSpike> Advance(int ms)
+            {
+                IReadOnlyList<ElectrodeSpike> s = inner.Advance(ms);
+                if (Taping) { Spikes.AddRange(s); }
+                return s;
+            }
+
+            public void Stimulate(IReadOnlyCollection<int> channels) => inner.Stimulate(channels);
+        }
+    }
+}
