@@ -3,12 +3,14 @@ Sanity tests of a culture before any game: is the Pong protocol worth running on
 
     py -3.13 sanity.py [--quick] [--out FOLDER] [--toy]
 
-In order (about 15 minutes; --quick about 4):
+In order (about 15 minutes; --quick about 4, but its 10 pulses an electrode are often too
+few to show selectivity: on the model a culture selective with 30 failed with 10):
   1. amplitude    - the current that makes the sensory electrodes evoke spikes reliably;
   2. spontaneous  - activity with no stimulation: active electrodes, bursts;
   3. evoked       - each sensory electrode in turn at 1 Hz: response in the motor regions;
   4. fade         - one electrode at 1, 2, 4 and 10 Hz: how the response fades;
-  5. selectivity  - from 3: do the sensory electrodes ask different things of up and down?
+  5. selectivity  - from 3: do the sensory electrodes send their responses up and down in
+                    different proportions, significantly and by enough to steer by?
   6. stability    - 2 and 3 again at the end: has the culture drifted?
 
 Each test gives numbers and PASS/FAIL against the thresholds below; all of it, with every
@@ -39,11 +41,20 @@ THRESHOLDS = {
     "min_good_sensory": 4,           # good sensory electrodes of 8
     "min_fade_ratio": 0.5,           # last-5 over first-5 response at 1-4 Hz
     "max_selectivity_p": 0.05,
+    "min_selectivity_range": 0.2,    # and the up index (U − D)/(U + D) must range this much over the sensory electrodes
     "stability_range": (0.5, 2.0),   # end over start, for rate and response
 }
 
 WINDOW_MS = (2.0, 40.0)
 """A response: spikes in the motor regions this long after a pulse (past the artefact, within the read window)."""
+
+EARLY_MS = (2.0, 15.0)
+"""
+Its early part: the direct spikes, before a network burst. Their place depends on the
+electrode; the burst that may follow is much the same whichever electrode set it off
+(Shahaf & Marom 2001, Wagenaar et al. 2004), and in the whole window it can wash out
+a selectivity the early part has. Selectivity and fade are measured in both.
+"""
 
 MOTOR = layout.UP + layout.DOWN
 
@@ -184,55 +195,89 @@ def test_evoked(neurons, current: float, quick: bool) -> dict:
     return {"rows": rows, "good": n_good, "pass": n_good >= THRESHOLDS["min_good_sensory"], "session": s}
 
 
+FADE_RATES = [1.0, 2.0, 4.0, 10.0]
+
+
 def test_fade(neurons, current: float, channel: int, quick: bool) -> dict:
-    rates = [1.0, 2.0, 4.0, 10.0]
     per = 10 if quick else 20
     plan: list[Pulse] = []
     t = 1.0
-    for r in rates:
+    for r in FADE_RATES:
         plan += [Pulse(t + k / r, (channel,), current, f"{r}") for k in range(per)]
         t += per / r + 5.0
     s = run(neurons, plan, t + 1)
+    result = {"channel": channel, "session": s}
+    for name, window in (("full", WINDOW_MS), ("early", EARLY_MS)):
+        result[name] = fade_in(s, channel, per, window)
+    result["pass"] = result["full"]["pass"] or result["early"]["pass"]
+    return result
+
+
+def fade_in(s: Session, channel: int, per: int, window: tuple[float, float]) -> dict:
+    """Evoked spikes of the first and last five pulses of each rate, in a window."""
     motor = s.spikes_of(MOTOR)
     starts = stims_on(s, channel)
-    counts = count_in(motor, starts, *WINDOW_MS) - count_in(motor, starts, -WINDOW_MS[1], -WINDOW_MS[0])
+    counts = count_in(motor, starts, *window) - count_in(motor, starts, -window[1], -window[0])
     rows = []
     k = 0
-    for r in rates:
+    for r in FADE_RATES:
         c = counts[k:k + per]
         k += per
         first, last = float(np.mean(c[:5])), float(np.mean(c[-5:]))
         rows.append({"rate_hz": r, "first5": first, "last5": last, "ratio": last / first if first > 0 else None})
     slow = [x for x in rows if x["rate_hz"] <= 4]
     ok = all(x["ratio"] is not None and x["ratio"] >= THRESHOLDS["min_fade_ratio"] for x in slow)
-    return {"channel": channel, "rows": rows, "pass": ok, "session": s}
+    return {"window_ms": window, "rows": rows, "pass": ok}
+
+
+def up_index(u: np.ndarray, d: np.ndarray) -> float:
+    """(U − D) / (U + D) of mean evoked spikes up and down (each after minus before): where a response goes, not how big it is."""
+    U, D = max(float(np.mean(u)), 0.0), max(float(np.mean(d)), 0.0)
+    return (U - D) / (U + D) if U + D > 0 else 0.0
 
 
 def test_selectivity(evoked: dict, permutations: int = 2000) -> dict:
-    """Does up-minus-down response differ between sensory electrodes more than by chance (labels shuffled)?"""
+    """Selectivity in the whole window and in its early part; either will do, and the game reads that one."""
     s: Session = evoked["session"]
+    result = {name: selectivity_in(s, window, permutations) for name, window in (("full", WINDOW_MS), ("early", EARLY_MS))}
+    result["pass"] = result["full"]["pass"] or result["early"]["pass"]
+    return result
+
+
+def selectivity_in(s: Session, window: tuple[float, float], permutations: int) -> dict:
+    """
+    Do the sensory electrodes send their responses up and down in different proportions, more
+    than by chance (pulses shuffled between electrodes)? The index is normalised: an
+    up-minus-down difference would grow with the size of a response, and electrodes that
+    only answer more strongly, with the same share up, would look selective.
+    """
     up_t, down_t = s.spikes_of(layout.UP), s.spikes_of(layout.DOWN)
-    chans, idx = [], []
+    chans, us, ds = [], [], []
     for ch in layout.SENSORY:
         st = stims_on(s, ch)
-        # Evoked up minus evoked down, each after minus before.
-        u = count_in(up_t, st, *WINDOW_MS) - count_in(up_t, st, -WINDOW_MS[1], -WINDOW_MS[0])
-        d = count_in(down_t, st, *WINDOW_MS) - count_in(down_t, st, -WINDOW_MS[1], -WINDOW_MS[0])
-        idx += list(u.astype(float) - d.astype(float))
+        us += list(count_in(up_t, st, *window) - count_in(up_t, st, -window[1], -window[0]))
+        ds += list(count_in(down_t, st, *window) - count_in(down_t, st, -window[1], -window[0]))
         chans += [ch] * len(st)
-    idx, chans = np.array(idx), np.array(chans)
-    if len(idx) == 0:
-        return {"pass": False, "p": None, "spread": None}
+    us, ds, chans = np.array(us, dtype=float), np.array(ds, dtype=float), np.array(chans)
+    if len(chans) == 0:
+        return {"window_ms": window, "pass": False, "p": None, "spread": None, "range": None}
+
+    def indices(labels):
+        return {int(ch): up_index(us[labels == ch], ds[labels == ch]) for ch in layout.SENSORY if np.any(labels == ch)}
 
     def spread(labels):
-        return float(np.var([idx[labels == ch].mean() for ch in layout.SENSORY if np.any(labels == ch)]))
+        return float(np.var(list(indices(labels).values())))
 
     observed = spread(chans)
     rng = np.random.default_rng(1)
     null = [spread(rng.permutation(chans)) for _ in range(permutations)]
     p = (1 + sum(n >= observed for n in null)) / (1 + permutations)
-    per = {int(ch): float(idx[chans == ch].mean()) for ch in layout.SENSORY if np.any(chans == ch)}
-    return {"index_up_minus_down": per, "spread": observed, "p": p, "pass": p < THRESHOLDS["max_selectivity_p"]}
+    # With many spikes a pulse, a difference far too small to steer by is significant: the
+    # electrodes must also differ by enough.
+    idx = indices(chans)
+    span = max(idx.values()) - min(idx.values())
+    return {"window_ms": window, "up_index": idx, "spread": observed, "range": span, "p": p,
+            "pass": p < THRESHOLDS["max_selectivity_p"] and span >= THRESHOLDS["min_selectivity_range"]}
 
 
 def test_stability(first_spont: dict, first_evoked: dict, last_spont: dict, last_evoked: dict) -> dict:
@@ -258,6 +303,8 @@ def main() -> int:
     ap.add_argument("--toy", action="store_true", help="run on a made-up responsive culture in the simulator")
     ap.add_argument("--culture", type=int, default=None, metavar="SEED",
                     help="run on the bci culture model of this seed in the simulator (needs CultureServer built)")
+    ap.add_argument("--model", action="append", default=[], metavar="NAME=VALUE",
+                    help="a culture model setting for --culture, e.g. pitch_um=42 or spread_um=300 (repeatable)")
     ap.add_argument("--current", type=float, default=None, help="skip the amplitude test and use this current, µA")
     args = ap.parse_args()
 
@@ -269,7 +316,7 @@ def main() -> int:
                                          metadata=cl.sim.SimulatorDataSourceMetadata(channel_count=64))
     if args.culture is not None:
         import culture_source
-        culture_source.use(seed=args.culture)
+        culture_source.use(seed=args.culture, **dict(m.split("=", 1) for m in args.model))
 
     out = Path(args.out) / dt.datetime.now().strftime("%Y%m%d-%H%M%S")
     out.mkdir(parents=True, exist_ok=True)

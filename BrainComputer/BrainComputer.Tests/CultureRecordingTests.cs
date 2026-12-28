@@ -86,6 +86,21 @@ namespace BrainComputer.Tests
         }
 
         [Fact]
+        public void AtPitch_KeepsLengthsInMicronsAndTheDensity()
+        {
+            var s = new CultureSettings { Rows = 8, Cols = 8, Neurons = 250 };
+            CultureSettings wide = s.AtPitch(210);
+            Assert.Equal(250 * 25, wide.Neurons);
+            Assert.Equal(s.SpreadElectrodes * 42, wide.SpreadElectrodes * 210, 9);
+            Assert.Equal(s.InhibitorySpreadElectrodes * 42, wide.InhibitorySpreadElectrodes * 210, 9);
+            Assert.Equal(s.StimulusRadiusElectrodes * 42, wide.StimulusRadiusElectrodes * 210, 9);
+            Assert.Equal(s.DetectRadiusElectrodes * 42, wide.DetectRadiusElectrodes * 210, 9);
+            Assert.Equal(s.VelocityElectrodesPerMs * 42, wide.VelocityElectrodesPerMs * 210, 9);
+            Assert.Equal(s, s.AtPitch(CultureSettings.DefaultPitchUm));
+            Assert.Throws<ArgumentException>(() => s.AtPitch(0));
+        }
+
+        [Fact]
         public void Chain_DetectedSpikesGiveTheCulturesMorphology()
         {
             SimulatedRecording rec = Record(new CultureNetwork(Culture));

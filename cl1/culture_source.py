@@ -31,13 +31,20 @@ DEFAULT_SERVER = Path(__file__).resolve().parent.parent / "BrainComputer" / "bin
 
 
 class CultureSource(SimulatorDataSource):
-    def __init__(self, server: str | None = None, seed: int = 1, neurons: int = 1000, stdp: float = 0.01,
-                 plasticity: str = "Stdp", load: str | None = None, noise_uV: float = 6.0, settle_ms: int = 5000):
+    def __init__(self, server: str | None = None, seed: int = 1, stdp: float = 0.01, plasticity: str = "Stdp",
+                 load: str | None = None, noise_uV: float = 6.0, settle_ms: int = 5000, **options):
+        """
+        options go to the server as --name value (underscores to dashes): pitch_um (200, CL1's
+        array as taken; 42 is the model's own), neurons (by default the model's density over
+        the array), spread_um, inhibitory_spread_um, stimulus_radius_um, detect_radius_um,
+        stimulus_current, synapses, layers.
+        """
         self._server = server or os.environ.get("BCI_CULTURE_SERVER") or str(DEFAULT_SERVER)
-        self._args = ["--seed", str(seed), "--neurons", str(neurons), "--stdp", str(stdp),
-                      "--plasticity", plasticity, "--settle-ms", str(settle_ms)]
+        self._args = ["--seed", str(seed), "--stdp", str(stdp), "--plasticity", plasticity, "--settle-ms", str(settle_ms)]
         if load:
             self._args += ["--load", load]
+        for name, value in options.items():
+            self._args += ["--" + name.replace("_", "-"), str(value)]
         self._noise = noise_uV / 0.195
         self._rng = np.random.default_rng(seed)
         self._proc: subprocess.Popen | None = None

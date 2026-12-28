@@ -173,6 +173,34 @@ namespace DeviceSimulator
             if (!ok) { throw new ArgumentException(message); }
         }
 
+        /// <summary>Electrode pitch the defaults are set for, µm (a 3Brain HD-MEA).</summary>
+        public const double DefaultPitchUm = 42;
+
+        /// <summary>
+        /// The same culture over an array of another pitch: the lengths in electrodes (spreads,
+        /// stimulus and detection radii, conduction velocity) rescaled so that they stay the same
+        /// in µm, and the neurons so that their density stays the same. These settings are taken
+        /// to be for <paramref name="fromPitchUm"/>. On a sparse array such as CL1's (8 × 8,
+        /// 200 µm), an electrode then sees a few neurons and a pulse excites those near it, as on
+        /// a real one; the defaults at 8 × 8 would stretch a neuron's axon over the whole array.
+        /// </summary>
+        public CultureSettings AtPitch(double pitchUm, double fromPitchUm = DefaultPitchUm)
+        {
+            Check(pitchUm > 0 && fromPitchUm > 0, "Pitch must be positive.");
+            double k = fromPitchUm / pitchUm;
+            return this with
+            {
+                Neurons = (int)Math.Round(Neurons / (k * k)),
+                SpreadElectrodes = SpreadElectrodes * k,
+                InhibitorySpreadElectrodes = InhibitorySpreadElectrodes * k,
+                VerticalSpreadElectrodes = VerticalSpreadElectrodes * k,
+                LayerSpacingElectrodes = LayerSpacingElectrodes * k,
+                StimulusRadiusElectrodes = StimulusRadiusElectrodes * k,
+                DetectRadiusElectrodes = DetectRadiusElectrodes * k,
+                VelocityElectrodesPerMs = VelocityElectrodesPerMs * k,
+            };
+        }
+
         /// <inheritdoc />
         public override string ToString() => string.Format(CultureInfo.InvariantCulture,
             "{0} neurons ({1:P0} excitatory) over {2}×{3} electrodes in {6} layer(s), {4} synapses each, {5}",

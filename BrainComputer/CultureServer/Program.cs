@@ -96,17 +96,46 @@ namespace CultureServer
 
         private static CultureSettings Parse(string[] args, out int settleMs, out string? load)
         {
+            // The model's own density (1000 neurons over 16 × 16 electrodes at its pitch) over 8 × 8.
             var s = new CultureSettings { Rows = 8, Cols = 8, StdpAmplitude = 0.01, StdpCarryOver = 0, StdpDriftPerSecond = 0 };
+            s = s with { Neurons = (int)Math.Round(new CultureSettings().Neurons * 64.0 / (16 * 16)) };
+            double pitch = 200;
+            int? neurons = null;
             settleMs = 5000;
             load = null;
             for (int i = 0; i + 1 < args.Length; i += 2)
             {
+                if (args[i] == "--pitch-um") { pitch = double.Parse(args[i + 1], CultureInfo.InvariantCulture); }
+            }
+            // CL1's array is taken to be a 200 µm one (60-electrode MEAs); --pitch-um 42 gives the model's own.
+            // At that pitch the model as it is answers too few neurons to reach the motor regions
+            // and never bursts: a pulse is taken to excite neurons within ~100 µm (axons passing
+            // by, as well as somata), and synapses start stronger. Then spontaneous bursts come
+            // ~20 a minute and the direct response (2–15 ms) is selective (sanity.py, seeds 1–4).
+            s = s.AtPitch(pitch);
+            if (pitch != CultureSettings.DefaultPitchUm)
+            {
+                s = s with { StimulusRadiusElectrodes = 100 / pitch, InitialWeight = 10 };
+            }
+            for (int i = 0; i + 1 < args.Length; i += 2)
+            {
                 string v = args[i + 1];
                 double d() => double.Parse(v, CultureInfo.InvariantCulture);
+                double um() => d() / pitch;
+                if (args[i] == "--neurons") { neurons = int.Parse(v, CultureInfo.InvariantCulture); }
                 s = args[i] switch
                 {
                     "--seed" => s with { Seed = int.Parse(v, CultureInfo.InvariantCulture) },
-                    "--neurons" => s with { Neurons = int.Parse(v, CultureInfo.InvariantCulture) },
+                    "--spread-um" => s with { SpreadElectrodes = um() },
+                    "--inhibitory-spread-um" => s with { InhibitorySpreadElectrodes = um() },
+                    "--stimulus-radius-um" => s with { StimulusRadiusElectrodes = um() },
+                    "--detect-radius-um" => s with { DetectRadiusElectrodes = um() },
+                    "--stimulus-current" => s with { StimulusCurrent = d() },
+                    "--synapses" => s with { SynapsesPerNeuron = int.Parse(v, CultureInfo.InvariantCulture) },
+                    "--weight" => s with { InitialWeight = d(), MaxWeight = Math.Max(s.MaxWeight, d()) },
+                    "--background-hz" => s with { BackgroundHz = d() },
+                    "--depression-use" => s with { DepressionUse = d() },
+                    "--depression-recovery-ms" => s with { DepressionRecoveryMs = d() },
                     "--stdp" => s with { StdpAmplitude = d() },
                     "--plasticity" => s with { Plasticity = Enum.Parse<PlasticityRule>(v, ignoreCase: true) },
                     "--layers" => s with { Layers = int.Parse(v, CultureInfo.InvariantCulture) },
@@ -115,6 +144,7 @@ namespace CultureServer
                 if (args[i] == "--settle-ms") { settleMs = int.Parse(v, CultureInfo.InvariantCulture); }
                 if (args[i] == "--load") { load = v; }
             }
+            if (neurons != null) { s = s with { Neurons = neurons.Value }; }
             s.Validate();
             return s;
         }
