@@ -458,6 +458,21 @@ A recording device is added the same way through `IBrainDevice`; see `DeviceSimu
 - Wagenaar D. A., Pine J., Potter S. M. (2004). *J. Neurosci. Methods* 138, 27
 - Izhikevich E. M. (2003, 2006, 2007). *IEEE Trans. Neural Netw.* 14, 1569; *Neural Comput.* 18, 245; *Cereb. Cortex* 17, 2443
 
+## How to cite
+
+If you use bci, please cite it. The citation metadata is in [CITATION.cff](CITATION.cff),
+and GitHub's *Cite this repository* button gives it as APA or BibTeX:
+
+```bibtex
+@software{bci,
+  author  = {m\_a\_x\_i\_m},
+  title   = {bci: HD-MEA recordings and closed-loop experiments on simulated neuronal cultures},
+  version = {0.1.0},
+  year    = {2026},
+  url     = {https://github.com/brain-computer-interface/bci}
+}
+```
+
 ## License
 
 GPL-3.0, see [LICENSE](LICENSE).
