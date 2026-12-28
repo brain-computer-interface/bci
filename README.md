@@ -1,5 +1,7 @@
 # bci
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25728336.svg)](https://doi.org/10.5281/zenodo.25728336)
+
 <img src="BrainComputer/logo.png" alt="Brain-Computer Interface logo" width="200">
 
 Desktop tool for viewing and analysing high-density microelectrode array (HD-MEA)
@@ -469,9 +471,13 @@ and GitHub's *Cite this repository* button gives it as APA or BibTeX:
   title   = {bci: HD-MEA recordings and closed-loop experiments on simulated neuronal cultures},
   version = {0.1.0},
   year    = {2026},
+  doi     = {10.5281/zenodo.25728336},
   url     = {https://github.com/brain-computer-interface/bci}
 }
 ```
+
+The DOI is that of version 0.1.0 on Zenodo; its record links to the DOI of every later
+version.
 
 ## License
 

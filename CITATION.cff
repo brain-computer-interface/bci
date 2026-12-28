@@ -6,6 +6,7 @@ authors:
   - alias: m_a_x_i_m
 version: 0.1.0
 date-released: 2026-12-28
+doi: 10.5281/zenodo.25728336
 license: GPL-3.0
 repository-code: "https://github.com/brain-computer-interface/bci"
 url: "https://github.com/brain-computer-interface/bci"
