@@ -3,7 +3,9 @@ message: "If you use this software, please cite it as below."
 title: "bci: HD-MEA recordings and closed-loop experiments on simulated neuronal cultures"
 type: software
 authors:
-  - alias: m_a_x_i_m
+  - family-names: Sydorenko
+    given-names: Maksym
+    alias: m_a_x_i_m
 version: 0.1.0
 date-released: 2026-12-28
 doi: 10.5281/zenodo.25728336

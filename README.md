@@ -467,7 +467,7 @@ and GitHub's *Cite this repository* button gives it as APA or BibTeX:
 
 ```bibtex
 @software{bci,
-  author  = {m\_a\_x\_i\_m},
+  author  = {Sydorenko, Maksym},
   title   = {bci: HD-MEA recordings and closed-loop experiments on simulated neuronal cultures},
   version = {0.1.0},
   year    = {2026},
