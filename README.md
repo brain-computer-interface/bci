@@ -344,6 +344,18 @@ but only 18–56 % of triggers became SLE.
   given the same light at random times lowered it just as much (−14.2 against −14.9 SLE/min;
   untreated cultures went up, +8.3). The effect is the dose of light, not its timing.
 
+![Responsive stimulation on a simulated epileptic culture](docs/images/epilepsy.png)
+
+*Responsive stimulation on a simulated culture. **A** One culture with healthy and with
+weakened slow inhibition: the weakened one has seizure-like events (shaded) among its
+bursts. **B** The rate of the excitatory neurons around each trigger, light against sham on
+the same cultures. The light silences the seizure while it is on, then the culture fires
+again harder (a rebound) and the next wave comes later. **C** Two hours of light at every
+onset under STDP, against a yoked group given the same light at random times and a group
+given none. Seizures fall the same in both lit groups, and rise without light. Drawn by
+[docs/figures/epilepsy.py](docs/figures/epilepsy.py) from `Experiments figure-epilepsy`
+and `seizure-chronic-light`.*
+
 ### Cortical Labs CL1 (`cl1/`)
 
 Python for a culture rented on Cortical Labs' cloud through their CL API (64 electrodes,
