@@ -36,6 +36,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NwbFormat", "..\NwbFormat\N
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Experiments", "..\Experiments\Experiments.csproj", "{C9C09CDB-3FCD-43FD-AD1F-1E2CACA98E00}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CultureServer", "..\CultureServer\CultureServer.csproj", "{382CCCA9-784D-4D35-9F88-9F0DB82FEF99}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -214,6 +216,18 @@ Global
 		{C9C09CDB-3FCD-43FD-AD1F-1E2CACA98E00}.Release|x64.Build.0 = Release|Any CPU
 		{C9C09CDB-3FCD-43FD-AD1F-1E2CACA98E00}.Release|x86.ActiveCfg = Release|Any CPU
 		{C9C09CDB-3FCD-43FD-AD1F-1E2CACA98E00}.Release|x86.Build.0 = Release|Any CPU
+		{382CCCA9-784D-4D35-9F88-9F0DB82FEF99}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{382CCCA9-784D-4D35-9F88-9F0DB82FEF99}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{382CCCA9-784D-4D35-9F88-9F0DB82FEF99}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{382CCCA9-784D-4D35-9F88-9F0DB82FEF99}.Debug|x64.Build.0 = Debug|Any CPU
+		{382CCCA9-784D-4D35-9F88-9F0DB82FEF99}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{382CCCA9-784D-4D35-9F88-9F0DB82FEF99}.Debug|x86.Build.0 = Debug|Any CPU
+		{382CCCA9-784D-4D35-9F88-9F0DB82FEF99}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{382CCCA9-784D-4D35-9F88-9F0DB82FEF99}.Release|Any CPU.Build.0 = Release|Any CPU
+		{382CCCA9-784D-4D35-9F88-9F0DB82FEF99}.Release|x64.ActiveCfg = Release|Any CPU
+		{382CCCA9-784D-4D35-9F88-9F0DB82FEF99}.Release|x64.Build.0 = Release|Any CPU
+		{382CCCA9-784D-4D35-9F88-9F0DB82FEF99}.Release|x86.ActiveCfg = Release|Any CPU
+		{382CCCA9-784D-4D35-9F88-9F0DB82FEF99}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

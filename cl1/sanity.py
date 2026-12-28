@@ -129,7 +129,8 @@ def test_spontaneous(neurons, quick: bool) -> dict:
     rec = layout.RECORDING
     rates = {ch: float(np.sum(s.spikes[:, 1] == ch) / seconds) for ch in rec}
     active = [ch for ch, r in rates.items() if r >= THRESHOLDS["active_rate_hz"]]
-    # Network bursts: 25 ms bins in which at least a fifth of the recording electrodes (and 5) fire.
+    # Network bursts: 25 ms bins in which at least half the recording electrodes fire (a fifth
+    # would be crossed by chance at ~10 Hz an electrode).
     bin_frames = int(0.025 * FPS)
     bins = int(seconds * FPS // bin_frames)
     occupied = np.zeros((bins, len(rec)), dtype=bool)
@@ -138,7 +139,7 @@ def test_spontaneous(neurons, quick: bool) -> dict:
         b = int(f // bin_frames)
         if 0 <= b < bins and ch in col:
             occupied[b, col[ch]] = True
-    in_burst = occupied.sum(axis=1) >= max(5, len(rec) // 5)
+    in_burst = occupied.sum(axis=1) >= max(5, len(rec) // 2)
     starts = int(np.sum(in_burst[1:] & ~in_burst[:-1]) + (in_burst[0] if bins else 0))
     result = {
         "seconds": seconds,
@@ -255,15 +256,20 @@ def main() -> int:
     ap.add_argument("--quick", action="store_true", help="shorter tests (about 4 minutes)")
     ap.add_argument("--out", default="sanity-results", help="folder for the results")
     ap.add_argument("--toy", action="store_true", help="run on a made-up responsive culture in the simulator")
+    ap.add_argument("--culture", type=int, default=None, metavar="SEED",
+                    help="run on the bci culture model of this seed in the simulator (needs CultureServer built)")
     ap.add_argument("--current", type=float, default=None, help="skip the amplitude test and use this current, µA")
     args = ap.parse_args()
 
+    if (args.toy or args.culture is not None) and not cl.is_simulator():
+        print("--toy and --culture need the SDK's simulator.", file=sys.stderr)
+        return 2
     if args.toy:
-        if not cl.is_simulator():
-            print("--toy needs the SDK's simulator.", file=sys.stderr)
-            return 2
         cl.sim.set_simulator_data_source("toy_source:make", config={},
                                          metadata=cl.sim.SimulatorDataSourceMetadata(channel_count=64))
+    if args.culture is not None:
+        import culture_source
+        culture_source.use(seed=args.culture)
 
     out = Path(args.out) / dt.datetime.now().strftime("%Y%m%d-%H%M%S")
     out.mkdir(parents=True, exist_ok=True)
